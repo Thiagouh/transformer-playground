@@ -1,0 +1,618 @@
+/* Transformer 3D — o MAPA: o forward inteiro como um terreno de estações.
+   Clique no rótulo "entrar" de uma estação para abrir a cena 3D daquela etapa. */
+(function () {
+  'use strict';
+  const { E, M, T3 } = W, V = M.VOCAB, COL = W.COL, $ = W.$, fmt = W.fmt, label = W.label;
+  const DARK = W.DARK, valColor = W.valColor, BOX = new T3.BoxGeometry(0.62, 0.62, 0.62), BALL = new T3.SphereGeometry(0.12, 10, 8);
+  const FLAGS = W.FLAGS;
+  const S = { cur: -1, stations: [], playing: false, sel: null, zoom: 1, get speed() { return W.S.speed; }, get model() { return W.S.model; }, get text() { return W.S.text; }, set text(v) { W.S.text = v; } };
+  /* ============ construção das estações a partir do forward ============ */
+  const DX = 8, SY = 0.82; let TZ = 1.05;
+  let T = 3;
+  const tz = i => (i - (T - 1) / 2) * TZ;
+  const maxAbs = Mx => Math.max(1e-9, ...Mx.flat().filter(Number.isFinite).map(Math.abs));
+
+  function newStation(def) {
+    const st = Object.assign({ group: new T3.Group(), cubes: [], cells: {}, flows: [], labels: [], extras: [], top: 4 }, def);
+    st.group.position.x = st.x; W.root.add(st.group); return st;
+  }
+  function addCube(st, key, pos, value, range, info, o = {}) {
+    const mat = new T3.MeshStandardMaterial({ color: o.color || valColor(value, range), roughness: 0.45, metalness: 0.1, transparent: true });
+    mat.emissive = mat.color.clone().multiplyScalar(0.28);
+    const m = new T3.Mesh(o.geo || BOX, mat); m.position.set(...pos); if (o.scale) m.scale.set(...o.scale);
+    if (o.num && W.S.num) { m.scale.set(1, 1, 1.9); const f = new T3.Mesh(FACE, new T3.MeshBasicMaterial({ map: numTex(value), transparent: true, depthWrite: false })); f.rotation.y = -Math.PI / 2; f.position.set(-0.315, 0, 0); f.raycast = () => {}; m.add(f); }
+    m.userData = { st, key, value, info, base: m.scale.clone() };
+    st.group.add(m); st.cubes.push(m); st.cells[key] = m;
+    m.userData.tip = () => tipOf(st, key, m.userData.value); m.userData.onClick = () => selectCell(m); W.pickables.push(m);
+    return m;
+  }
+  // número desenhado numa textura, colado na face do bloco que olha para a câmera
+  const FACE = new T3.PlaneGeometry(0.6, 0.6), numCache = new Map();
+  function numTex(v) {
+    const k = fmt(v, 2); if (numCache.has(k)) return numCache.get(k);
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const g = cv.getContext('2d');
+    g.font = '700 74px "JetBrains Mono",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = 'rgba(5,8,20,.85)'; g.strokeText(k, 128, 68); g.fillStyle = '#FFFFFF'; g.fillText(k, 128, 68);
+    const t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 4; numCache.set(k, t); return t;
+  }
+  function slab(st, name, Mx, info, o = {}) { // Mx: T×D ; tokens no eixo z, dimensões no eixo y
+    const range = o.range || maxAbs(Mx), y0 = o.y0 || 0;
+    const wr = o.wrap && Mx[0].length > o.wrap ? o.wrap : 0, nc = wr ? Math.ceil(Mx[0].length / wr) : 1, dx = W.S.num ? 1.25 : 0.72;
+    Mx.forEach((row, i) => row.forEach((v, j) => addCube(st, `${name}:${i}:${j}`, [(o.x || 0) + (wr ? (Math.floor(j / wr) - (nc - 1) / 2) * dx : 0), y0 + (wr ? j % wr : j) * SY, tz(i) + (o.z || 0)], v, range, () => info(i, j), { num: true })));
+    return y0 + ((wr || Mx[0].length) - 1) * SY;
+  }
+  function board(st, y0, y1, color, o = {}) { // placa translúcida atrás da coluna, identidade da etapa
+    const zr = (T - 1) / 2 * TZ + 0.6, g = new T3.PlaneGeometry(2 * zr, y1 - y0 + 1.1);
+    const m = new T3.Mesh(g, new T3.MeshBasicMaterial({ color, transparent: true, opacity: 0.1, side: T3.DoubleSide, depthWrite: false }));
+    m.rotation.y = Math.PI / 2; m.position.set((o.x || 0) + 0.42, (y0 + y1) / 2, o.z || 0); st.group.add(m); st.extras.push(m);
+    const fr = new T3.LineSegments(new T3.EdgesGeometry(g), new T3.LineBasicMaterial({ color, transparent: true, opacity: 0.55 })); fr.rotation.y = Math.PI / 2; fr.position.copy(m.position); st.group.add(fr); st.extras.push(fr);
+  }
+  function platform(st, w, color) {
+    st.half = w / 2;
+    const zr = (T - 1) / 2 * TZ + 1.2, g = new T3.BoxGeometry(w, 0.08, 2 * zr);
+    const m = new T3.Mesh(g, new T3.MeshStandardMaterial({ color: '#0E1630', transparent: true, opacity: 0.9 })); m.position.set(0, -1.05, 0); st.group.add(m); st.extras.push(m);
+    const e = new T3.LineSegments(new T3.EdgesGeometry(g), new T3.LineBasicMaterial({ color, transparent: true, opacity: 0.7 })); e.position.copy(m.position); st.group.add(e); st.extras.push(e);
+  }
+  function title(st, text, sub, color, y) {
+    const a = label(`${st.index + 1}. ${text}`, { size: 0.62, color }); a.position.set(0, y + 1.5, 0); st.titleY = y + 1.5; st.group.add(a); st.labels.push(a);
+    if (sub) { const b = label(sub, { size: 0.36, color: '#8A94B8', mono: true }); b.position.set(0, y + 0.95, 0); st.group.add(b); st.labels.push(b); }
+  }
+  function tokenLabels(st, words, y = -0.75, x = 0) { words.forEach((w, i) => { const l = label(w, { size: 0.36, color: '#C9D3F5', mono: true }); l.position.set(x - 0.2, y, tz(i)); st.group.add(l); st.labels.push(l); }); }
+  const HEADCOL = W.HEADCOL = ['#38BDF8', '#F472B6', '#A3E635', '#FBBF24', '#C084FC', '#2DD4BF', '#FB7185', '#818CF8'];
+  function lanePad(st, w, z0, h) { // piso de uma pista (uma cabeça)
+    const lw = T * TZ + 1.2, g = new T3.BoxGeometry(w, 0.08, lw), col = HEADCOL[h % HEADCOL.length];
+    const m = new T3.Mesh(g, new T3.MeshStandardMaterial({ color: '#0E1630', transparent: true, opacity: 0.9 })); m.position.set(0, -1.05, z0); st.group.add(m); st.extras.push(m);
+    const e = new T3.LineSegments(new T3.EdgesGeometry(g), new T3.LineBasicMaterial({ color: col, transparent: true, opacity: 0.85 })); e.position.copy(m.position); st.group.add(e); st.extras.push(e);
+  }
+  const flow = (st, fromSt, fromKey, toKey, w = 1) => st.flows.push({ from: fromSt, fk: fromKey, tk: toKey, w });
+
+  function build() {
+    W.root.clear(); S.stations = []; S.sel = null;
+    const toks = M.encode(S.text).slice(-M.CFG.T); if (!toks.length) return;
+    const ids = toks.map(t => t.id), words = toks.map(t => t.word); T = ids.length; TZ = W.S.num ? 1.6 : 1.05;
+    const tr = E.forward(S.model, ids, FLAGS); S.tr = tr; S.words = words;
+    const CF = S.model.cfg, D = CF.d, H = CF.H, DH = CF.dh, FF = CF.dff, rg = n => [...Array(n).keys()];
+    const laneW = T * TZ + 1.7, laneZ = h => (h - (H - 1) / 2) * laneW; S.spanZ = Math.max(H * laneW, (T - 1) * TZ + 5); S.laneZ = laneZ; S.H = H;
+    let x = 0; const ST = S.stations;
+    const add = (def, w = DX) => { const st = newStation(Object.assign({ x, index: ST.length }, def)); ST.push(st); x += w; return st; };
+    const dl = j => `d${j}`, wd = i => `“${words[i]}”`;
+
+    // 1. Texto
+    const s0 = add({ name: 'Texto', color: COL.text, text: 'A frase é cortada em tokens (aqui, palavras) e cada token vira um número: seu ID no vocabulário de 30 palavras. Palavras fora do vocabulário viram <unk> (ID 0).', formula: `"${S.text.trim()}" → [${ids.join(', ')}]`, dims: `${T} IDs`, lab: 'tokens' });
+    words.forEach((w, i) => { const unk = !toks[i].known; const l = label(w, { size: T > 4 ? 0.4 : 0.62, mono: true, color: unk ? '#FCA5A5' : '#EAF0FF', bg: unk ? '#4C1D24DD' : '#18213FCC' }); l.position.set(0, 1.2, tz(i)); s0.group.add(l); s0.labels.push(l); const n = label(unk ? 'ID 0 · <unk>' : `ID ${ids[i]}`, { size: 0.34, mono: true, color: unk ? '#FCA5A5' : '#8A94B8' }); n.position.set(0, 0.45, tz(i)); s0.group.add(n); s0.labels.push(n);
+      addCube(s0, `id:${i}:0`, [0, -0.2, tz(i)], ids[i], 30, () => `Token ${wd(i)} → ID ${ids[i]}. Um ID é só um endereço: não carrega significado.`, { color: new T3.Color('#334155'), scale: [0.5, 0.5, 0.5] }); });
+    platform(s0, 3, COL.text); title(s0, 'Texto → tokens', `${T} tokens`, COL.text, 1.8);
+
+    // 2. Vocabulário (matriz E)
+    const Em = S.model.E, er = maxAbs(Em), vz = k => (k - (V.length - 1) / 2) * 0.62;
+    const s1 = add({ name: 'Tabela de embeddings', color: COL.param, text: `A matriz E tem uma linha de ${D} números para cada palavra do vocabulário. Esses números são parâmetros aprendidos no treino.`, formula: `E: ${V.length}×${D}`, dims: `${V.length}×${D}`, lab: 'embeddings', wide: true });
+    Em.forEach((row, k) => row.forEach((v, j) => { const used = ids.includes(k); addCube(s1, `E:${k}:${j}`, [0, j * SY, vz(k)], v, er, () => `E[${k} “${V[k]}”][d${j}] = ${fmt(v, 3)}  (parâmetro treinável)`, { scale: [0.85, 0.85, 0.85] }).userData.dim = !used; }));
+    V.forEach((w, k) => { if (!ids.includes(k)) return; const l = label(w, { size: 0.3, mono: true, color: '#EAF0FF' }); l.position.set(-0.2, -0.7, vz(k)); s1.group.add(l); s1.labels.push(l); });
+    platform(s1, 3, COL.param); title(s1, 'Vocabulário: matriz E', `${V.length} palavras × ${D} dimensões`, COL.param, (D - 1) * SY);
+
+    // 3. Busca do embedding
+    const s2 = add({ name: 'Embedding', color: COL.act, text: `Cada ID seleciona a sua linha de E. A partir daqui cada token é um vetor de ${D} números, uma coluna de cubos.`, formula: 'X₀[i] = E[id_i]', dims: `${T}×${D}`, lab: 'embeddings' });
+    let top = slab(s2, 'X0', tr.X0, (i, j) => `X₀[${wd(i)}][d${j}] = E[${ids[i]}][${j}] = ${fmt(tr.X0[i][j], 3)}`);
+    tr.X0.forEach((r, i) => r.forEach((_, j) => flow(s2, s1, `E:${ids[i]}:${j}`, `X0:${i}:${j}`)));
+    board(s2, 0, top, COL.act); platform(s2, 3, COL.act); title(s2, 'Embeddings X₀', `${T}×${D}`, COL.act, top); tokenLabels(s2, words);
+
+    // 4. Posição
+    const s3 = add({ name: 'Posição', color: COL.pos, text: 'Um vetor que depende só da posição (0, 1, 2…). Sem ele, a atenção não saberia a ordem das palavras.', formula: 'P[pos]', dims: `${T}×${D}`, lab: 'posicao' });
+    top = slab(s3, 'P', tr.P, (i, j) => `P[posição ${i}][d${j}] = ${fmt(tr.P[i][j], 3)}  (parâmetro treinável)`);
+    board(s3, 0, top, COL.pos); platform(s3, 3, COL.pos); title(s3, 'Posição P', `${T}×${D}`, COL.pos, top);
+
+    // 5. Soma
+    const s4 = add({ name: 'Entrada X', color: COL.act, text: 'Embedding e posição são somados, coordenada por coordenada. Esta é a entrada do primeiro bloco.', formula: 'X = X₀ + P', dims: `${T}×${D}`, lab: 'posicao' });
+    top = slab(s4, 'X', tr.X, (i, j) => `X[${wd(i)}][d${j}] = X₀ + P = ${fmt(tr.X0[i][j], 3)} + ${fmt(tr.P[i][j], 3)} = ${fmt(tr.X[i][j], 3)}`);
+    tr.X.forEach((r, i) => r.forEach((_, j) => { flow(s4, s2, `X0:${i}:${j}`, `X:${i}:${j}`); flow(s4, s3, `P:${i}:${j}`, `X:${i}:${j}`); }));
+    board(s4, 0, top, COL.act); platform(s4, 3, COL.act); title(s4, 'X = X₀ + P', `${T}×${D}`, COL.act, top); tokenLabels(s4, words);
+
+    let prev = s4, prevKey = 'X'; const lanes = []; S.lanesList = lanes;
+    tr.layers.forEach((L, l) => {
+      const B = `Bloco ${l + 1}`, blk = S.model.blocks[l];
+      const blockStart = x;
+      // Norm 1
+      const n1 = add({ name: `${B} · Norm 1`, block: l, color: COL.norm, text: `Cada token é recentralizado e reescalado sozinho: subtrai a média das suas ${D} coordenadas e divide pelo desvio padrão.`, formula: 'x̂ = (x − μ) / σ · γ + β', dims: `${T}×${D}`, lab: 'norm' });
+      top = slab(n1, 'N', L.attnIn, (i, j) => { const r = L.ln1.rows[i]; return `Norm[${wd(i)}][d${j}] = (x − μ)/σ·γ + β = (${fmt(L.in[i][j], 3)} − ${fmt(r.mean, 3)}) / ${fmt(r.std, 3)} · ${fmt(blk.ln1.g[j])} + ${fmt(blk.ln1.b[j])} = ${fmt(L.attnIn[i][j], 3)}`; });
+      L.attnIn.forEach((r, i) => r.forEach((_, j) => rg(D).forEach(k => flow(n1, prev, `${prevKey}:${i}:${k}`, `N:${i}:${j}`, 0.35))));
+      board(n1, 0, top, COL.norm); platform(n1, 3, COL.norm); title(n1, `${B} · Norm 1`, 'por token', COL.norm, top);
+
+      // Q K V
+      const qkv = add({ name: `${B} · Q, K, V`, block: l, color: COL.q, text: `Cada uma das ${H} cabeças faz três projeções do mesmo vetor. Query: o que o token procura. Key: como ele é encontrado. Value: o que ele transmite. As cabeças não dependem umas das outras: rodam ao mesmo tempo, cada uma na sua pista.`, formula: 'Q = X·W_Q   K = X·W_K   V = X·W_V', dims: `${H} cabeças × (Q, K, V) × ${T}×${DH}`, lab: 'atencao' });
+      const gapY = DH * SY + 0.95; let yy = 2 * gapY + (DH - 1) * SY;
+      L.heads.forEach((hd, h) => { const z0 = laneZ(h);
+        ['Q', 'K', 'V'].forEach((nm, p) => {
+          const Mx = hd[nm], Wm = blk.heads[h]['W' + nm.toLowerCase()], col = { Q: COL.q, K: COL.k, V: COL.v }[nm], y0 = p * gapY;
+          slab(qkv, `${nm}${h}`, Mx, (i, j) => `${nm}${h + 1}[${wd(i)}][${j}] = Σ_d x_d·W_${nm}[d][${j}] = ${L.attnIn[i].map((v, d) => `${fmt(v)}·${fmt(Wm[d][j])}`).join(' + ')} = ${fmt(Mx[i][j], 3)}`, { y0, z: z0 });
+          Mx.forEach((r, i) => r.forEach((_, j) => rg(D).forEach(d => flow(qkv, n1, `N:${i}:${d}`, `${nm}${h}:${i}:${j}`, 0.3))));
+          board(qkv, y0, y0 + (DH - 1) * SY, col, { z: z0 });
+          const lb = label(`${nm}${h + 1}`, { size: 0.36, color: col, weight: 700 }); lb.position.set(0, y0 + (DH - 1) * SY + 0.72, z0); qkv.group.add(lb); qkv.labels.push(lb);
+        });
+        lanePad(qkv, 3, z0, h);
+        const hl = label(`cabeça ${h + 1}`, { size: 0.5, color: HEADCOL[h % HEADCOL.length], weight: 800 }); hl.position.set(0, yy + 1.05, z0); qkv.group.add(hl); qkv.labels.push(hl); });
+      qkv.half = 1.5; qkv.lanes = true;
+      title(qkv, `${B} · Q, K, V`, `${H} cabeças em paralelo · cada uma na sua pista`, COL.q, yy + 1.4);
+
+      // Atenção (pisos T×T)
+      const att = add({ name: `${B} · Atenção`, block: l, color: COL.att, text: 'Cada Query é comparada com as Keys dos tokens anteriores. O softmax transforma os scores em pesos que somam 1. Altura do pilar = quanto o token da fileira olha para o token da coluna. O futuro é proibido (máscara).', formula: 'A = softmax(Q·Kᵀ/√2 + máscara)', dims: `${H} × ${T}×${T}`, lab: 'atencao' }, DX + 2);
+      L.heads.forEach((hd, h) => {
+        const z0 = laneZ(h), kx = k => (k - (T - 1) / 2) * 0.62;
+        hd.A.forEach((row, q) => row.forEach((a, k) => {
+          const masked = hd.Sm[q][k] === -Infinity, hgt = masked ? 0.04 : 0.06 + a * 3.2;
+          const m = addCube(att, `A${h}:${q}:${k}`, [kx(k), -1 + hgt / 2, tz(q) + z0], a, 1, () => masked ? `Cabeça ${h + 1}: ${wd(q)} não pode ver ${wd(k)} (futuro). Score + (−∞) → e^(−∞) = 0.` : `Cabeça ${h + 1}: ${wd(q)} → ${wd(k)}\nscore = q·k/√2 = ${fmt(hd.Ss[q][k], 3)}\npeso = e^score / Σ = ${fmt(a, 3)}  (linha soma 1)`,
+            { color: masked ? new T3.Color('#4C1D24') : DARK.clone().lerp(new T3.Color(COL.att), 0.25 + 0.75 * a), scale: [0.88, hgt / 0.62, 0.88] });
+          m.userData.row = q; m.userData.head = h;
+          m.userData.hover = () => att.cubes.forEach(o => { if (o.userData.head === h && o.userData.row === q) o.material.emissiveIntensity = 2.2; else if (o.userData.head === h) o.material.opacity = 0.25; });
+          m.userData.unhover = () => att.cubes.forEach(o => { o.material.emissiveIntensity = 1; o.material.opacity = 1; });
+          if (!masked) { rg(DH).forEach(d => { flow(att, qkv, `Q${h}:${q}:${d}`, `A${h}:${q}:${k}`, 0.4); flow(att, qkv, `K${h}:${k}:${d}`, `A${h}:${q}:${k}`, 0.4); }); }
+        }));
+        const hl = label(`cabeça ${h + 1}`, { size: 0.5, color: HEADCOL[h % HEADCOL.length], weight: 800 }); hl.position.set(0, 3.0, z0); att.group.add(hl); att.labels.push(hl);
+        words.forEach((w, k) => { const l2 = label(w, { size: 0.24, mono: true, color: '#8A94B8' }); l2.position.set(kx(k), -0.85, z0 - ((T - 1) / 2 * TZ + 0.7)); att.group.add(l2); att.labels.push(l2); });
+        words.forEach((w, i) => { const l2 = label(w, { size: 0.24, mono: true, color: '#C9D3F5' }); l2.position.set(-(T * 0.31) - 0.8, -0.85, z0 + tz(i)); att.group.add(l2); att.labels.push(l2); });
+        lanePad(att, T * 0.62 + 2.2, z0, h);
+      });
+      att.half = T * 0.31 + 1.1; att.lanes = true; title(att, `${B} · Atenção`, 'pilar = peso de atenção · uma grade por cabeça', COL.att, 3.6);
+
+      // Mistura dos Values
+      const mix = add({ name: `${B} · Mistura dos Values`, block: l, color: COL.v, text: 'Cada token recebe uma média dos Values dos tokens que ele pode ver, ponderada pelos pesos de atenção. É aqui que a informação viaja entre palavras. A atenção não escolhe o próximo token: ela atualiza os tokens que já existem.', formula: 'O = A · V', dims: `${H} × ${T}×${DH}`, lab: 'atencao' });
+      L.heads.forEach((hd, h) => { const z0 = laneZ(h);
+        top = slab(mix, `O${h}`, hd.O, (i, c) => `O${h + 1}[${wd(i)}][${c}] = Σ_k A[i][k]·V[k][${c}] = ${hd.A[i].map((a, k) => (a > 1e-9 ? `${fmt(a)}·${fmt(hd.V[k][c])}` : null)).filter(Boolean).join(' + ')} = ${fmt(hd.O[i][c], 3)}`, { z: z0 });
+        hd.O.forEach((r, i) => r.forEach((_, c) => hd.A[i].forEach((a, k) => { if (a > 1e-6) flow(mix, qkv, `V${h}:${k}:${c}`, `O${h}:${i}:${c}`, a); })));
+        board(mix, 0, top, COL.v, { z: z0 }); lanePad(mix, 3, z0, h);
+        const hl = label(`O${h + 1}`, { size: 0.42, color: HEADCOL[h % HEADCOL.length], weight: 800 }); hl.position.set(0, top + 0.8, z0); mix.group.add(hl); mix.labels.push(hl); });
+      mix.half = 1.5; mix.lanes = true; title(mix, `${B} · Mistura dos Values`, `uma saída por cabeça · ${T}×${DH} cada`, COL.v, top + 0.6);
+
+      // Projeção W_O
+      const wo = add({ name: `${B} · Projeção W_O`, block: l, color: COL.act, text: `As pistas se juntam: as saídas das ${H} cabeças são coladas lado a lado (${H} × ${DH} = ${H * DH} números) e misturadas por uma matriz W_O de volta para ${D} dimensões.`, formula: 'Atn = [O₁ | … | O_H] · W_O + b', dims: `${T}×${D}`, lab: 'atencao' });
+      top = slab(wo, 'W', L.attnOut, (i, j) => `Atn[${wd(i)}][d${j}] = Σ_c O[c]·W_O[c][${j}] + b = ${L.concat[i].map((v, c) => `${fmt(v)}·${fmt(blk.Wo[c][j])}`).join(' + ')} + ${fmt(blk.bo[j])} = ${fmt(L.attnOut[i][j], 3)}`);
+      L.attnOut.forEach((r, i) => r.forEach((_, j) => rg(H * DH).forEach(c => flow(wo, mix, `O${Math.floor(c / DH)}:${i}:${c % DH}`, `W:${i}:${j}`, 0.35))));
+      lanes.push({ from: n1, a: qkv, b: mix, to: wo });
+      board(wo, 0, top, COL.act); platform(wo, 3, COL.act); title(wo, `${B} · W_O`, `${T}×${D}`, COL.act, top);
+
+      // Residual 1
+      const r1 = add({ name: `${B} · Residual 1`, block: l, color: COL.res, text: 'A saída da atenção não substitui o vetor: ela é somada a ele. O caminho laranja carrega o vetor original por cima da atenção.', formula: 'x ← x + Atn(x)', dims: `${T}×${D}`, lab: 'residual' });
+      top = slab(r1, 'R', L.res1, (i, j) => `x + Atn(x) = ${fmt(L.in[i][j], 3)} + ${fmt(L.attnOut[i][j], 3)} = ${fmt(L.res1[i][j], 3)}`);
+      L.res1.forEach((r, i) => r.forEach((_, j) => { flow(r1, prev, `${prevKey}:${i}:${j}`, `R:${i}:${j}`); flow(r1, wo, `W:${i}:${j}`, `R:${i}:${j}`); }));
+      r1.highway = [prev.x, r1.x];
+      board(r1, 0, top, COL.res); platform(r1, 3, COL.res); title(r1, `${B} · + residual`, `${T}×${D}`, COL.res, top); tokenLabels(r1, words);
+
+      // Norm 2
+      const n2 = add({ name: `${B} · Norm 2`, block: l, color: COL.norm, text: 'Mesma normalização, com parâmetros próprios, antes da rede densa.', formula: 'x̂ = (x − μ) / σ · γ + β', dims: `${T}×${D}`, lab: 'norm' });
+      top = slab(n2, 'N2', L.mlpIn, (i, j) => { const r = L.ln2.rows[i]; return `(x − μ)/σ·γ + β = (${fmt(L.mid[i][j], 3)} − ${fmt(r.mean, 3)}) / ${fmt(r.std, 3)} · ${fmt(blk.ln2.g[j])} + ${fmt(blk.ln2.b[j])} = ${fmt(L.mlpIn[i][j], 3)}`; });
+      L.mlpIn.forEach((r, i) => r.forEach((_, j) => rg(D).forEach(k => flow(n2, r1, `R:${i}:${k}`, `N2:${i}:${j}`, 0.35))));
+      board(n2, 0, top, COL.norm); platform(n2, 3, COL.norm); title(n2, `${B} · Norm 2`, 'por token', COL.norm, top);
+
+      // MLP: expansão
+      const up = add({ name: `${B} · MLP (expansão)`, block: l, color: COL.mlp, text: `Uma rede densa comum, aplicada a cada token separadamente. Primeiro cada um dos ${FF} neurônios calcula uma soma ponderada z (coluna da esquerda). Depois a GELU decide quanto passa: z positivo passa quase inteiro, z negativo é quase apagado (coluna da direita). Cada neurônio funciona como um detector que acende ou não.`, formula: 'h = GELU(x·W₁ + b₁)', dims: `${T}×${FF}`, lab: 'mlp' });
+      const zOff = T * TZ / 2 + 1.1;
+      slab(up, 'Hz', L.pre, (i, j) => `z = Σ x·W₁ + b₁ = ${L.mlpIn[i].map((v, d) => `${fmt(v)}·${fmt(blk.W1[d][j])}`).join(' + ')} + ${fmt(blk.b1[j])} = ${fmt(L.pre[i][j], 3)}  (antes da ativação)`, { z: -zOff, wrap: 8 });
+      top = slab(up, 'H', L.hidden, (i, j) => `GELU(z) = GELU(${fmt(L.pre[i][j], 3)}) = ${fmt(L.hidden[i][j], 3)}${L.pre[i][j] < 0 ? '  ← negativo: quase apagado' : '  ← positivo: passa'}`, { z: zOff, wrap: 8 });
+      L.hidden.forEach((r, i) => r.forEach((_, j) => { rg(D).forEach(k => flow(up, n2, `N2:${i}:${k}`, `Hz:${i}:${j}`, 0.3)); flow(up, up, `Hz:${i}:${j}`, `H:${i}:${j}`, 0.8); }));
+      const wh = Math.max(0, Math.ceil(FF / 8) - 1) / 2 * (W.S.num ? 1.25 : 0.72); board(up, 0, top, COL.mlp, { z: -zOff, x: wh }); board(up, 0, top, COL.mlp, { z: zOff, x: wh });
+      { const gp = new T3.Group(); gp.position.set(0, top / 2, 0); const pts = []; for (let t = -2.5; t <= 2.5; t += 0.1) pts.push([0, E.ACT.gelu(t) * 0.5, t * 0.5]); gp.add(W.line(pts, '#D9F99D', { op: 1 })); gp.add(W.line([[0, 0, -1.3], [0, 0, 1.3]], '#5A6488')); gp.add(W.line([[0, -0.4, 0], [0, 1.4, 0]], '#5A6488')); up.group.add(gp); up.extras.push(gp);
+        [['z = x·W₁ + b₁', -zOff, top + 0.85], ['GELU', 0, top / 2 + 1.9], ['h = GELU(z)', zOff, top + 0.85]].forEach(([t, zz, yy2]) => { const l2 = label(t, { size: 0.38, color: '#D9F99D', weight: 700 }); l2.position.set(0, yy2, zz); up.group.add(l2); up.labels.push(l2); }); }
+      { const g = new T3.BoxGeometry(3 + Math.max(0, FF / 8 - 1) * (W.S.num ? 1.25 : 0.72), 0.08, 2 * zOff + T * TZ + 1.4), m = new T3.Mesh(g, new T3.MeshStandardMaterial({ color: '#0E1630', transparent: true, opacity: 0.9 })); m.position.set(0, -1.05, 0); up.group.add(m); up.extras.push(m); const e = new T3.LineSegments(new T3.EdgesGeometry(g), new T3.LineBasicMaterial({ color: COL.mlp, transparent: true, opacity: 0.7 })); e.position.copy(m.position); up.group.add(e); up.extras.push(e); } up.half = 1.5; title(up, `${B} · MLP ${D} → ${FF}`, `${FF} neurônios por palavra · ${T}×${FF}`, COL.mlp, top + 1.1);
+
+      // MLP: projeção
+      const down = add({ name: `${B} · MLP (projeção)`, block: l, color: COL.mlp, text: `A camada oculta volta para ${D} dimensões, para poder ser somada ao caminho residual.`, formula: 'MLP(x) = h·W₂ + b₂', dims: `${T}×${D}`, lab: 'mlp' });
+      top = slab(down, 'D', L.mlpOut, (i, j) => `Σ h·W₂ + b₂ = ${fmt(L.mlpOut[i][j], 3)}  (${FF} termos)`);
+      L.mlpOut.forEach((r, i) => r.forEach((_, j) => rg(FF).forEach(k => flow(down, up, `H:${i}:${k}`, `D:${i}:${j}`, 0.25))));
+      board(down, 0, top, COL.mlp); platform(down, 3, COL.mlp); title(down, `${B} · MLP ${FF} → ${D}`, `${T}×${D}`, COL.mlp, top);
+
+      // Residual 2
+      const r2 = add({ name: `${B} · Residual 2`, block: l, color: COL.res, text: `Somamos o ajuste da MLP ao caminho residual. Esta é a saída do ${B.toLowerCase()}${l < tr.layers.length - 1 ? ', que entra no próximo bloco' : ''}.`, formula: 'x ← x + MLP(x)', dims: `${T}×${D}`, lab: 'residual' });
+      top = slab(r2, 'R2', L.out, (i, j) => `x + MLP(x) = ${fmt(L.mid[i][j], 3)} + ${fmt(L.mlpOut[i][j], 3)} = ${fmt(L.out[i][j], 3)}`);
+      L.out.forEach((r, i) => r.forEach((_, j) => { flow(r2, r1, `R:${i}:${j}`, `R2:${i}:${j}`); flow(r2, down, `D:${i}:${j}`, `R2:${i}:${j}`); }));
+      r2.highway = [r1.x, r2.x];
+      board(r2, 0, top, COL.res); platform(r2, 3, COL.res); title(r2, `Saída do ${B.toLowerCase()}`, `${T}×${D}`, COL.res, top); tokenLabels(r2, words);
+      prev = r2; prevKey = 'R2';
+      // faixa do bloco no chão
+      const bl = new T3.Mesh(new T3.PlaneGeometry(x - blockStart - 1, S.spanZ), new T3.MeshBasicMaterial({ color: '#8B5CF6', transparent: true, opacity: 0.05, depthWrite: false }));
+      bl.rotation.x = -Math.PI / 2; bl.position.set((blockStart + x - DX) / 2, -1.2, 0); W.root.add(bl);
+    });
+
+    // Norm final
+    const nf = add({ name: 'Norm final', color: COL.norm, text: 'Uma última normalização. Daqui em diante só importa a última coluna: ela carrega tudo o que o modelo juntou sobre a frase para prever a próxima palavra.', formula: 'h = Norm(x)', dims: `${T}×${D}`, lab: 'norm' });
+    top = slab(nf, 'F', tr.H, (i, j) => `h[${wd(i)}][d${j}] = ${fmt(tr.H[i][j], 3)}`);
+    tr.H.forEach((r, i) => r.forEach((_, j) => rg(D).forEach(k => flow(nf, prev, `${prevKey}:${i}:${k}`, `F:${i}:${j}`, 0.35))));
+    nf.cubes.forEach(c => { const i = +c.userData.key.split(':')[1]; if (i !== T - 1) c.userData.soft = true; });
+    board(nf, 0, top, COL.norm); platform(nf, 3, COL.norm); title(nf, 'Norm final', 'só a última coluna segue', COL.norm, top); tokenLabels(nf, words);
+
+    // Logits
+    const last = T - 1, z = tr.logits[last], zr = maxAbs([z]), bz = k => (k - (V.length - 1) / 2) * 0.62;
+    x += 3; const lg = add({ name: 'Logits', color: COL.logit, text: `O vetor final do último token (${wd(last)}) é comparado, por produto escalar, com o vetor de cada palavra do vocabulário. Resultado: um score (logit) por palavra. Logits não são probabilidades: podem ser negativos.`, formula: 'z = h · Eᵀ + b', dims: `1×${V.length}`, lab: 'lmhead', wide: true });
+    z.forEach((v, k) => { const hgt = Math.max(0.05, Math.abs(v) / zr * 3); addCube(lg, `Z:0:${k}`, [0, (v >= 0 ? hgt / 2 : -hgt / 2) + 0.3, bz(k)], v, zr, () => `logit(“${V[k]}”) = h · E[“${V[k]}”] + b = ${tr.H[last].map((hv, d) => `${fmt(hv)}·${fmt(tr.Wout[d][k])}`).join(' + ')} + ${fmt(S.model.bout[k])} = ${fmt(v, 3)}`, { color: v >= 0 ? new T3.Color(COL.logit) : new T3.Color('#6D3A7A'), scale: [0.8, hgt / 0.62, 0.8] }); rg(D).forEach(d => flow(lg, nf, `F:${last}:${d}`, `Z:0:${k}`, 0.3)); });
+    const order = z.map((v, k) => k).sort((a, b) => z[b] - z[a]);
+    order.slice(0, 5).forEach(k => { const l2 = label(V[k], { size: 0.34, mono: true, color: '#F5D0FE' }); l2.position.set(0, Math.max(0.3, Math.abs(z[k]) / zr * 3 + 0.8), bz(k)); lg.group.add(l2); lg.labels.push(l2); });
+    platform(lg, 3, COL.logit); title(lg, 'Logits (LM Head)', `uma pontuação para cada uma das ${V.length} palavras`, COL.logit, 3.4);
+
+    // Probabilidades
+    const p = tr.probs[last], best = order[0];
+    x += 4; const pr = add({ name: 'Próximo token', color: COL.prob, text: `O softmax transforma os logits em probabilidades que somam 1. Escolhendo a mais provável (greedy), o modelo prevê “${V[best]}”. Clique no rótulo para acrescentá-lo à frase e rodar tudo de novo.`, formula: 'p = softmax(z) = e^z / Σ e^z', dims: `1×${V.length}`, lab: 'geracao', wide: true });
+    const ssum = z.reduce((a, v) => a + Math.exp(v - z[best]), 0);
+    p.forEach((v, k) => { const hgt = Math.max(0.03, v * 5); addCube(pr, `Pb:0:${k}`, [0, hgt / 2 - 0.9, bz(k)], v, 1, () => `p(“${V[k]}”) = e^z / Σ e^z = e^(${fmt(z[k], 2)}) / Σ = ${fmt(Math.exp(z[k] - z[best]) / ssum, 4)} = ${fmt(v * 100, 1)}%`, { color: k === best ? new T3.Color('#FDF2F8') : DARK.clone().lerp(new T3.Color(COL.prob), 0.3 + 0.7 * Math.sqrt(v)), scale: [0.8, hgt / 0.62, 0.8] }); flow(pr, lg, `Z:0:${k}`, `Pb:0:${k}`, 0.5); });
+    order.slice(1, 4).forEach(k => { const l2 = label(`${V[k]} ${fmt(p[k] * 100, 0)}%`, { size: 0.3, mono: true, color: '#F9A8D4' }); l2.position.set(0, p[k] * 5 - 0.4, bz(k)); pr.group.add(l2); pr.labels.push(l2); });
+    const win = label(`+ ${V[best]}  ${fmt(p[best] * 100, 0)}%`, { size: 0.8, mono: true, color: '#0B1020', bg: '#F472B6', weight: 700 }); win.position.set(0, p[best] * 5 - 0.2, bz(best)); win.userData = { tip: `acrescentar “${V[best]}” à frase`, onClick: () => appendToken(V[best]) }; W.pickables.push(win); pr.group.add(win); pr.labels.push(win); pr.win = win;
+    platform(pr, 3, COL.prob); title(pr, 'Próximo token', 'softmax sobre o vocabulário', COL.prob, 4.6);
+
+    // estradas residuais (caminho laranja por cima de cada sub-camada)
+    S.stations.forEach(st => { if (!st.highway) return; const [a, b] = st.highway, yh = 4.1, g = new T3.Group();
+      for (let i = 0; i < T; i++) { const pts = [new T3.Vector3(a + 0.2, 3 * SY, tz(i)), new T3.Vector3(a + 0.8, yh, tz(i)), new T3.Vector3(b - 0.8, yh, tz(i)), new T3.Vector3(b - 0.2, 3 * SY, tz(i))]; const ln = new T3.Line(new T3.BufferGeometry().setFromPoints(new T3.CatmullRomCurve3(pts).getPoints(30)), new T3.LineDashedMaterial({ color: COL.res, dashSize: 0.3, gapSize: 0.2, transparent: true, opacity: 0.8 })); ln.computeLineDistances(); g.add(ln); }
+      W.root.add(g); st.extras.push(g); st.hwGroup = g; });
+    S.stations.forEach(st => { st.top = Math.max(2.5, ...st.cubes.map(c => c.position.y)); });
+    { const Vn = V.length, pOf = n => /Tabela/.test(n) ? Vn * D : /^Posição/.test(n) ? M.CFG.T * D : /Norm/.test(n) ? 2 * D : /Q, K, V/.test(n) ? 3 * H * D * DH : /W_O/.test(n) ? D * D + D : /expansão/.test(n) ? D * FF + FF : /projeção\)/.test(n) ? FF * D + D : /Logits/.test(n) ? Vn : 0;
+      let acc = 0; S.stations.forEach(st => { st.params = pOf(st.name); acc += st.params; st.acc = acc; }); S.totalParams = acc; }
+    S.length = x;
+    setVisibility(true);
+    renderDots();
+  }
+
+  /* ============ visibilidade e animação ============ */
+  function setVisibility() {
+    S.stations.forEach((st, k) => {
+      const on = k <= S.cur || S.cur === -1, focus = k === S.cur;
+      st.cubes.forEach(c => { c.material.opacity = on ? (c.userData.dim || c.userData.soft ? 0.28 : 1) : 0.06; c.visible = true; c.children.forEach(f => { f.visible = on; }); });
+      st.labels.forEach(l => { l.visible = on; });
+      st.extras.forEach(e => { e.visible = true; if (e.material) { if (e.material.userData.op == null) e.material.userData.op = e.material.opacity; e.material.opacity = on ? e.material.userData.op : 0.04; } });
+      if (st.hwGroup) st.hwGroup.visible = on;
+      if (focus) st.cubes.forEach(c => { c.material.emissiveIntensity = 1; });
+    });
+  }
+  const anims = []; const pool = [];
+  function particle(color) { const m = pool.pop() || new T3.Mesh(BALL, new T3.MeshBasicMaterial({ transparent: true, blending: T3.AdditiveBlending, depthWrite: false })); m.material.color.set(color); m.visible = true; W.scene.add(m); return m; }
+  function animateStation(st) {
+    const now = performance.now(), sp = S.speed, arrive = new Map();
+    const flows = st.flows.length > 600 ? st.flows.filter((_, k) => k % Math.ceil(st.flows.length / 600) === 0) : st.flows;
+    flows.forEach(fl => {
+      const src = fl.from.cells[fl.fk], dst = st.cells[fl.tk]; if (!src || !dst) return;
+      const a = src.getWorldPosition(new T3.Vector3()), b = dst.getWorldPosition(new T3.Vector3()), mid = a.clone().lerp(b, 0.5); mid.y += 1.5 + Math.random() * 1.5;
+      const delay = Math.random() * 500, dur = 900 + Math.random() * 300, t0 = now + delay / sp;
+      const ptc = particle(fl.from.color); ptc.scale.setScalar(0.6 + 1.2 * Math.min(1, fl.w)); ptc.material.opacity = 0.35 + 0.65 * Math.min(1, fl.w); ptc.position.copy(a);
+      anims.push({ t0, dur: dur / sp, step: k => { const u = 1 - k; ptc.position.set(u * u * a.x + 2 * u * k * mid.x + k * k * b.x, u * u * a.y + 2 * u * k * mid.y + k * k * b.y, u * u * a.z + 2 * u * k * mid.z + k * k * b.z); }, done: () => { ptc.visible = false; W.scene.remove(ptc); pool.push(ptc); } });
+      arrive.set(dst, Math.max(arrive.get(dst) || 0, t0 + dur / sp));
+    });
+    st.cubes.forEach((c, n) => {
+      const end = arrive.get(c) || now + (200 + n * 8) / sp, base = c.userData.base.clone();
+      c.scale.setScalar(0.001);
+      anims.push({ t0: end - 260 / sp, dur: 380 / sp, step: k => { const s2 = k < 1 ? 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2) : 1; c.scale.set(base.x * s2, base.y * s2, base.z * s2); }, done: () => c.scale.copy(base) });
+    });
+    st.labels.forEach(l => { l.visible = false; }); const showAt = Math.max(now, ...arrive.values()) ;
+    anims.push({ t0: showAt, dur: 1, step: () => {}, done: () => st.labels.forEach(l => { l.visible = true; }) });
+    return Math.max(now + 600 / sp, showAt) - now;
+  }
+  function runAnims(now) {
+    for (let k = anims.length - 1; k >= 0; k--) { const a = anims[k]; if (now < a.t0) continue; const t = Math.min(1, (now - a.t0) / a.dur); a.step(t); if (t >= 1) { a.done && a.done(); anims.splice(k, 1); } }
+  }
+  function clearAnims() { anims.splice(0).forEach(a => a.done && a.done()); }
+
+  /* ============ navegação entre estações ============ */
+  function viewOf(st) {
+    const bb = new T3.Box3(); st.cubes.forEach(c => bb.expandByObject(c)); if (bb.isEmpty()) bb.setFromCenterAndSize(new T3.Vector3(st.x, 1, 0), new T3.Vector3(2, 3, 4));
+    const sz = bb.getSize(new T3.Vector3()), top = (st.titleY != null ? st.titleY + 1.4 : bb.max.y + 2), lo = Math.min(bb.min.y, -1.2), hgt = top - lo;
+    const th = st.lanes ? -1.05 : -0.78, ph = st.lanes ? 1.02 : 1.12, fov = W.camera.fov * Math.PI / 360, asp = Math.max(0.6, W.camera.aspect * (W.S.explain ? 0.7 : 0.95));
+    const wz = sz.z * Math.abs(Math.cos(th)) + sz.x * Math.abs(Math.sin(th)), r = Math.max(11, 1.5 * Math.max((hgt / 2) / Math.tan(fov), (wz / 2) / (Math.tan(fov) * asp)) + sz.x * 0.4);
+    const t = new T3.Vector3(st.x, lo + hgt / 2, (bb.min.z + bb.max.z) / 2);
+    if (W.S.explain) { const right = new T3.Vector3(Math.cos(th), 0, -Math.sin(th)); t.addScaledVector(right, r * Math.tan(fov) * W.camera.aspect * 0.22); }
+    return { t, r: r * S.zoom, th, ph };
+  }
+  function overview() { const L = S.length || 100; return { t: new T3.Vector3(L * 0.5 - 4, 0, 0), r: L * 0.62 + 10, th: -0.05, ph: 1.0 }; }
+  let playTimer = null;
+  function go(k, animate = true) {
+    if (!S.stations.length) return;
+    k = Math.max(-1, Math.min(S.stations.length - 1, k));
+    const forward = k === S.cur + 1;
+    S.cur = k; S.sel = null; clearAnims(); setVisibility();
+    if (k === -1) { W.fly(overview(), 1600); renderHud(); return; }
+    const st = S.stations[k]; W.fly(viewOf(st));
+    let dur = 600;
+    if (animate && forward) dur = animateStation(st);
+    renderHud();
+    return dur;
+  }
+  function togglePlay() {
+    S.playing = !S.playing; clearTimeout(playTimer);
+    if (S.playing) { if (S.cur >= S.stations.length - 1) go(-1, false); const tick = () => { if (!S.playing) return; if (S.cur >= S.stations.length - 1) { S.playing = false; renderHud(); return; } const d = go(S.cur + 1, true) || 800; playTimer = setTimeout(tick, d + 1400 / S.speed); }; tick(); }
+    renderHud();
+  }
+
+  /* ============ portais: cada estação leva a uma cena ============ */
+  function diveOf(st) {
+    const n = st.name;
+    if (/Texto|Tabela|^Embedding/.test(n)) return 'lookup';
+    if (/Posição|Entrada X/.test(n)) return 'posicao';
+    if (/Norm/.test(n)) return 'norm';
+    if (/Q, K, V/.test(n)) return 'qkv';
+    if (/Atenção/.test(n)) return 'qk';
+    if (/Mistura|W_O/.test(n)) return 'values';
+    if (/Residual/.test(n)) return 'residual';
+    if (/MLP/.test(n)) return 'mlp';
+    return 'lmhead';
+  }
+  function enter(st) { S.playing = false; clearTimeout(playTimer); const k = S.stations.indexOf(st); W.mapReturn = { cur: k }; if (W.layerOf) W.push('camada', Object.assign({ layer: st.block || 0, st: k }, W.layerOf(st))); else W.push(diveOf(st), { layer: st.block || 0, final: /Norm final/.test(st.name), norm2: /Norm 2/.test(st.name) }); }
+  /* ============ regiões, dicas e receitas ============ */
+  let REG = [], REGCOL = [];
+  const regionOf = (st, k) => (st.block != null ? st.block + 1 : k < 5 ? 0 : REG.length - 1);
+  function setRegions() { const L = S.model.cfg.L; REG = ['1 · Palavras viram números'].concat([...Array(L).keys()].map(l => `${l + 2} · Bloco ${l + 1}: ${l ? 'de novo, com mais contexto' : 'conversar e pensar'}`), [`${L + 2} · Escolher a próxima palavra`]); REGCOL = ['#60A5FA'].concat([...Array(L).keys()].map(l => ['#A78BFA', '#C084FC', '#818CF8', '#E879F9'][l % 4]), ['#F472B6']); }
+  function addRegions() {
+    setRegions();
+    const zf = S.spanZ / 2 + 1.4;
+    REG.forEach((name, r) => {
+      const sts = S.stations.filter((st, k) => regionOf(st, k) === r); if (!sts.length) return;
+      const x0 = sts[0].x - 2.5, x1 = sts[sts.length - 1].x + 2.5, cx = (x0 + x1) / 2;
+      const pl = new T3.Mesh(new T3.PlaneGeometry(x1 - x0, S.spanZ + 2), new T3.MeshBasicMaterial({ color: REGCOL[r], transparent: true, opacity: 0.05, depthWrite: false })); pl.rotation.x = -Math.PI / 2; pl.position.set(cx, -1.22, 0.6); W.root.add(pl);
+      const lb = label(name, { size: 1.0, color: REGCOL[r], weight: 800 }); lb.position.set(cx, -0.6, zf); W.root.add(lb);
+    });
+  }
+  const DN = ['d1', 'd2', 'd3', 'd4'];
+  function tipOf(st, key, v) {
+    const [nm, a, b] = key.split(':'), i = +a, j = +b, w = S.words || W.S.words;
+    if (nm === 'E') return `tabela E · “${V[i]}”, coordenada ${j + 1} = ${fmt(v, 3)}`;
+    if (nm === 'Z' || nm === 'Pb') return `“${V[j]}” · ${nm === 'Z' ? 'nota ' + fmt(v, 3) : fmt(v * 100, 1) + '%'} · clique`;
+    if (/^A\d/.test(nm)) return `cabeça ${+nm.slice(1) + 1}: “${w[i]}” olha para “${w[j]}” com peso ${fmt(v, 3)} · clique`;
+    if (nm === 'id') return `“${w[i]}” → ID ${v}`;
+    return `“${w[i]}” · ${nm === 'H' || nm === 'Hz' ? 'neurônio ' + (j + 1) + (nm === 'Hz' ? ' (z)' : ' (após GELU)') : 'coordenada ' + (j + 1)} = ${fmt(v, 3)} · clique`;
+  }
+  function recipeFor(st, key) {
+    const [nm, a, b] = key.split(':'), i = +a, j = +b, l = st.block || 0, R = W.R;
+    if (nm === 'id' || nm === 'X0') return R.emb(i);
+    if (nm === 'E') return R.param(`Linha de “${V[i]}” na tabela E, coordenada ${j + 1}`, W.S.model.E[i][j], 'É um dos 120 números da tabela de embeddings, ajustado durante o treino.');
+    if (nm === 'P') return R.param(`Vetor da posição ${i}, coordenada ${j + 1}`, W.S.model.P[i][j], 'A tabela de posições tem uma linha para cada uma das 8 posições possíveis.');
+    if (nm === 'X') return R.xsum(i, j);
+    if (nm === 'N') return R.norm(l, 1, i);
+    if (nm === 'N2') return R.norm(l, 2, i);
+    if (nm === 'F') return R.norm(l, 'f', i);
+    if (/^[QKV]\d+$/.test(nm)) return R.qkv(l, +nm.slice(1), nm[0], i, j);
+    if (/^A\d+$/.test(nm)) return R.attn(l, +nm.slice(1), i, j);
+    if (/^O\d+$/.test(nm)) return R.mix(l, +nm.slice(1), i, j);
+    if (nm === 'Hz') return R.hidden(l, i, j);
+    if (nm === 'W') return R.wo(l, i, j);
+    if (nm === 'R') return R.res(l, 1, i, j);
+    if (nm === 'R2') return R.res(l, 2, i, j);
+    if (nm === 'H') return R.hidden(l, i, j);
+    if (nm === 'D') return R.mlpOut(l, i, j);
+    if (nm === 'Z') return R.logit(j);
+    if (nm === 'Pb') return R.probs(j);
+    return null;
+  }
+  const ANA = {
+    'Texto': 'Como um RG: cada palavra ganha um número de identificação. O número não diz nada sobre ela.',
+    'Tabela': 'O cadastro: para cada palavra, algumas características numéricas aprendidas no treino.',
+    'Embedding': 'Cada palavra ganha um endereço num mapa de significados.',
+    'Posição': 'Numerar as cadeiras de uma fila.',
+    'Entrada X': 'A mesma pessoa em outra cadeira fica em outro lugar da sala.',
+    'Norm': 'O volume automático: ajusta cada palavra para um nível padrão.',
+    'Q, K, V': 'Classificados: Query = a busca, Key = a etiqueta do anúncio, Value = o produto.',
+    'Atenção': 'Pizza de atenção: cada palavra divide 100% entre ela e as anteriores.',
+    'Mistura': 'Um smoothie: cada palavra recebe uma mistura das frutas (Values) das outras.',
+    'W_O': 'Juntar as anotações de todos os leitores (cabeças) num único resumo.',
+    'Residual': 'Caderno de rascunho: escreve-se na margem, sem apagar o que estava lá.',
+    'MLP (expansão)': 'Cada palavra pensa sozinha: um painel de detectores, cada um acende ou não.',
+    'MLP (projeção)': 'O que os detectores acenderam vira um pequeno ajuste no vetor da palavra.',
+    'Logits': 'Nota de compatibilidade entre o resumo da frase e cada palavra do dicionário.',
+    'Próximo token': 'Uma roleta: a fatia de cada palavra depende da sua nota.',
+  };
+  const anaOf = st => { const k = Object.keys(ANA).find(k => st.name.includes(k)); return k ? ANA[k] : ''; };
+
+  function addPortals() {
+    S.stations.forEach(st => {
+      const cy = Math.max(-1, ...st.cubes.map(c => c.position.y)), y = Math.max(st.titleY || st.top + 1.5, cy + 1.6) + 0.85;
+      const p = label('entrar ▸', { size: 0.42, color: '#04121A', bg: st.color, weight: 700 }); p.position.set(0, y, 0);
+      p.material.depthTest = false; p.renderOrder = 20; // sempre visível, mesmo com cubos na frente
+      p.userData = { tip: `abrir a cena: ${st.name}`, onClick: () => enter(st), enter: true }; W.pickables.push(p); st.group.add(p); st.labels.push(p);
+    });
+  }
+
+  /* ============ interação ============ */
+  function selectCell(m) {
+    const k = S.stations.indexOf(m.userData.st); S.sel = m;
+    if (k !== S.cur) { S.cur = k; setVisibility(); W.fly(viewOf(m.userData.st)); }
+    if (!W.S.explain) W.toggleExplain();
+    renderHud();
+  }
+  function appendToken(w) {
+    let words = M.encode(W.S.text).map(t => t.word).concat(w);
+    if (words.length > M.CFG.T) words = words.slice(words.length - M.CFG.T);
+    W.S.text = words.join(' '); $('#sent').value = W.S.text; W.compute();
+    build(); addPortals(); addRegions(); addRoad(); addHover(); S.cur = -1; go(-1); setTimeout(() => { if (!S.playing) togglePlay(); }, 900);
+  }
+  function renderDots() {
+    const d = $('#dots'); d.replaceChildren();
+    S.stations.forEach((st, k) => { const b = document.createElement('button'); b.className = 'dot' + (k && regionOf(st, k) !== regionOf(S.stations[k - 1], k - 1) ? ' rstart' : ''); b.title = st.name; b.style.setProperty('--c', st.color); b.onclick = () => go(k, k === S.cur + 1); d.append(b); });
+  }
+  function renderHud() {
+    const st = S.stations[S.cur];
+    $('#stname').textContent = S.cur === -1 ? 'Visão geral · aperte ▶ ou clique numa estação' : st.name;
+    $('#streg').textContent = S.cur === -1 ? '' : REG[regionOf(st, S.cur)];
+    $('#stnum').textContent = S.cur === -1 ? '' : `${S.cur + 1}/${S.stations.length}`;
+    const nx = S.stations[S.cur + 1]; $('#stnext').textContent = nx ? `próxima → ${nx.name}` : 'fim: a palavra foi escolhida';
+    updateInset();
+    $('#play').textContent = S.playing ? '❚❚' : '▶';
+    [...$('#dots').children].forEach((b, k) => { b.classList.toggle('on', k === S.cur); b.classList.toggle('done', k < S.cur); });
+    const card = $('#card');
+    if (!W.S.explain || S.cur < 0) { card.hidden = true; return; }
+    card.hidden = false;
+    $('#ck').textContent = st.block != null ? `Bloco ${st.block + 1}` : (S.cur < 5 ? 'Entrada' : 'Saída');
+    $('#ct').textContent = st.name; $('#ct').style.color = st.color;
+    $('#cx').textContent = st.text; W.tex($('#cf'), st.tex || ''); $('#cd').textContent = st.dims;
+    { const fq = /Q, K, V|Atenção|Mistura|W_O/.test(st.name) ? 'qkv' : /Residual/.test(st.name) ? 'residual' : null; $('#cfaq').innerHTML = fq && W.faqPill ? W.faqPill(fq) : ''; }
+    $('#cpar').innerHTML = `<b>${st.params ? st.params.toLocaleString('pt-BR') : 0}</b> parâmetros nesta etapa${st.params ? '' : ' (só faz contas com o que já existe)'} · acumulado <b>${st.acc.toLocaleString('pt-BR')}</b> de ${S.totalParams.toLocaleString('pt-BR')}<i style="width:${100 * st.acc / S.totalParams}%"></i>`;
+    $('#cpar').title = 'Parâmetros = números aprendidos no treino. Eles não dependem do tamanho da frase: a frase muda só o tamanho das ativações (T × d).';
+    $('#cana').hidden = !anaOf(st); $('#canat').textContent = anaOf(st);
+    const rc = S.sel && S.sel.userData.st === st ? recipeFor(st, S.sel.userData.key) : null;
+    $('#cin').hidden = !rc; $('#cin').onclick = () => { W.mapReturn = { cur: S.cur }; W.inspect(rc); };
+    const cell = $('#ccell');
+    if (S.sel && S.sel.userData.st === st) { cell.hidden = false; $('#ccv').textContent = S.sel.userData.info(); } else cell.hidden = true;
+    $('#center').onclick = () => enter(st);
+    $('#center').style.background = st.color;
+  }
+  const setNum = () => { $('#bnum').textContent = W.S.num ? 'cubos: números' : 'cubos: cores'; $('#bnum').classList.toggle('on', !!W.S.num); };
+  try { W.S.num = localStorage.getItem('t3-num') === '1'; } catch (e) {}
+  $('#bnum').onclick = () => { W.S.num = !W.S.num; try { localStorage.setItem('t3-num', W.S.num ? '1' : '0'); } catch (e) {} setNum(); if (W.curName !== 'mapa') return; const k = S.cur; build(); addPortals(); addRegions(); addRoad(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); }); S.cur = k; setVisibility(); if (k >= 0) W.fly(viewOf(S.stations[k]), 600); renderHud(); };
+  setNum();
+  $('#prev').onclick = () => go(S.cur - 1, false); $('#next').onclick = () => go(S.cur + 1, true); $('#play').onclick = togglePlay;
+  $('#cclose').onclick = () => { if (W.S.explain) W.toggleExplain(); };
+
+  // LaTeX de cada estação
+  const TEX = {
+    'Texto': () => `\\text{tokens} \\to [\\,${S.tr ? W.S.ids.join(',\\ ') : ''}\\,]`,
+    'Tabela de embeddings': 'E \\in \\mathbb{R}^{|V| \\times d} = \\mathbb{R}^{30\\times 4}',
+    'Embedding': 'X_0[i] = E[\\,\\mathrm{id}_i\\,]',
+    'Posição': 'P[\\mathrm{pos}] \\in \\mathbb{R}^{4}',
+    'Entrada X': 'X = X_0 + P',
+    'Norm': '\\hat{x} = \\gamma \\odot \\frac{x-\\mu}{\\sqrt{\\sigma^2+\\varepsilon}} + \\beta',
+    'Q, K, V': '\\cy{Q}=X W_Q \\quad \\am{K}=X W_K \\quad \\gr{V}=X W_V',
+    'Atenção': '\\pk{A} = \\operatorname{softmax}\\!\\left(\\frac{\\cy{Q}\\am{K}^{\\top}}{\\sqrt{d_k}} + M\\right)',
+    'Mistura': '\\mathrm{O} = \\pk{A}\\,\\gr{V}',
+    'W_O': '\\mathrm{Atn} = [\\,O_1 \\,|\\, O_2\\,]\\,W_O + b_O',
+    'Residual': 'x \\leftarrow x + F(x)',
+    'MLP (expansão)': 'h = \\operatorname{GELU}(x W_1 + b_1)',
+    'MLP (projeção)': '\\mathrm{MLP}(x) = h W_2 + b_2',
+    'Logits': 'z_k = h \\cdot e_k + b_k',
+    'Próximo token': 'p_k = \\frac{e^{z_k}}{\\sum_j e^{z_j}}',
+  };
+  function texOf(st) { const k = Object.keys(TEX).find(k => st.name.includes(k)) || Object.keys(TEX).find(k => st.name.startsWith(k)); const d = S.model.cfg.d; const tx = k && typeof TEX[k] === 'function' ? TEX[k]() : TEX[k]; return k ? tx.replace('30\\times 4', `30\\times ${d}`).replace('\\mathbb{R}^{4}', `\\mathbb{R}^{${d}}`).replace('O_1 \\,|\\, O_2', S.model.cfg.H > 2 ? 'O_1 \\,|\\, \\cdots \\,|\\, O_{' + S.model.cfg.H + '}' : 'O_1 \\,|\\, O_2') : ''; }
+
+  /* ============ estrada com setas: a ordem das estações ============ */
+  let chevrons = [];
+  const CHEV = new T3.ConeGeometry(0.26, 0.55, 3);
+  function ribbon(pts, w, color, op) { for (let n = 0; n < pts.length - 1; n++) { const [ax, az] = pts[n], [bx, bz] = pts[n + 1], len = Math.hypot(bx - ax, bz - az); if (len < 0.05) continue;
+    const m = new T3.Mesh(new T3.PlaneGeometry(len + w * 0.5, w), new T3.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.rotation.order = 'YXZ'; m.rotation.y = -Math.atan2(bz - az, bx - ax); m.rotation.x = -Math.PI / 2; m.position.set((ax + bx) / 2, -1.0, (az + bz) / 2); W.root.add(m); } }
+  function chev(pts, color, k) { for (let n = 0; n < pts.length - 1; n++) for (let q = 0; q < 2; q++) { const m = new T3.Mesh(CHEV, new T3.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })); m.rotation.order = 'YXZ'; m.rotation.y = -Math.atan2(pts[n + 1][1] - pts[n][1], pts[n + 1][0] - pts[n][0]); m.rotation.z = -Math.PI / 2; m.scale.set(1, 1, 0.25); W.root.add(m); chevrons.push({ m, a: pts[n], b: pts[n + 1], off: q / 2, k }); } }
+  function addRoad() {
+    chevrons = [];
+    for (let k = 0; k < S.stations.length - 1; k++) {
+      const a = S.stations[k], b = S.stations[k + 1]; if (b.lanes) continue;
+      if (a.lanes) continue;
+      const x0 = a.x + (a.half || 1.5) + 0.2, x1 = b.x - (b.half || 1.5) - 0.2; if (x1 - x0 < 0.6) continue;
+      ribbon([[x0, 0], [x1, 0]], 0.5, b.color, 0.12); chev([[x0, 0], [x1, 0]], b.color, k);
+    }
+    (S.lanesList || []).forEach(ln => { const kq = S.stations.indexOf(ln.a), ko = S.stations.indexOf(ln.to);
+      for (let h = 0; h < S.H; h++) { const z = S.laneZ(h), col = W.HEADCOL[h % W.HEADCOL.length];
+        const p = [[ln.from.x + 1.7, 0], [ln.a.x - 2.2, z], [ln.b.x + 2.0, z], [ln.to.x - 1.7, 0]];
+        ribbon(p, 0.45, col, 0.22); chev(p.slice(0, 2), col, kq - 1); chev([p[1], p[2]], col, kq); chev(p.slice(2), col, ko - 1); } });
+  }
+  function roadHook(now) { chevrons.forEach(c => { const t = (now / 2600 + c.off) % 1; c.m.position.set(c.a[0] + (c.b[0] - c.a[0]) * t, -0.95, c.a[1] + (c.b[1] - c.a[1]) * t); c.m.material.opacity = (c.k < S.cur || S.cur === -1 ? 0.85 : c.k === S.cur ? 1 : 0.15) * Math.sin(Math.PI * t); }); }
+
+  /* ============ passar o mouse: de onde vem este número? ============ */
+  let HL = null;
+  function addHover() {
+    S.stations.forEach(st => st.cubes.forEach(m => {
+      const h0 = m.userData.hover, u0 = m.userData.unhover;
+      m.userData.hover = () => { if (h0) h0(); if (!HL || HL.m !== m) hl(m); };
+      m.userData.unhover = () => { if (u0) u0(); unhl(); };
+    }));
+  }
+  function hl(m) {
+    unhl();
+    const st = m.userData.st, key = m.userData.key, seen = new Set(), srcs = [];
+    st.flows.forEach(f => { if (f.tk !== key) return; const c = f.from.cells[f.fk]; if (!c || seen.has(c)) return; seen.add(c); srcs.push({ c, col: f.from.color }); });
+    const g = new T3.Group(); W.root.add(g); HL = { m, srcs, g, timers: [] };
+    const tp = m.getWorldPosition(new T3.Vector3());
+    srcs.forEach(s => { s.c.material.emissiveIntensity = 2.8; s.c.scale.copy(s.c.userData.base).multiplyScalar(1.22); const sp = s.c.getWorldPosition(new T3.Vector3()); g.add(W.line([[sp.x, sp.y, sp.z], [tp.x, tp.y, tp.z]], s.col, { op: 0.55, dash: 0.15 })); });
+    m.material.emissiveIntensity = 2.8; m.scale.copy(m.userData.base).multiplyScalar(1.3);
+    const run = () => { if (!HL || HL.m !== m) return; calcAnim(m, srcs, g, tp); };
+    HL.timers.push(setTimeout(run, 380)); HL.timers.push(setInterval(run, 2600));
+  }
+  function calcAnim(m, srcs, g, tp) {
+    const now = performance.now();
+    srcs.forEach((s, n) => {
+      const a = s.c.getWorldPosition(new T3.Vector3()), mid = a.clone().lerp(tp, 0.5); mid.y += 1 + Math.random();
+      const p = particle(s.col); p.scale.setScalar(1.3); p.position.copy(a); const t0 = now + n * 70;
+      anims.push({ t0, dur: 700, step: k => { const u = 1 - k; p.position.set(u * u * a.x + 2 * u * k * mid.x + k * k * tp.x, u * u * a.y + 2 * u * k * mid.y + k * k * tp.y, u * u * a.z + 2 * u * k * mid.z + k * k * tp.z); }, done: () => { p.visible = false; W.scene.remove(p); pool.push(p); } });
+    });
+    const tEnd = now + srcs.length * 70 + 700, base = m.userData.base.clone();
+    anims.push({ t0: tEnd, dur: 450, step: k => { const s2 = 1.3 + 0.35 * Math.sin(Math.PI * k); m.scale.set(base.x * s2, base.y * s2, base.z * s2); }, done: () => { if (HL && HL.m === m) m.scale.copy(base).multiplyScalar(1.3); } });
+    if (!HL.lbl) { const info = String(m.userData.info()).split('\n'), first = info[0].length > 70 ? info[0].slice(0, 68) + '…' : info[0];
+      const l = label(`${srcs.length ? srcs.length + ' entradas → ' : ''}${fmt(m.userData.value, 3)}`, { size: 0.42, color: '#0B1020', bg: '#FDE68A', weight: 700, depthTest: false }); l.position.copy(tp).add(new T3.Vector3(0, 1.0, 0)); l.visible = false; g.add(l); HL.lbl = l;
+      anims.push({ t0: tEnd, dur: 1, step: () => {}, done: () => { l.visible = true; } }); }
+  }
+  function unhl() {
+    if (!HL) return; HL.timers.forEach(t => { clearTimeout(t); clearInterval(t); });
+    HL.srcs.forEach(s => { s.c.material.emissiveIntensity = 1; s.c.scale.copy(s.c.userData.base); }); HL.m.material.emissiveIntensity = 1; HL.m.scale.copy(HL.m.userData.base);
+    W.root.remove(HL.g); HL = null;
+  }
+
+  /* ============ mini espaço vetorial no canto ============ */
+  let projCache = null;
+  function proj() {
+    if (projCache && projCache.tr === S.tr) return projCache.p;
+    const tr = S.tr, fit = W.S.model.E.slice(1).concat(tr.X0, tr.X, ...tr.layers.flatMap(L => [L.attnIn, L.res1, L.mlpIn, L.out]), tr.H);
+    projCache = { tr, p: W.H.linProj(fit, 1) }; return projCache.p;
+  }
+  function insetSpec(st) {
+    const tr = S.tr, n = st.name, l = st.block || 0, L = tr.layers[l], last = T - 1, words = S.words, P = proj();
+    const toks = (M2, col) => M2.map((v, i) => ({ v, col: col || W.tokColor(i), label: words[i], strong: i === last }));
+    const delta = (A, B, title) => ({ kind: '4d', title, items: B.map((v, i) => ({ v, from: A[i], col: W.tokColor(i), label: words[i], strong: i === last })) });
+    if (/Texto|Tabela/.test(n)) return { kind: 'vocab', title: 'vocabulário: cada palavra é um ponto' };
+    if (/^Embedding/.test(n)) return { kind: '4d', title: 'cada token vira um vetor (seta)', items: toks(tr.X0) };
+    if (/^Posição/.test(n)) return { kind: '4d', title: 'vetores de posição', items: toks(tr.P, COL.pos) };
+    if (/Entrada X/.test(n)) return delta(tr.X0, tr.X, 'X₀ + P: cada token é empurrado pela posição');
+    if (/Norm final/.test(n)) return delta(tr.layers[tr.layers.length - 1].out, tr.H, 'normalização final: reescala');
+    if (/Norm 1/.test(n)) return delta(L.in, L.attnIn, 'normalização: todo vetor fica do mesmo “tamanho”');
+    if (/Norm 2/.test(n)) return delta(L.mid, L.mlpIn, 'normalização antes da MLP');
+    if (/Q, K, V/.test(n)) return { kind: '2d', title: 'cabeça 1: Queries (ciano) e Keys (âmbar)', items: L.heads[0].Q.map((v, i) => ({ v, col: COL.q, label: 'q ' + words[i], strong: i === last })).concat(L.heads[0].K.map((v, i) => ({ v, col: COL.k, label: 'k ' + words[i] }))) };
+    if (/Atenção/.test(n)) { const hd = L.heads[0]; return { kind: '2d', title: `cabeça 1: “${words[last]}” compara sua Query com as Keys`, items: hd.K.map((v, i) => ({ v, col: COL.k, label: `k ${words[i]} · ${fmt(hd.A[last][i] * 100, 0)}%`, op: 0.25 + 0.75 * hd.A[last][i] })).concat([{ v: hd.Q[last], col: COL.q, label: 'q ' + words[last], strong: true }]) }; }
+    if (/Mistura/.test(n)) { const hd = L.heads[0]; return { kind: '2d', title: 'cabeça 1: Values (verde) e a média ponderada (rosa)', items: hd.V.map((v, i) => ({ v, col: COL.v, label: 'v ' + words[i], op: 0.5 })).concat([{ v: hd.O[last], col: COL.att, label: 'O ' + words[last], strong: true }]) }; }
+    if (/W_O/.test(n)) return { kind: '4d', title: 'ajustes ΔE propostos pela atenção', items: toks(L.attnOut, COL.att) };
+    if (/Residual 1/.test(n)) return delta(L.in, L.res1, 'x + ΔE(atenção): o contexto empurra cada palavra');
+    if (/MLP \(expansão\)/.test(n)) return { kind: 'own', title: '8 neurônios por token (projeção de 8D)', items: toks(L.hidden) };
+    if (/MLP \(projeção\)/.test(n)) return { kind: '4d', title: 'ajustes ΔE propostos pela MLP', items: toks(L.mlpOut, COL.mlp) };
+    if (/Residual 2/.test(n)) return delta(L.mid, L.out, 'x + ΔE(MLP)');
+    return { kind: 'final', title: 'o vetor final aponta para a próxima palavra' };
+  }
+  function updateInset() {
+    const IN = W.inset, box = $('#insetbox'), st = S.stations[S.cur];
+    if (!st || W.curName !== 'mapa') { IN.active = false; box.hidden = true; return; }
+    IN.active = true; box.hidden = false; IN.group.clear();
+    const sp = insetSpec(st), P = proj(); $('#insett').textContent = sp.title;
+    const add = (a, b, col, o) => IN.group.add(W.arrow(a, b, col, Object.assign({ r: 0.07, lsize: 0.7, head: 0.5 }, o)));
+    const lab = (t, p, col, size = 0.6) => { const l = label(t, { size, color: col, mono: true }); l.position.set(...p); IN.group.add(l); };
+    [[5, 0, 0], [0, 5, 0], [0, 0, 5]].forEach(a => IN.group.add(W.line([a.map(x => -x), a], '#3A4670', { op: 0.7, dash: 0.3 })));
+    const Em = W.S.model.E;
+    if (sp.kind === 'vocab' || sp.kind === 'final') {
+      const ids = new Set(S.tr.ids), z = S.tr.logits[T - 1], best = z.indexOf(Math.max(...z)), pts = Em.slice(1).map(P.P), f = 4.2 / Math.max(...pts.map(p => Math.hypot(...p)));
+      Em.forEach((e, w) => { if (!w) return; const p = P.P(e).map(x => x * f), hi = sp.kind === 'vocab' ? ids.has(w) : w === best; IN.group.add(W.sphere(p, hi ? 0.22 : 0.13, hi ? '#FDE68A' : '#7C8DC0', { op: hi ? 1 : 0.7 })); if (hi || sp.kind === 'vocab') lab(V[w], [p[0], p[1] + 0.45, p[2]], hi ? '#FDE68A' : '#8A94B8', hi ? 0.7 : 0.45); });
+      if (sp.kind === 'final') { const h = P.P(S.tr.H[T - 1]), fh = 4.6 / Math.hypot(...h); add([0, 0, 0], h.map(x => x * fh), '#FFFFFF', { r: 0.1, label: 'h ' + S.words[T - 1] }); }
+      return;
+    }
+    let pr;
+    if (sp.kind === '2d') { const m = Math.max(...sp.items.map(it => Math.hypot(...it.v))); pr = v => [v[0] * 4.5 / m, v[1] * 4.5 / m, 0]; const pl = W.plane(10, '#334155', { div: 10 }); IN.group.add(pl); }
+    else if (sp.kind === 'own') { const p2 = W.H.linProj(sp.items.map(it => it.v), 1), m = Math.max(1e-9, ...sp.items.map(it => Math.hypot(...p2.P(it.v)))); pr = v => p2.P(v).map(x => x * 4.5 / m); }
+    else { const all = sp.items.flatMap(it => [it.v].concat(it.from ? [it.from] : [])), m = Math.max(...all.map(v => Math.hypot(...P.P(v)))); pr = v => P.P(v).map(x => x * 4.5 / m); }
+    sp.items.forEach(it => {
+      if (it.from) { IN.group.add(W.arrow([0, 0, 0], pr(it.from), it.col, { r: 0.04, op: 0.25 })); add(pr(it.from), pr(it.v), '#FDE68A', { r: 0.05, glow: 0.8 }); }
+      add([0, 0, 0], pr(it.v), it.col, { r: it.strong ? 0.1 : 0.06, op: it.op ?? (it.strong ? 1 : 0.75), label: it.label, lsize: it.strong ? 0.8 : 0.6 });
+    });
+  }
+  { // minimapa redimensionável: alça no canto superior direito
+    const box = $('#insetbox'), grip = $('#insetgrip'); let rs = null; W.insetResized = false;
+    const apply = (w, h) => { w = Math.max(220, Math.min(innerWidth * 0.75, w)); h = Math.max(170, Math.min(innerHeight * 0.75, h)); box.style.width = w + 'px'; box.style.height = h + 'px'; return [w, h]; };
+    try { const sv = JSON.parse(localStorage.getItem('t3-inset') || 'null'); if (sv) apply(sv[0], sv[1]); } catch (e) { /* ok */ }
+    grip.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); const r = box.getBoundingClientRect(); rs = { x: e.clientX, y: e.clientY, w: r.width, h: r.height }; grip.setPointerCapture(e.pointerId); });
+    grip.addEventListener('pointermove', e => { if (!rs) return; apply(rs.w + e.clientX - rs.x, rs.h - (e.clientY - rs.y)); });
+    grip.addEventListener('pointerup', e => { if (!rs) return; rs = null; W.insetResized = true; setTimeout(() => { W.insetResized = false; }, 50); const r = box.getBoundingClientRect(); try { localStorage.setItem('t3-inset', JSON.stringify([r.width, r.height])); } catch (er) { /* ok */ } });
+    grip.addEventListener('click', e => e.stopPropagation());
+  }
+  $('#insetbox').onclick = () => { if (W.insetResized) return; const k = S.cur, st = S.stations[k]; let step = 1; if (/Entrada X|Posição/.test(st.name)) step = 2; else if (st.block != null) step = 3 + st.block * 2 + (/MLP|Residual 2|Norm 2/.test(st.name) ? 1 : 0); else if (k > 5) step = 7; else if (k < 2) step = 0; W.mapReturn = { cur: k }; W.push('espaco', { step }); };
+
+  W.scenes.mapa = {
+    kind: 'map',
+    enter(o = {}) {
+      W.grid.visible = true; W.gridWanted = true;
+      W.frameHooks.add(runAnims); W.frameHooks.add(roadHook);
+      build(); addPortals(); addRegions(); addRoad(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); });
+      W.curOpts = {};
+      if (o.intro) { const ov = overview(); W.C.t.copy(ov.t); W.C.r = ov.r; W.C.th = ov.th; W.C.ph = ov.ph; S.cur = -1; setVisibility(); renderHud(); setTimeout(() => { if (W.curName === 'mapa' && S.cur === -1) go(0, true); }, 700); }
+      else { const k = W.mapReturn ? W.mapReturn.cur : -1; S.cur = k; setVisibility(); if (k >= 0) W.fly(viewOf(S.stations[k]), 1200); else W.fly(overview(), 1200); renderHud(); }
+    },
+    leave() { W.frameHooks.delete(runAnims); W.frameHooks.delete(roadHook); unhl(); W.inset.active = false; $('#insetbox').hidden = true; clearAnims(); S.playing = false; clearTimeout(playTimer); $('#card').hidden = true; },
+    onExplain() { renderHud(); },
+    rebuild() { build(); addPortals(); addRegions(); addRoad(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); }); S.cur = -1; go(-1); },
+    key(e) {
+      if (e.key === 'ArrowRight') { go(S.cur + 1, true); return true; } if (e.key === 'ArrowLeft') { go(S.cur - 1, true); return true; }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { S.zoom = Math.max(0.35, Math.min(3, S.zoom * (e.key === 'ArrowUp' ? 0.8 : 1.25))); if (S.cur >= 0) W.fly(viewOf(S.stations[S.cur]), 350); else W.fly(Object.assign(overview(), { r: overview().r * S.zoom }), 350); return true; }
+      if (e.key === ' ') { togglePlay(); return true; } if (e.key === 'Enter' && S.cur >= 0) { enter(S.stations[S.cur]); return true; }
+      if (e.key === 'Escape') { if (W.S.explain) W.toggleExplain(); return true; } return false;
+    },
+  };
+  W.mapState = S;
+})();

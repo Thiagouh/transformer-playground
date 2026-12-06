@@ -1,0 +1,99 @@
+/* Testes do motor matemático. Rodar com:  node tests/run.js */
+'use strict';
+const assert = require('node:assert/strict');
+const E = require('../engine.js');
+const AG = require('../autograd.js');
+const M = require('../model.js');
+
+let pass = 0, fail = 0;
+function test(name, fn) { try { fn(); pass++; console.log('  ✓', name); } catch (e) { fail++; console.log('  ✗', name, '\n     ', e.message); } }
+const close = (a, b, tol = 1e-9, msg = '') => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${msg} ${a} ≠ ${b}`);
+const closeM = (A, B, tol = 1e-9) => A.forEach((r, i) => r.forEach((x, j) => close(x, B[i][j], tol, `[${i}][${j}]`)));
+
+console.log('Álgebra');
+test('matmul 2×3 · 3×2', () => closeM(E.matmul([[1, 2, 3], [4, 5, 6]], [[7, 8], [9, 10], [11, 12]]), [[58, 64], [139, 154]]));
+test('matmul rejeita formatos incompatíveis', () => assert.throws(() => E.matmul([[1, 2]], [[1, 2]])));
+test('transpose', () => closeM(E.transpose([[1, 2, 3]]), [[1], [2], [3]]));
+test('cosseno ≠ produto escalar', () => { close(E.cosine([2, 0], [5, 0]), 1); close(E.dot([2, 0], [5, 0]), 10); });
+
+console.log('Softmax e máscara');
+test('softmax soma 1', () => close(E.softmax([1, 2, 3, -1]).probs.reduce((a, b) => a + b), 1));
+test('softmax valores conhecidos', () => { const p = E.softmax([0, Math.log(3)]).probs; close(p[0], 0.25); close(p[1], 0.75); });
+test('softmax estável com números grandes', () => { const p = E.softmax([1000, 1001]).probs; assert.ok(p.every(Number.isFinite)); close(p[1], 1 / (1 + Math.exp(-1))); });
+test('−∞ vira probabilidade exatamente 0', () => { const p = E.softmax([1, -Infinity, 2]).probs; assert.equal(p[1], 0); close(p[0] + p[2], 1); });
+test('trocar score por 0 NÃO bloqueia', () => assert.ok(E.softmax([1, 0, 2]).probs[1] > 0.05));
+test('máscara causal: triângulo superior = −∞', () => { const m = E.causalMask(3); assert.equal(m[0][1], -Infinity); assert.equal(m[2][0], 0); assert.equal(m[1][1], 0); });
+
+console.log('Normalização');
+test('LayerNorm: média 0, variância ~1', () => { const r = E.layerNorm([1, 2, 3, 10], [1, 1, 1, 1], [0, 0, 0, 0]); close(r.y.reduce((a, b) => a + b) / 4, 0, 1e-12); close(r.y.reduce((a, b) => a + b * b, 0) / 4, 1, 1e-4); });
+test('LayerNorm invariante à escala', () => { const a = E.layerNorm([1, -2, 3, 0.5], [1, 1, 1, 1], [0, 0, 0, 0]).y, b = E.layerNorm([10, -20, 30, 5], [1, 1, 1, 1], [0, 0, 0, 0]).y; a.forEach((x, i) => close(x, b[i], 1e-4)); });
+test('LayerNorm aplica γ e β', () => { const r = E.layerNorm([1, 3], [2, 2], [5, 5]); close(r.y[0], 5 - 2 * (1 / Math.sqrt(1 + E.EPS))); });
+test('RMSNorm: RMS da saída ~1', () => { const y = E.rmsNorm([3, 4], [1, 1]).y; close(Math.sqrt((y[0] ** 2 + y[1] ** 2) / 2), 1, 1e-4); });
+
+console.log('Atenção');
+const model = M.manualModel();
+const ids = M.encode('o gato bebeu').map(t => t.id);
+const tr = E.forward(model, ids);
+test('linhas da matriz de atenção somam 1', () => tr.layers.forEach(L => L.heads.forEach(h => h.A.forEach(r => close(r.reduce((a, b) => a + b), 1)))));
+test('com máscara, posição i não vê j>i', () => tr.layers.forEach(L => L.heads.forEach(h => h.A.forEach((r, i) => r.forEach((p, j) => { if (j > i) assert.equal(p, 0); })))));
+test('primeiro token só vê a si mesmo', () => close(tr.layers[0].heads[0].A[0][0], 1));
+test('saída = A·V', () => { const h = tr.layers[0].heads[1]; closeM(h.O, E.matmul(h.A, h.V)); });
+test('escala 1/√d_k aplicada', () => { const h = tr.layers[0].heads[0]; close(h.Ss[1][0], h.S[1][0] / Math.sqrt(2)); });
+test('atenção manual sem a função', () => {
+  const X = [[1, 0], [0, 1], [1, 1]], hd = { Wq: [[1, 0], [0, 1]], Wk: [[1, 0], [0, 1]], Wv: [[1, 0], [0, 1]] };
+  const r = E.attentionHead(X, hd, { causal: true, scale: true });
+  const s = [1 / Math.sqrt(2), 1 / Math.sqrt(2), 2 / Math.sqrt(2)], p = E.softmax(s).probs;
+  close(r.O[2][0], p[0] * 1 + p[2] * 1); close(r.O[2][1], p[1] + p[2]);
+});
+test('sem máscara, o futuro vaza', () => { const t2 = E.forward(model, ids, { causal: false }); assert.ok(t2.layers[0].heads[0].A[0][2] > 0); });
+test('desativar cabeça zera sua contribuição', () => { const t2 = E.forward(model, ids, { disabledHeads: ['0:1'] }); assert.ok(t2.layers[0].concat.every(r => r[2] === 0 && r[3] === 0)); });
+test('prefixo não muda com tokens futuros (causalidade)', () => {
+  const a = E.forward(model, M.encode('o gato bebeu').map(t => t.id)), b = E.forward(model, M.encode('o gato bebeu leite').map(t => t.id));
+  closeM(a.logits, b.logits.slice(0, 3), 1e-12);
+});
+
+console.log('LM Head e amostragem');
+test('weight tying: logits = h·Eᵀ', () => { const z = E.matmul(tr.H, E.transpose(model.E)); closeM(tr.logits, z); });
+test('logits têm |V| colunas', () => assert.equal(tr.logits[0].length, M.CFG.V));
+test('greedy escolhe o argmax', () => { const s = E.sample([1, 5, 2], { greedy: true }); assert.equal(s.chosen, 1); });
+test('top-k=1 equivale a greedy', () => { const s = E.sample([1, 5, 2], { topK: 1, temperature: 1 }, () => 0.99); assert.equal(s.chosen, 1); });
+test('top-p mantém conjunto mínimo', () => { const s = E.sample([Math.log(0.6), Math.log(0.3), Math.log(0.1)], { topP: 0.85, temperature: 1 }); assert.deepEqual(s.keep, [true, true, false]); });
+test('temperatura alta achata a distribuição', () => { const a = E.sample([1, 3], { temperature: 0.5 }).probs[1], b = E.sample([1, 3], { temperature: 5 }).probs[1]; assert.ok(a > b); });
+
+console.log('Autograd e treino');
+const flagsList = [{}, { norm: 'rms' }, { normPos: 'post' }, { act: 'relu', pos: 'sinusoidal' }, { tie: false, residual: false, causal: false }, { disabledHeads: ['1:0'], scale: false }];
+flagsList.forEach(f => test(`autograd = engine (${JSON.stringify(f)})`, () => {
+  const P = AG.toTensors(model); closeM(AG.forward(P, ids, f).toArray(), E.forward(model, ids, f).logits, 1e-10);
+}));
+test('gradcheck (diferenças finitas)', () => {
+  const rm = M.randomModel(3), x = [1, 3, 7, 13], y = [3, 7, 13, 29];
+  const lossOf = mm => AG.crossEntropy(AG.forward(AG.toTensors(mm), x, {}), y).d[0];
+  const P = AG.toTensors(rm), L = AG.crossEntropy(AG.forward(P, x, {}), y); AG.backward(L);
+  const probes = [[P.blocks[0].heads[0].Wq, m => m.blocks[0].heads[0].Wq, 2, 1], [P.blocks[1].W1, m => m.blocks[1].W1, 3, 5], [P.E, m => m.E, 7, 2], [P.P, m => m.P, 1, 3]];
+  probes.forEach(([t, get, i, j]) => {
+    const h = 1e-6, a = E.deepClone(rm), b = E.deepClone(rm); get(a)[i][j] += h; get(b)[i][j] -= h;
+    const num = (lossOf(a) - lossOf(b)) / (2 * h), ana = t.g[i * t.c + j];
+    assert.ok(Math.abs(num - ana) < 1e-6 + 1e-4 * Math.abs(num), `num ${num} vs ana ${ana}`);
+  });
+});
+test('AdamW reduz a loss no corpus', () => {
+  const pairs = M.trainingPairs(M.CORPUS), P = AG.toTensors(M.randomModel(7)), opt = new AG.Optimizer(AG.paramList(P, E.DEFAULT_FLAGS), { kind: 'adamw', lr: 0.03 });
+  const step = () => { opt.zeroGrad(); let tot = 0; pairs.forEach(p => { const L = AG.crossEntropy(AG.forward(P, p.x, {}), p.y); L.g = null; AG.backward(L); tot += L.d[0]; }); opt.step(); return tot / pairs.length; };
+  const l0 = step(); let l = l0; for (let i = 0; i < 150; i++) l = step();
+  console.log(`      loss: ${l0.toFixed(3)} → ${l.toFixed(3)}`);
+  assert.ok(l < l0 * 0.5);
+});
+
+console.log('Ferramentas');
+test('PCA acha a direção principal', () => { const p = E.pca([[0, 0], [1, 1], [2, 2], [3, 3.01]], 1); close(Math.abs(p.components[0][0]), Math.SQRT1_2, 1e-2); });
+test('K-Means separa dois grupos', () => { const r = E.kmeans([[0, 0], [0, 1], [10, 10], [10, 11]], 2, E.mulberry32(1)); assert.equal(r.assign[0], r.assign[1]); assert.notEqual(r.assign[0], r.assign[2]); });
+test('BPE funde o par mais frequente', () => { const b = E.trainBPE('gato gato gato pato', 1); assert.equal(b.merges[0].count, 4); });
+test('BPE codifica de volta ao texto', () => { const b = E.trainBPE(M.CORPUS, 30); assert.equal(E.encodeBPE('o gato bebeu', b).join('').replace(/▁/g, ' ').trim(), 'o gato bebeu'); });
+test('RoPE preserva norma e depende só da posição relativa', () => {
+  const q = [0.7, 0.2], k = [0.1, 0.9], th = 0.5;
+  close(E.norm(E.rope2(q, 3, th)), E.norm(q));
+  close(E.dot(E.rope2(q, 5, th), E.rope2(k, 2, th)), E.dot(E.rope2(q, 7, th), E.rope2(k, 4, th)));
+});
+
+console.log(`\n${pass} passaram, ${fail} falharam`);
+process.exit(fail ? 1 : 0);

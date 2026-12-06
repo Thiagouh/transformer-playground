@@ -1,0 +1,286 @@
+/* Transformer 3D — "começo": a história em 2D (SVG + HTML), passo a passo, com os números do modelo treinado. */
+(function () {
+  'use strict';
+  const { E, M, $ } = W, fmt = W.fmt, NS = 'http://www.w3.org/2000/svg';
+  const VW = 1200, VH = 560;
+  let K = 0, timers = [], loops = [], focus = null, guess = null, playing = false, playT = null;
+
+  const CH = [
+    { id: 'desafio', name: 'O desafio' },
+    { id: 'numeros', name: 'Números' },
+    { id: 'olhar', name: 'Quem olha para quem' },
+    { id: 'receber', name: 'O que cada uma recebe' },
+    { id: 'pensar', name: 'Pensar sozinha' },
+    { id: 'repetir', name: 'Repetir' },
+    { id: 'escolher', name: 'Escolher' },
+    { id: 'gerar', name: 'Uma palavra por vez' },
+    { id: 'explorar', name: 'Explorar' },
+  ];
+
+  /* ---------- utilidades ---------- */
+  const later = (ms, f) => { timers.push(setTimeout(f, ms)); };
+  const every = (ms, f) => { loops.push(setInterval(f, ms)); };
+  const clearT = () => { timers.forEach(clearTimeout); loops.forEach(clearInterval); timers = []; loops = []; };
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const mix = (a, b, t) => { const p = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((x, k) => Math.round(x + (B[k] - x) * t).toString(16).padStart(2, '0')).join(''); };
+  const vcol = (v, r) => { const t = Math.min(1, Math.abs(v) / (r || 1)); return mix('#1A2340', v >= 0 ? '#F97316' : '#3B82F6', 0.15 + 0.85 * Math.sqrt(t)); };
+  const rng = Ms => Math.max(1e-9, ...Ms.flat().map(Math.abs));
+  const avgA = (L, i) => L.heads[0].A[i].map((_, j) => L.heads.reduce((s, h) => s + h.A[i][j], 0) / L.heads.length);
+  const pct = p => (p >= 0.995 ? '>99' : p < 0.01 ? '<1' : Math.round(p * 100)) + '%';
+
+  function ctx() {
+    const tr = W.S.tr, T = tr.T, d = tr.X[0].length, words = W.S.words;
+    const gap = Math.min(190, 980 / Math.max(T, 1)), x0 = VW / 2 - (T - 1) * gap / 2, X = i => x0 + i * gap;
+    const ch = Math.min(40, 220 / d), cw = Math.min(78, gap * 0.62), colTop = 250;
+    return { tr, T, d, words, gap, X, ch, cw, colTop, L0: tr.layers[0], cfg: W.S.model.cfg };
+  }
+  function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function txt(parent, s, x, y, o = {}) { const t = el('text', Object.assign({ x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: o.cls || '' }, o.a || {}), parent); t.textContent = s; if (o.fill) t.setAttribute('fill', o.fill); if (o.size) t.style.fontSize = o.size + 'px'; if (o.delay != null) appear(t, o.delay); return t; }
+  function appear(node, delay = 0) { node.classList.add('sa'); node.style.animationDelay = delay + 'ms'; return node; }
+
+  /* palavras como cartões */
+  function wordCards(g, c, o = {}) {
+    const cards = [];
+    c.words.forEach((w, i) => {
+      const gg = el('g', { class: 'wcard' + (o.dimOthers != null && i !== o.dimOthers ? ' dim' : '') + (o.click ? ' click' : ''), transform: `translate(${c.X(i)},${o.y || 170})` }, g);
+      const room = c.gap - 10, fs = Math.max(11, Math.min(22, (room - 22) / Math.max(1, w.length * 0.62))), wdt = Math.min(Math.max(64, w.length * fs * 0.78 + 30), Math.max(40, room));
+      el('rect', { x: -wdt / 2, y: -24, width: wdt, height: 48, rx: 12, fill: '#141C3C', stroke: o.focus === i ? W.tokColor(i) : '#2A3560', 'stroke-width': o.focus === i ? 2.5 : 1 }, gg);
+      txt(gg, w, 0, 1, { cls: 'wtxt', fill: '#EAF0FF', size: fs });
+      if (o.click) gg.addEventListener('click', () => o.click(i));
+      if (o.delay != null) appear(gg, o.delay + i * 90);
+      cards.push(gg);
+    });
+    return cards;
+  }
+  /* coluna de números de uma palavra */
+  function column(g, c, i, v, r, o = {}) {
+    const gg = el('g', { class: 'col' + (o.dim ? ' dim' : '') }, g), cells = [];
+    v.forEach((x, j) => {
+      const y = c.colTop + j * c.ch, cell = el('g', {}, gg);
+      const rc = el('rect', { x: c.X(i) - c.cw / 2, y, width: c.cw, height: c.ch - 4, rx: 5, fill: vcol(x, r) }, cell);
+      const t = c.ch >= 18 ? txt(cell, fmt(x, 2), c.X(i), y + (c.ch - 4) / 2, { cls: 'num', size: Math.min(15, c.ch * 0.42) }) : null;
+      if (o.delay != null) appear(cell, o.delay + j * 45);
+      cells.push({ rc, t });
+    });
+    gg.set = (nv, r2) => nv.forEach((x, j) => { cells[j].rc.setAttribute('fill', vcol(x, r2)); if (cells[j].t) cells[j].t.textContent = fmt(x, 2); });
+    gg.cells = cells;
+    return gg;
+  }
+  function arcH(c, i, j) { return Math.min(96, 30 + Math.abs(c.X(i) - c.X(j)) * 0.3); }
+  function arc(i, j, c, y) { const a = c.X(i), b = c.X(j), h = arcH(c, i, j); return `M ${a} ${y} C ${a} ${y - h}, ${b} ${y - h}, ${b} ${y}`; }
+
+  /* ---------- os passos ---------- */
+  const STEPS = [
+    { // 0
+      title: 'Um Transformer tem uma única tarefa',
+      text: c => `Ler um texto e adivinhar a próxima palavra. Só isso. ChatGPT, Claude e Gemini fazem exatamente isso, uma palavra por vez. Antes de ver a resposta deste modelo, dê o seu palpite: o que vem depois de “${c.words.join(' ')}”?`,
+      ana: 'É o corretor do teclado do celular, só que levando em conta a frase inteira.',
+      draw(g, c) {
+        wordCards(g, c, { delay: 0 });
+        const bx = c.X(c.T - 1) + c.gap, b = el('g', { class: 'blank', transform: `translate(${Math.min(bx, VW - 70)},170)` }, g);
+        el('rect', { x: -48, y: -24, width: 96, height: 48, rx: 12 }, b); txt(b, guess || '?', 0, 1, { cls: 'wtxt', fill: '#04121A' }); appear(b, c.T * 90 + 200);
+        const p = c.tr.probs[c.T - 1], opts = p.map((v, j) => [v, j]).sort((a, b2) => b2[0] - a[0]).slice(0, 4).map(x => M.VOCAB[x[1]]);
+        const pool = [...new Set(opts.concat(['praça', 'dinheiro', 'menino']))].slice(0, 5).sort();
+        const fo = el('foreignObject', { x: 200, y: 280, width: 800, height: 120 }, g); appear(fo, 700);
+        fo.innerHTML = `<div xmlns="http://www.w3.org/1999/xhtml" class="sguess"><span>seu palpite:</span>${pool.map(w => `<button class="${w === guess ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>`;
+        fo.querySelectorAll('button').forEach(bt => { bt.onclick = () => { guess = bt.textContent; render(false); }; });
+        txt(g, 'a resposta aparece no passo 7, depois de vermos como o modelo pensa', VW / 2, 440, { cls: 'hint', delay: 900 });
+      },
+    },
+    { // 1
+      title: 'Passo 1 · cada palavra vira uma lista de números',
+      text: c => `O computador não lê letras. Cada palavra é procurada numa tabela aprendida no treino e vira uma coluna de ${c.d} números (aqui somados a um vetor que marca a posição dela na frase). Laranja é positivo, azul é negativo, e quanto mais forte a cor, maior o número.`,
+      ana: 'Uma ficha de cadastro: cada palavra tem as suas características guardadas em números.',
+      tex: c => `\\text{“${c.words[c.T - 1]}”} \\to (${c.tr.X[c.T - 1].map(x => fmt(x, 2)).join(',\\ ')})`,
+      draw(g, c) {
+        wordCards(g, c);
+        const r = rng(c.tr.X);
+        c.words.forEach((w, i) => { const id = W.S.ids[i]; txt(g, id ? `linha ${id} da tabela` : '<unk> (fora do vocabulário)', c.X(i), 215, { cls: 'hint', fill: id ? '#6B7699' : '#FCA5A5', delay: 200 + i * 120 }); column(g, c, i, c.tr.X[i], r, { delay: 350 + i * 160 }); });
+        txt(g, `${c.d} números por palavra`, c.X(0) - c.gap * 0.55 - 30, c.colTop + c.d * c.ch / 2, { cls: 'side', delay: 900, a: { 'text-anchor': 'end' } });
+      },
+    },
+    { // 2
+      faq: 'qkv',
+      title: 'Passo 2 · atenção: quem olha para quem',
+      text: c => { const i = focus, a = avgA(c.L0, i), best = a.map((v, j) => [v, j]).filter(x => x[1] !== i).sort((x, y) => y[0] - x[0])[0];
+        return `Agora as palavras conversam. “${c.words[i]}” compara a sua pergunta (Query) com a etiqueta (Key) de cada palavra anterior, e a afinidade vira uma porcentagem: a espessura de cada arco.${best ? ` Ela presta mais atenção em “${c.words[best[1]]}” (${pct(best[0])}).` : ''} Palavras à frente ficam apagadas: o modelo não pode espiar o futuro. Clique em outra palavra para ver para onde ela olha.`; },
+      ana: 'Numa reunião, cada pessoa decide quem vale a pena ouvir antes de falar.',
+      tex: () => '\\text{atenção} = \\mathrm{softmax}\\!\\left(\\tfrac{Q\\,K^{\\top}}{\\sqrt{d_k}}\\right)',
+      draw(g, c) {
+        const i = focus, a = avgA(c.L0, i);
+        wordCards(g, c, { focus: i, click: j => { focus = j; render(false); } });
+        c.words.forEach((_, j) => {
+          if (j > i) { const gg = el('g', { class: 'fut' }, g); el('rect', { x: c.X(j) - 40, y: 140, width: 80, height: 60, rx: 12 }, gg); txt(gg, 'futuro', c.X(j), 220, { cls: 'hint', fill: '#F87171' }); return; }
+          const w = 2 + a[j] * 22, col = W.tokColor(i);
+          if (j === i) { const lp = el('path', { d: `M ${c.X(i) - 14} 146 C ${c.X(i) - 40} 70, ${c.X(i) + 40} 70, ${c.X(i) + 14} 146`, class: 'arc', stroke: col, 'stroke-width': w, fill: 'none' }, g); appear(lp, 200); }
+          else { const p = el('path', { d: arc(i, j, c, 146), class: 'arc draw', stroke: col, 'stroke-width': w, fill: 'none' }, g); p.style.animationDelay = (200 + j * 140) + 'ms'; }
+          const lx = j === i ? c.X(i) : c.X(j) + (c.X(i) > c.X(j) ? 1 : -1) * Math.min(26, c.gap * 0.2), ly = j === i ? 66 : 122;
+          const b = el('g', {}, g); el('rect', { x: lx - 30, y: ly - 13, width: 60, height: 26, rx: 8, fill: '#0B1124', stroke: col }, b); txt(b, pct(a[j]), lx, ly + 1, { cls: 'pct', fill: '#EAF0FF' }); appear(b, 500 + j * 140);
+        });
+        // barra 100%
+        const bx = 300, bw = 600, by = 300; let acc = 0;
+        txt(g, `a atenção de “${c.words[i]}” sempre soma 100%`, VW / 2, by - 24, { cls: 'hint', delay: 900 });
+        a.forEach((v, j) => { if (v < 1e-6) return; const r = el('rect', { x: bx + acc * bw, y: by, width: Math.max(1, v * bw - 2), height: 34, rx: 6, fill: W.tokColor(j) }, g); appear(r, 1000 + j * 120); if (v > 0.14) txt(g, `${c.words[j]} ${pct(v)}`, bx + (acc + v / 2) * bw, by + 18, { cls: 'pct', fill: '#04121A', delay: 1000 + j * 120 }); acc += v; });
+        txt(g, `média das ${c.cfg.H} cabeças do bloco 1 · números deste modelo, treinado agora`, VW / 2, 372, { cls: 'hint', delay: 1300 });
+      },
+    },
+    { // 3
+      faq: 'qkv',
+      title: 'Passo 2 · e o que ela recebe',
+      text: c => `Olhar não basta: cada palavra recebe um pouco do conteúdo (Value) das que ela olhou, na proporção da atenção. Os pacotes coloridos viajam pelos arcos e somam-se à coluna de “${c.words[focus]}”, que muda de cor. A partir daqui, “${c.words[focus]}” não significa mais só ela mesma: carrega contexto da frase.`,
+      ana: 'Depois de ouvir a reunião, cada um anota um resumo do que ouviu, misturado com o que já sabia.',
+      tex: () => 'x \\leftarrow x + \\textstyle\\sum_j a_j\\, v_j',
+      draw(g, c) {
+        const i = focus, a = avgA(c.L0, i), r = rng([c.tr.X[i], c.L0.res1[i]]);
+        wordCards(g, c, { focus: i, click: j => { focus = j; render(false); } });
+        c.words.forEach((_, j) => { if (j > i) return; const w = 2 + a[j] * 22; const p = el('path', { d: j === i ? `M ${c.X(i) - 14} 146 C ${c.X(i) - 40} 70, ${c.X(i) + 40} 70, ${c.X(i) + 14} 146` : arc(j, i, c, 146), stroke: W.tokColor(i), 'stroke-width': w, fill: 'none', class: 'arc', opacity: 0.35 }, g);
+          if (j !== i && a[j] > 0.02) for (let n = 0; n < 3; n++) { const dot = el('circle', { r: 5 + a[j] * 8, fill: W.tokColor(j) }, g); const am = el('animateMotion', { dur: '1.6s', begin: `${0.3 + n * 0.45 + j * 0.15}s`, repeatCount: 'indefinite', path: p.getAttribute('d') }, dot); am.setAttribute('fill', 'freeze'); } });
+        c.words.forEach((_, j) => column(g, c, j, c.tr.X[j], r, { dim: j !== i }));
+        const colI = g.querySelectorAll('.col')[i];
+        later(1500, () => { colI.set(c.L0.res1[i], r); colI.classList.add('flash'); });
+        txt(g, 'antes', c.X(i) + c.cw / 2 + 40, c.colTop + 10, { cls: 'side', a: { 'text-anchor': 'start' } });
+        later(1500, () => { const t = g.querySelector('.side'); if (t) t.textContent = 'depois da atenção'; });
+        txt(g, 'clique numa palavra para trocar', VW / 2, VH - 24, { cls: 'hint' });
+      },
+    },
+    { // 4
+      title: 'Passo 3 · cada palavra pensa sozinha',
+      text: c => `Depois da conversa, cada coluna passa, uma de cada vez e sem falar com as outras, por uma pequena rede de ${c.cfg.dff} neurônios (a MLP). Cada neurônio funciona como um detector: acende (verde) quando reconhece um padrão nos números e fica apagado quando não reconhece. O que acendeu vira um ajuste na coluna.`,
+      ana: 'Depois da reunião, cada um volta para a sua mesa e reorganiza as próprias anotações.',
+      tex: () => '\\mathrm{MLP}(x) = W_2\\,\\mathrm{GELU}(W_1 x + b_1) + b_2',
+      draw(g, c) {
+        wordCards(g, c);
+        const r = rng([...c.L0.res1, ...c.L0.out]), cols = c.words.map((_, j) => column(g, c, j, c.L0.res1[j], r));
+        const nF = c.cfg.dff, per = Math.min(nF, 16), rows = Math.ceil(nF / per), yN = c.colTop + c.d * c.ch + 22;
+        c.words.forEach((_, j) => {
+          const h = c.L0.hidden[j], hm = Math.max(1e-9, ...h), bulbs = [];
+          for (let n = 0; n < nF; n++) { const bx = c.X(j) + ((n % per) - (per - 1) / 2) * Math.min(13, c.gap * 0.8 / per), by = yN + Math.floor(n / per) * 14; bulbs.push(el('circle', { cx: bx, cy: by, r: Math.min(5, c.gap * 0.32 / per), class: 'bulb' }, g)); }
+          const scan = el('rect', { x: c.X(j) - c.cw / 2 - 6, y: c.colTop - 6, width: c.cw + 12, height: c.d * c.ch + 8, rx: 8, class: 'scan' }, g);
+          const t0 = 500 + j * 1300;
+          later(t0, () => { scan.classList.add('on'); h.forEach((v, n) => { const k = Math.max(0, v) / hm; bulbs[n].style.fill = k > 0.05 ? mix('#1A2340', '#A3E635', 0.25 + 0.75 * k) : '#1A2340'; bulbs[n].style.filter = k > 0.4 ? 'drop-shadow(0 0 4px #A3E635)' : 'none'; }); });
+          later(t0 + 800, () => { cols[j].set(c.L0.out[j], r); cols[j].classList.add('flash'); scan.classList.remove('on'); });
+        });
+        txt(g, `${nF} neurônios por palavra`, c.X(0) - c.gap * 0.55 - 30, yN + (rows - 1) * 7, { cls: 'side', a: { 'text-anchor': 'end' } });
+        if (rows <= 2) txt(g, 'nenhuma informação passa de uma coluna para outra aqui', VW / 2, VH - 18, { cls: 'hint', delay: 600 });
+      },
+    },
+    { // 5
+      title: 'Os passos 2 e 3 formam um bloco, e o bloco se repete',
+      text: c => `Conversar e pensar, de novo e de novo. Este modelo repete o par ${c.cfg.L} vezes; o GPT-3 repete 96 vezes, com colunas de 12.288 números em vez de ${c.d}. A cada rodada as colunas ficam mais carregadas de contexto. Veja as cores mudarem a cada etapa.`,
+      ana: 'Ler a frase várias vezes: a cada leitura você entende um pouco mais.',
+      tex: c => `\\underbrace{\\text{conversar} \\to \\text{pensar}}_{\\times ${c.cfg.L}\\ \\text{aqui},\\ \\times 96\\ \\text{no GPT-3}}`,
+      draw(g, c) {
+        wordCards(g, c);
+        const stages = [['entrada', c.tr.X]].concat(...c.tr.layers.map((L, l) => [[`bloco ${l + 1} · conversar`, L.res1], [`bloco ${l + 1} · pensar`, L.out]]));
+        const r = rng(stages.map(s => s[1]).flat()), cols = c.words.map((_, j) => column(g, c, j, c.tr.X[j], r));
+        // trilha de etapas à direita
+        const lx = 70, ly = 250, items = stages.map((s, n) => { const gg = el('g', { class: 'stg' }, g); el('rect', { x: lx - 10, y: ly + n * 34 - 14, width: 200, height: 28, rx: 8 }, gg); txt(gg, s[0], lx, ly + n * 34, { a: { 'text-anchor': 'start' }, cls: 'stgt' }); return gg; });
+        let n = 0; const tick = () => { items.forEach((it, m) => it.classList.toggle('on', m === n)); cols.forEach((cl, j) => cl.set(stages[n][1][j], r)); n = (n + 1) % stages.length; };
+        tick(); every(1400, tick);
+      },
+    },
+    { // 6
+      title: 'Passo 4 · a última coluna escolhe a próxima palavra',
+      text: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)), gp = guess ? p[M.ID[guess]] : null;
+        return `Só a última coluna importa agora: ela já recebeu o contexto de toda a frase. Ela é comparada com a ficha de cada uma das ${M.VOCAB.length} palavras do vocabulário, e as notas viram chances que somam 100%. O modelo aposta em “${M.VOCAB[b]}” com ${pct(p[b])}.${guess ? ` Seu palpite, “${guess}”, recebeu ${pct(gp || 0)}.` : ''}`; },
+      ana: 'Comparar o resumo da frase com a ficha de cada palavra e escolher a que combina melhor.',
+      tex: () => 'P(\\text{palavra}) = \\mathrm{softmax}(h \\cdot E^{\\top})',
+      draw(g, c) {
+        const p = c.tr.probs[c.T - 1], order = p.map((v, j) => [v, j]).sort((a, b) => b[0] - a[0]).slice(0, 7), r = rng(c.tr.H);
+        const g2 = Math.min(c.gap, 420 / Math.max(1, c.T - 1)), X0 = c.X, cw0 = c.cw; c.X = i => 470 - (c.T - 1 - i) * g2; c.cw = Math.min(cw0, g2 * 0.62); const gp0 = c.gap; c.gap = g2;
+        wordCards(g, c, { dimOthers: c.T - 1 });
+        c.words.forEach((_, j) => column(g, c, j, c.tr.H[j], r, { dim: j !== c.T - 1 }));
+        const lx = c.X(c.T - 1) + c.cw / 2 + 14, my = c.colTop + c.d * c.ch / 2, bx = 860, bw = 260;
+        const ar = el('path', { d: `M ${lx} ${my} L ${bx - 150} ${my}`, class: 'arc draw', stroke: '#F472B6', 'stroke-width': 3, fill: 'none', 'marker-end': 'url(#ahead)' }, g); ar.style.animationDelay = '300ms';
+        const defs = el('defs', {}, g), mk = el('marker', { id: 'ahead', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' }, defs); el('path', { d: 'M0 0 L10 5 L0 10 z', fill: '#F472B6' }, mk);
+        txt(g, `comparar com as ${M.VOCAB.length} fichas`, (lx + bx - 150) / 2, my - 18, { cls: 'hint', delay: 500 });
+        order.forEach(([v, j], n) => { const y = c.colTop - 40 + n * 40, gg = el('g', {}, g), isG = M.VOCAB[j] === guess;
+          txt(gg, M.VOCAB[j], bx - 14, y + 15, { a: { 'text-anchor': 'end' }, cls: 'wsm', fill: isG ? '#FDE68A' : '#EAF0FF' });
+          const rr = el('rect', { x: bx, y, width: 0, height: 30, rx: 6, fill: n === 0 ? '#F472B6' : isG ? '#FDE68A' : '#3A4670', class: 'growx' }, gg);
+          later(700 + n * 110, () => rr.setAttribute('width', Math.max(3, v * bw)));
+          txt(gg, pct(v) + (isG ? '  ← seu palpite' : ''), bx + Math.max(3, v * bw) + 10, y + 15, { a: { 'text-anchor': 'start' }, cls: 'pct', fill: isG ? '#FDE68A' : '#C9D3F5', delay: 900 + n * 110 });
+          appear(gg, 600 + n * 110); });
+        if (guess && !order.some(o => M.VOCAB[o[1]] === guess)) txt(g, `seu palpite, “${guess}”: ${pct(p[M.ID[guess]] || 0)}`, bx + 60, c.colTop - 40 + 7 * 40 + 20, { cls: 'hint', fill: '#FDE68A', delay: 1500 });
+        const b = el('g', { class: 'blank done', transform: `translate(${c.X(c.T - 1) + Math.max(g2, 130)},170)` }, g); el('rect', { x: -52, y: -24, width: 104, height: 48, rx: 12 }, b); txt(b, M.VOCAB[order[0][1]], 0, 1, { cls: 'wtxt', fill: '#04121A' }); appear(b, 1700);
+        c.X = X0; c.cw = cw0; c.gap = gp0;
+      },
+    },
+    { // 7
+      title: 'E depois? Uma palavra por vez',
+      text: () => 'A palavra escolhida é colada no fim da frase, e o modelo inteiro roda de novo para escolher a seguinte. Um texto longo do ChatGPT é isso repetido centenas de vezes. Este modelo pequeno aprendeu frases curtas, que terminam com ponto.',
+      ana: 'Como escrever com o corretor do teclado aceitando sempre a primeira sugestão.',
+      tex: () => '\\text{frase} \\to \\text{modelo} \\to \\text{palavra} \\to \\text{frase} + \\text{palavra} \\to \\cdots',
+      draw(g) {
+        const toks = M.encode(W.S.text).slice(-M.CFG.T), ids = toks.map(t => t.id), words = toks.map(t => t.word), gen = [];
+        for (let n = 0; n < 5 && ids.length < M.CFG.T; n++) { const tr = E.forward(W.S.model, ids, W.FLAGS), p = tr.probs[tr.T - 1], b = p.indexOf(Math.max(...p)); gen.push([M.VOCAB[b], p[b]]); ids.push(b); if (M.VOCAB[b] === '.') break; }
+        const all = words.concat(gen.map(x => x[0])), gap = Math.min(150, 1000 / all.length), x0 = VW / 2 - (all.length - 1) * gap / 2;
+        all.forEach((w, i) => { const gg = el('g', { class: 'wcard' + (i >= words.length ? ' new' : ''), transform: `translate(${x0 + i * gap},200)` }, g); const wd = Math.max(54, w.length * 16 + 26);
+          el('rect', { x: -wd / 2, y: -24, width: wd, height: 48, rx: 12 }, gg); txt(gg, w, 0, 1, { cls: 'wtxt' });
+          if (i >= words.length) { const k = i - words.length; appear(gg, 400 + k * 1100); txt(g, pct(gen[k][1]), x0 + i * gap, 248, { cls: 'pct', fill: '#F472B6', delay: 400 + k * 1100 });
+            const lp = el('path', { d: `M ${x0 + (i - 1) * gap + 20} 166 C ${x0 + (i - 1) * gap + 30} 120, ${x0 + i * gap - 30} 120, ${x0 + i * gap - 10} 168`, class: 'arc draw', stroke: '#F472B6', 'stroke-width': 2, fill: 'none' }, g); lp.style.animationDelay = (200 + k * 1100) + 'ms'; } else appear(gg, 0); });
+        txt(g, 'em rosa: palavras que o modelo escreveu, uma de cada vez', VW / 2, 320, { cls: 'hint', delay: 600 });
+      },
+    },
+    { // 8
+      title: 'Agora é com você',
+      text: () => 'Essa foi a visão geral. Cada modo acima abre uma parte por dentro, com todas as contas de verdade, clicáveis.',
+      ana: '',
+      draw(g) {
+        const fo = el('foreignObject', { x: 100, y: 120, width: 1000, height: 340 }, g);
+        const P = [['mapa', 'Mapa', 'O caminho completo, estação por estação. Passe o mouse num número para ver de onde ele vem.', '#22D3EE'],
+          ['espaco', 'Espaço dos vetores', 'As colunas viram setas: veja cada camada empurrar o significado das palavras.', '#60A5FA'],
+          ['camadas', 'Camadas', 'A pilha de pesos vista de longe, no estilo dos vídeos do 3Blue1Brown.', '#E2E8F0'],
+          ['treino', 'Como aprendeu', 'O treino que rodou no seu navegador: o erro caindo passo a passo.', '#F87171']];
+        fo.innerHTML = `<div xmlns="http://www.w3.org/1999/xhtml" class="sexplore">${P.map(([k, t, s, col], n) => `<button data-go="${k}" style="--c:${col};animation-delay:${n * 110}ms"><b>${t} ▸</b><span>${s}</span></button>`).join('')}</div>`;
+        fo.querySelectorAll('button').forEach(b => { b.onclick = () => go(b.dataset.go); });
+      },
+    },
+  ];
+
+  function go(where) { stop(); W.hist = []; if (where === 'mapa') W.open('mapa', { intro: true }); else { W.open('mapa', {}); W.push(where); } }
+
+  /* ---------- montagem ---------- */
+  function render(fresh = true) {
+    clearT();
+    const c = ctx(); if (focus == null || focus >= c.T) focus = c.T - 1;
+    const st = STEPS[K], svg = $('#ssvg'); svg.replaceChildren(); const g = el('g', {}, svg);
+    st.draw(g, c);
+    $('#sk').textContent = `${K + 1} / ${STEPS.length}`; $('#sfaq').innerHTML = st.faq && W.faqPill ? W.faqPill(st.faq) : '';
+    $('#stitle').textContent = st.title;
+    $('#stext').textContent = st.text(c);
+    W.tex($('#stex'), st.tex ? st.tex(c) : '');
+    $('#sana').hidden = !st.ana; $('#sanat').textContent = st.ana || '';
+    $('#schap').innerHTML = STEPS.map((s, n) => `<button class="${n === K ? 'on' : n < K ? 'done' : ''}" data-k="${n}" title="${esc(CH[n].name)}"><i></i><span>${esc(CH[n].name)}</span></button>`).join('');
+    $('#schap').querySelectorAll('button').forEach(b => { b.onclick = () => { stop(); to(+b.dataset.k); }; });
+    $('#sprev2').disabled = K === 0; $('#snext2').textContent = K === STEPS.length - 1 ? 'Ir para o mapa ▸' : 'Próximo ▸';
+    if (fresh) { const s = $('#story'); s.classList.remove('swap'); void s.offsetWidth; s.classList.add('swap'); }
+  }
+  function to(k) { if (k < 0 || k >= STEPS.length) return; K = k; render(true); }
+  function next() { if (K === STEPS.length - 1) { go('mapa'); return; } to(K + 1); }
+  function stop() { playing = false; clearTimeout(playT); $('#splay2').textContent = '▶'; }
+  function schedule() { clearTimeout(playT); if (!playing) return; playT = setTimeout(() => { if (!playing) return; if (K >= STEPS.length - 2) { stop(); to(STEPS.length - 1); return; } to(K + 1); schedule(); }, Math.max(6000, $('#stext').textContent.length * 55) / (W.S.speed || 1)); }
+
+  $('#sprev2').onclick = () => { stop(); to(K - 1); };
+  $('#snext2').onclick = () => { stop(); next(); };
+  $('#splay2').onclick = () => { if (playing) { stop(); return; } playing = true; $('#splay2').textContent = '❚❚'; schedule(); };
+  $('#sskip').onclick = () => go('mapa');
+
+  W.scenes.intro = {
+    kind: 'story',
+    enter(o = {}) {
+      W.curStep = () => K;
+      W.root.clear(); if (W.grid) W.grid.visible = false; W.gridWanted = false;
+      $('#story').hidden = false; K = o.step || 0; focus = null; render(true);
+    },
+    leave() { stop(); clearT(); $('#story').hidden = true; if (W.grid) W.grid.visible = true; },
+    key(e) {
+      if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return false;
+      if (e.key === 'ArrowRight') { stop(); next(); return true; }
+      if (e.key === 'ArrowLeft') { stop(); to(K - 1); return true; }
+      if (e.key === ' ') { $('#splay2').click(); return true; }
+      if (e.key === 'Escape') { go('mapa'); return true; }
+      return false;
+    },
+  };
+  W.curStepStory = () => K;
+})();
