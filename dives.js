@@ -171,7 +171,7 @@
     ana: c => c.k === 0 ? 'Um mapa de significados: cada palavra tem um endereço.' : 'Uma viagem: cada palavra sai de casa (o embedding) e cada camada a empurra um pouco. O amarelo é o empurrão que a camada acabou de dar.',
     steps: c => {
       const S = stageList(c.tr);
-      return [{ txt: 'Cada palavra do vocabulário é um ponto (aqui vemos 3 das direções de um espaço de 4D, escolhidas por PCA). As cores são grupos achados por K-Means nos vetores 4D originais: palavras usadas de jeito parecido ficam perto.', tex: 'E[w] \\in \\mathbb{R}^4 \\;\\xrightarrow{\\text{PCA}}\\; \\mathbb{R}^3' }]
+      return [{ txt: `Cada palavra do vocabulário é um ponto${M.nV() > 60 ? ` (são ${M.nV()}; só algumas têm o nome escrito)` : ''}. Vemos 3 das direções de um espaço de 4D, escolhidas por PCA. As cores são grupos achados por K-Means nos vetores 4D originais: palavras usadas de jeito parecido ficam perto.`, tex: 'E[w] \\in \\mathbb{R}^4 \\;\\xrightarrow{\\text{PCA}}\\; \\mathbb{R}^3' }]
         .concat(S.map((s, k) => ({
           txt: cc => `${s.name}. ${s.why}${k === S.length - 1 ? ` Para “${cc.words[cc.T - 1]}”, a palavra com maior nota é “${V[cc.tr.logits[cc.T - 1].indexOf(Math.max(...cc.tr.logits[cc.T - 1]))]}”.` : ''}`,
           tex: cc => { const v = s.M[cc.i]; if (!s.prev) return `x_{\\text{${cc.words[cc.i]}}} = ${vec(v)}`; const dv = E.vsub(v, s.prev[cc.i]); return `\\Delta = ${vec(dv)},\\quad \\|\\Delta\\| = ${fmt(E.norm(dv), 2)}`; },
@@ -189,10 +189,12 @@
       const f = 5.2 / Math.max(1e-9, ...shown.map(nrm)), pr = { P: v => pr0.P(v).map(x => x * f) };
       const finalStage = st && stageK === S.length - 1, fv = finalStage ? 4.4 / Math.max(...Em.slice(1).map(nrm)) : f;
       const prV = { P: v => pr0.P(v).map(x => x * fv) };
-      // vocabulário: nítido no passo 0, fundo nos outros
+      // vocabulário: nítido no passo 0, fundo nos outros. Com centenas de palavras, todas viram pontos e só uma amostra ganha nome
+      const topo = tr.logits[tr.T - 1].indexOf(Math.max(...tr.logits[tr.T - 1])), vis = new Set(W.vis([topo], innerWidth <= 760 ? 20 : 32)), fora = [...Em.keys()].filter(w => w && !vis.has(w));
+      if (fora.length) base.add(W.cloud(fora.length, i => W.tokColor(km.assign[fora[i] - 1] + 4), k ? 0.13 : 0.2, k ? 0.3 : 0.7).set(i => prV.P(Em[fora[i]])));
       Em.forEach((e, w) => {
-        if (!w) return; const p = prV.P(e), bg = k > 0, inSent = cur.has(w);
-        const col = W.tokColor(km.assign[w - 1] + 4), s = W.sphere(p, bg ? 0.07 : 0.13, col, { op: bg ? 0.3 : 1, tip: `“${V[w]}”` }); s.userData.nofit = bg && !finalStage; base.add(k === 0 ? pop(s, fresh, w * 25) : s);
+        if (!w || !vis.has(w)) return; const p = prV.P(e), bg = k > 0, inSent = cur.has(w);
+        const col = W.tokColor(km.assign[w - 1] + 4), s = W.sphere(p, bg ? 0.07 : 0.13, col, { op: bg ? 0.3 : 1, tip: `“${V[w]}”` }); s.userData.nofit = bg && !finalStage; base.add(k === 0 ? pop(s, fresh, Math.min(w, 60) * 18) : s);
         if (!bg || (stageK === S.length - 1 && w === tr.logits[tr.T - 1].indexOf(Math.max(...tr.logits[tr.T - 1])))) txt(base, V[w], [p[0] + 0.15, p[1] + 0.3, p[2]], { size: bg ? 0.5 : 0.42, color: bg ? '#FDE68A' : '#C9D3F5' });
         else if (bg && inSent && stageK <= 0) txt(base, V[w], [p[0] + 0.15, p[1] + 0.3, p[2]], { size: 0.26, color: '#7D88AF' });
       });
@@ -243,23 +245,23 @@
     steps: [
       { txt: 'A frase chega como texto. A rede não sabe ler letras: ela precisa de números.', tex: c => `\\text{“${W.S.text.trim()}”}` },
       { txt: 'Cada palavra vira um ID: o número da sua linha no vocabulário. O ID é só um endereço; 3 e 4 não são “parecidos”.', tex: c => c.words.map((w, i) => `\\text{${w}} \\mapsto ${c.ids[i]}`).join(',\\quad ') },
-      { txt: 'A tabela de embeddings E guarda 4 números para cada uma das 30 palavras. Esses números são parâmetros aprendidos no treino.', tex: 'E \\in \\mathbb{R}^{30 \\times 4}' },
+      { txt: () => `A tabela de embeddings E guarda 4 números para cada uma das ${M.nV()} palavras. Esses números são parâmetros aprendidos no treino.${M.nV() > 30 ? ' Aqui aparecem 30 delas, com o ID ao lado.' : ''}`, tex: () => `E \\in \\mathbb{R}^{${M.nV()} \\times ${W.S.model.cfg.d}}` },
       { txt: c => `O ID diz qual linha ler. A linha é copiada e “${c.words[c.i]}” passa a ser um vetor de 4 números.`, tex: c => `X_0[${c.i}] = E[${c.ids[c.i]}] = ${vec(W.S.model.E[c.ids[c.i]])}` },
     ],
     build(g, k, fresh, c) {
-      const Em = W.S.model.E, rng = W.maxAbs(Em), dE = Em[0].length, half = Math.ceil(Em.length / 2), cw = Math.min(0.72, 5 / dE), blk = w => Math.floor(w / half), rowY = w => 12.2 - (w % half) * 0.78, sx = (j, w = 0) => -0.4 + j * cw + blk(w) * (dE * cw + 3), xR = sx(dE - 1, half) + 1.8;
+      const Em = W.S.model.E, rng = W.maxAbs(Em), dE = Em[0].length, vis = W.vis(), half = Math.ceil(vis.length / 2), cw = Math.min(0.72, 5 / dE), at = w => vis.indexOf(w), blk = w => Math.floor(at(w) / half), rowY = w => 12.2 - (at(w) % half) * 0.78, w1 = vis[half], sx = (j, w = vis[0]) => -0.4 + j * cw + blk(w) * (dE * cw + 3), xR = sx(dE - 1, w1) + 1.8;
       c.words.forEach((w, i) => {
         const y = 10 - i * Math.min(1.6, 11 / c.T), l = txt(g, w, [-8.4, y, 0], { size: 0.62, bg: '#18213FDD', color: i === c.i ? '#FFFFFF' : '#C9D3F5' }); pop(l, fresh && k === 0, i * 150);
         if (k >= 1) { const idl = txt(g, `ID ${c.ids[i]}`, [-5.6, y, 0], { size: 0.45, color: W.tokColor(i) }); pop(idl, fresh && k === 1, i * 150); }
         if (k >= 2) { const w0 = c.ids[i], y2 = rowY(w0), xe = sx(0, w0) - 2.4, pts = []; for (let s2 = 0; s2 <= 24; s2++) { const u = s2 / 24, e = u * u * (3 - 2 * u); pts.push([-4.6 + (xe + 4.6) * u, y + (y2 - y) * e, 0]); } g.add(W.line(pts, W.tokColor(i), { op: i === c.i ? 1 : 0.5 })); }
       });
-      if (k >= 2) Em.forEach((row, w) => {
-        const used = c.ids.includes(w), sel = w === c.ids[c.i];
-        const ui = c.ids.indexOf(w); txt(g, V[w], [sx(0, w) - 1.25, rowY(w), 0], { size: used ? 0.52 : 0.42, color: sel ? '#FFFFFF' : used ? W.tokColor(ui) : '#7D88AF', mono: true });
-        row.forEach((v, j) => { const b = W.box([sx(j, w), rowY(w), 0], [cw * 0.88, 0.66, 0.5], W.valColor(v, rng), { op: k === 3 && !used ? 0.25 : 1, tip: `E[${w} “${V[w]}”][d${j}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.E(w, j)) }); g.add(pop(b, fresh && k === 2, w * 18)); });
+      if (k >= 2) vis.forEach((w, n) => {
+        const row = Em[w], used = c.ids.includes(w), sel = w === c.ids[c.i];
+        const ui = c.ids.indexOf(w); txt(g, vis.length < Em.length ? `${w} ${V[w]}` : V[w], [sx(0, w) - 1.25, rowY(w), 0], { size: used ? 0.52 : 0.42, color: sel ? '#FFFFFF' : used ? W.tokColor(ui) : '#7D88AF', mono: true });
+        row.forEach((v, j) => { const b = W.box([sx(j, w), rowY(w), 0], [cw * 0.88, 0.66, 0.5], W.valColor(v, rng), { op: k === 3 && !used ? 0.25 : 1, tip: `E[${w} “${V[w]}”][d${j}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.E(w, j)) }); g.add(pop(b, fresh && k === 2, n * 18)); });
         if (sel && k === 3) g.add(W.box([sx((dE - 1) / 2, w), rowY(w), 0], [dE * cw + 0.2, 0.78, 0.62], '#FFFFFF', { op: 0.12 }));
       });
-      if (k >= 2) { txt(g, 'tabela E', [(sx(0) + sx(dE - 1, half)) / 2, 14.5, 0], { size: 0.8, color: COL.param, mono: false, weight: 700 }); txt(g, `${Em.length} linhas (palavras) × ${Em[0].length} colunas (números)`, [(sx(0) + sx(dE - 1, half)) / 2, 13.75, 0], { size: 0.46, color: '#8A94B8', mono: false }); [0, half].forEach(w => Em[0].forEach((_, j) => txt(g, 'd' + (j + 1), [sx(j, w), 12.95, 0], { size: Math.min(0.36, cw * 0.6), color: '#7D88AF' }))); }
+      if (k >= 2) { txt(g, 'tabela E', [(sx(0) + sx(dE - 1, w1)) / 2, 14.5, 0], { size: 0.8, color: COL.param, mono: false, weight: 700 }); txt(g, `${Em.length} linhas (palavras) × ${Em[0].length} colunas${vis.length < Em.length ? ` · aqui, ${vis.length} linhas` : ' (números)'}`, [(sx(0) + sx(dE - 1, w1)) / 2, 13.75, 0], { size: 0.46, color: '#8A94B8', mono: false }); [vis[0], w1].forEach(w => Em[0].forEach((_, j) => txt(g, 'd' + (j + 1), [sx(j, w), 12.95, 0], { size: Math.min(0.36, cw * 0.6), color: '#7D88AF' }))); }
       if (k === 3) c.ids.forEach((id, i) => Em[id].forEach((v, j) => {
         const to = [xR + 0.4 + i * 1.3, 4 + j * Math.min(0.95, 7.5 / dE), 0], from = [sx(j, id), rowY(id), 0], b = W.box(from, [0.8, Math.min(0.8, 6.4 / dE), 0.62], W.valColor(v, rng), { tip: `X₀[“${c.words[i]}”][d${j}] = E[${id}][${j}] = ${fmt(v, 3)}`, op: i === c.i ? 1 : 0.65 }); g.add(b);
         if (fresh) W.anim(900, t => { const e = W.ease(t); b.position.set(from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e + Math.sin(Math.PI * e) * 1.5, 0); }, null, i * 200 + j * 60); else b.position.set(...to);
@@ -478,7 +480,7 @@
       { txt: 'Os 8 valores são recombinados por W₂ e voltam a ser 4 números, para poder somar no fluxo residual.', tex: c => `\\mathrm{MLP}(x) = h\\,W_2 + b_2 = ${vec(c.L.mlpOut[c.i])}` },
       { quiz: c => ({ q: `a MLP de “${c.words[c.i]}” usa diretamente números dos outros tokens?`, opts: ['sim, ela mistura todos os tokens', 'não: só o vetor do próprio token (que já recebeu contexto pela atenção)', 'só do token anterior'], ok: 1, why: 'A troca de informação entre posições acontece só na atenção. A MLP aplica a mesma rede a cada token, separadamente.' }),
         txt: 'Cada token passa pela mesma rede, sozinho. Diferente da atenção, a MLP não troca informação entre posições. Uma boa imagem (3Blue1Brown): cada neurônio do meio faz uma pergunta ao vetor, como “isto parece um animal bebendo?”, e acende se a resposta for sim.', tex: '\\mathrm{MLP}(x_i)\\ \\text{depende só de}\\ x_i' },
-      { txt: c => `O que cada neurônio “pergunta”? Rodamos o modelo nas 16 frases de treino e anotamos, para cada neurônio, as palavras que mais o acendem. Ao lado dos neurônios mais acesos agora para “${c.words[c.i]}” estão as palavras favoritas de cada um. Isso é medido, não escrito à mão; num modelo tão pequeno os padrões são simples e às vezes confusos.`, tex: c => { const f = neuronFavs(c.l), hid = c.L.hidden[c.i], j = hid.indexOf(Math.max(...hid)); return `\\text{neurônio } ${j + 1}:\\ h = ${fmt(hid[j], 2)}\\quad \\text{favoritas: } ${f[j].map(([w]) => `\\text{${w}}`).join(',\\ ')}`; }, ana: 'Um painel de lâmpadas: cada lâmpada acende para um tipo de coisa. Olhando quando ela acende, dá para adivinhar o que ela detecta.' },
+      { txt: c => `O que cada neurônio “pergunta”? Rodamos o modelo em ${M.corpus().length} frases de treino e anotamos, para cada neurônio, as palavras que mais o acendem. Ao lado dos neurônios mais acesos agora para “${c.words[c.i]}” estão as palavras favoritas de cada um. Isso é medido, não escrito à mão; num modelo tão pequeno os padrões são simples e às vezes confusos.`, tex: c => { const f = neuronFavs(c.l), hid = c.L.hidden[c.i], j = hid.indexOf(Math.max(...hid)); return `\\text{neurônio } ${j + 1}:\\ h = ${fmt(hid[j], 2)}\\quad \\text{favoritas: } ${f[j].map(([w]) => `\\text{${w}}`).join(',\\ ')}`; }, ana: 'Um painel de lâmpadas: cada lâmpada acende para um tipo de coisa. Olhando quando ela acende, dá para adivinhar o que ela detecta.' },
     ],
     build(g, k0, fresh, c) {
       const k = k0 === 5 ? 2 : k0;
@@ -509,7 +511,7 @@
     if (!favCache || favCache.m !== W.S.model) favCache = { m: W.S.model, b: {} };
     if (favCache.b[l]) return favCache.b[l];
     const best = [...Array(W.S.model.cfg.dff)].map(() => new Map());
-    M.CORPUS.split('\n').forEach(s => { const t = M.encode(s).slice(0, M.CFG.T); const tr = E.forward(W.S.model, t.map(x => x.id), W.FLAGS); tr.layers[l].hidden.forEach((row, i) => row.forEach((v, j) => { const w = t[i].word; if (!best[j].has(w) || best[j].get(w) < v) best[j].set(w, v); })); });
+    M.corpus().forEach(s => { const t = M.encode(s).slice(0, M.CFG.T); const tr = E.forward(W.S.model, t.map(x => x.id), W.FLAGS); tr.layers[l].hidden.forEach((row, i) => row.forEach((v, j) => { const w = t[i].word; if (!best[j].has(w) || best[j].get(w) < v) best[j].set(w, v); })); });
     return (favCache.b[l] = best.map(m => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)));
   }
   function generate() {
@@ -541,21 +543,23 @@
     steps: [
       { txt: c => `O vetor final h do último token (“${c.words[c.T - 1]}”), depois da última normalização. Ele resume a frase inteira.`, tex: c => `h = ${vec(c.tr.H[c.T - 1])}` },
       { txt: 'Cada palavra do vocabulário tem um vetor de saída. Com weight tying, é a mesma linha da tabela de embeddings.', tex: 'W_{\\text{out}} = E^{\\top}' },
-      { quiz: { q: 'os logits (notas) das 30 palavras somam 1?', opts: ['sim, sempre', 'não: são notas livres, podem até ser negativas; quem faz somar 1 é o softmax', 'só depois do treino'], ok: 1, why: 'Logits são produtos escalares, sem nenhuma restrição. O softmax é que os transforma em probabilidades.' },
+      { quiz: { q: 'os logits (notas) de todas as palavras somam 1?', opts: ['sim, sempre', 'não: são notas livres, podem até ser negativas; quem faz somar 1 é o softmax', 'só depois do treino'], ok: 1, why: 'Logits são produtos escalares, sem nenhuma restrição. O softmax é que os transforma em probabilidades.' },
         txt: 'Logit de cada palavra = produto escalar entre h e o vetor dela. Barras para cima: alinhadas com h; para baixo: opostas. Logits não são probabilidades.', tex: c => { const z = c.tr.logits[c.T - 1], b = z.indexOf(Math.max(...z)); return `z_{${wq(V[b])}} = h \\cdot e_{${wq(V[b])}} + b = ${fmt(z[b], 3)}`; } },
-      { txt: 'Softmax transforma os 30 logits em probabilidades que somam 1. Pequenas diferenças de logit viram grandes diferenças de probabilidade.', tex: c => { const z = c.tr.logits[c.T - 1], p = c.tr.probs[c.T - 1], b = z.indexOf(Math.max(...z)); return `p_{${wq(V[b])}} = \\frac{e^{z_{${wq(V[b])}}}}{\\sum_j e^{z_j}} = ${fmt(p[b] * 100, 1)}\\%`; } },
+      { txt: c => `Softmax transforma os ${c.tr.logits[0].length} logits em probabilidades que somam 1. Pequenas diferenças de logit viram grandes diferenças de probabilidade.`, tex: c => { const z = c.tr.logits[c.T - 1], p = c.tr.probs[c.T - 1], b = z.indexOf(Math.max(...z)); return `p_{${wq(V[b])}} = \\frac{e^{z_{${wq(V[b])}}}}{\\sum_j e^{z_j}} = ${fmt(p[b] * 100, 1)}\\%`; } },
       { txt: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)); return `A palavra mais provável é “${V[b]}”. Clique no rótulo para acrescentá-la à frase e rodar o Transformer de novo.`; }, tex: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)); return `\\arg\\max_k\\ p_k = \\text{“${V[b]}”}`; } },
       { txt: 'Temperatura: antes do softmax, as notas são divididas por τ. Frio (τ < 1) deixa a roleta viciada no favorito; quente (τ > 1) deixa a roleta mais justa e o texto mais variado (e mais errático).', tex: 'p_k = \\frac{e^{z_k/\\tau}}{\\sum_j e^{z_j/\\tau}}', ana: 'Um termostato da ousadia: gelado, o modelo sempre escolhe o óbvio; quente, arrisca palavras improváveis.' },
       { txt: 'Prever, escolher, repetir: a palavra escolhida entra na frase e o Transformer inteiro roda de novo para escolher a seguinte. É assim que um texto inteiro é gerado, uma palavra por vez.', tex: '\\text{frase} \\to \\text{próxima} \\to \\text{frase} + \\text{próxima} \\to \\cdots', ana: 'Como o corretor do celular, se você aceitasse a sugestão do meio várias vezes seguidas.', act: () => ({ label: 'Usar a frase gerada ▸', fn: () => { const gen = generate(); W.S.text = gen.words.join(' '); $('#sent').value = W.S.text; W.compute(); W.S.tok = W.S.words.length - 1; W.H.D.k = 0; W.H.rerender(); } }) },
     ],
     build(g, k, fresh, c) {
       if (k >= 5) return lmExtra(g, k, fresh, c);
-      const Em = W.S.model.E, last = c.T - 1, h = c.tr.H[last], z = c.tr.logits[last], p = c.tr.probs[last], best = p.indexOf(Math.max(...p));
+      const Em = W.S.model.E, last = c.T - 1, h = c.tr.H[last], z = c.tr.logits[last], p = c.tr.probs[last], best = p.indexOf(Math.max(...p)), melhores = z.map((_, i) => i).sort((a, b) => z[b] - z[a]).slice(0, 5);
+      const visiveis = new Set(W.vis(melhores, innerWidth <= 760 ? 22 : 36)), fora = [...Em.keys()].filter(w => w && !visiveis.has(w)); // com 549 palavras, só algumas ganham nome e barra; as outras são pontos
       const pr = linProj(Em.slice(1), 5), base = new T3.Group(); base.position.y = 4.8; g.add(base); axes3(base, 6);
       let ph = pr.P(h), shrink = 1; const ln = Math.hypot(...ph); if (ln > 6.5) { shrink = ln / 6.5; ph = ph.map(x => x / shrink); }
       grow(base, [0, 0, 0], ph, '#FFFFFF', { r: 0.07, label: 'h', lsize: 0.7, glow: 0.8 }, fresh && k === 0);
+      if (k >= 1 && fora.length) base.add(W.cloud(fora.length, () => '#8FA3D6', 0.14, k >= 2 ? 0.3 : 0.55).set(i => pr.P(Em[fora[i]])));
       if (k >= 1) Em.forEach((e, w) => {
-        if (!w) return; const pt = pr.P(e), top = z.map((_, kk) => kk).sort((a, b) => z[b] - z[a]).slice(0, 5).includes(w);
+        if (!visiveis.has(w) || !w) return; const pt = pr.P(e), top = melhores.includes(w);
         base.add(pop(W.sphere(pt, 0.1, '#8FA3D6', { op: k >= 2 && !top ? 0.4 : 1, tip: `“${V[w]}”: logit ${fmt(z[w], 2)} · p ${fmt(p[w] * 100, 1)}% · clique para ver a conta`, onClick: () => W.inspect(W.R.logit(w)) }), fresh && k === 1, w * 20));
         if (k === 1 || top) txt(base, V[w], [pt[0] + 0.15, pt[1] - 0.35, pt[2]], { size: 0.46, color: top && k >= 2 ? '#F5D0FE' : '#8A94B8' });
         if (k >= 2 && k <= 3) {
@@ -565,7 +569,7 @@
         }
       });
       if (k === 4) { const pt = pr.P(Em[best]); base.add(W.sphere(pt, 0.22, '#FFFFFF', { glow: 1 })); const l = LB(`+ ${V[best]}   ${fmt(p[best] * 100, 0)}%`, { size: 0.75, mono: true, color: '#0B1020', bg: COL.prob, weight: 700 }); l.position.set(pt[0], pt[1] + 1.3, pt[2]); Object.assign(l.userData, { pri: 2, tip: `acrescentar “${V[best]}”`, onClick: () => { let w = M.encode(W.S.text).map(t => t.word).concat(V[best]); if (w.length > M.CFG.T) w = w.slice(w.length - M.CFG.T); W.S.text = w.join(' '); $('#sent').value = W.S.text; W.compute(); W.S.tok = W.S.words.length - 1; D.k = 0; render(true); }, enter: true }); W.pickables.push(l); base.add(pop(l, fresh)); }
-      W.note(`${shrink > 1 ? `h desenhada ${fmt(shrink, 1)}× menor · ` : ''}projeção linear ${h.length}D → 3D · os produtos escalares são calculados em ${h.length}D`);
+      W.note(`${fora.length && k >= 1 ? `com nome: ${visiveis.size} das ${Em.length - 1} palavras · ` : ''}${shrink > 1 ? `h desenhada ${fmt(shrink, 1)}× menor · ` : ''}projeção linear ${h.length}D → 3D · os produtos escalares são calculados em ${h.length}D`);
     },
   });
   W.dive = dive; W.H = { grow, moveArrow, pop, txt, linProj, axes3, pm, vec, wq, plane2D, hull, polygon, stepTo, rerender: () => D && render(false), replay: () => D && render(true), get D() { return D; } };

@@ -179,7 +179,7 @@ body[data-scene=dive] #sent:focus{max-width:min(60vw,700px);opacity:1}
 /* ---------- tela inicial ---------- */
 #welcome{position:fixed;inset:0;z-index:9;overflow:auto;transition:opacity .4s var(--ease-out),visibility .4s}
 #welcome.gone{opacity:0;visibility:hidden;pointer-events:none}
-body.welcome .hud,body.welcome #card,body.welcome #narr,body.welcome #insetbox,body.welcome #legend,body.welcome #rail,body.welcome #tip{display:none!important}
+body.welcome .hud:not(#vpanel),body.welcome #card,body.welcome #narr,body.welcome #insetbox,body.welcome #legend,body.welcome #rail,body.welcome #tip{display:none!important}
 .wshade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,#070B16 0%,#070B16F2 34%,#070B16B0 52%,#070B1600 78%),radial-gradient(900px 600px at 15% 10%,#1B2A6655,transparent)}
 .wcol{position:relative;max-width:640px;padding:56px 0 40px 64px}
 .wk{font-size:11.5px;letter-spacing:.18em;color:#22D3EE;font-weight:700}
@@ -702,7 +702,7 @@ svg [data-press]:focus-visible{outline:2px solid #EAF0FF;outline-offset:3px;bord
 button,summary,[role=button]{touch-action:manipulation}
 h1,h2{text-wrap:balance}
 .mono,#sk,#nk,#stnum,#lloss,#wstat,td{font-variant-numeric:tabular-nums}
-#moremenu,#mpanel,#card,#narr,#rail,#fside,#fmain,#lvmain,#labmain,#welcome{overscroll-behavior:contain}
+#moremenu,#mpanel,#vpanel,#card,#narr,#rail,#fside,#fmain,#lvmain,#labmain,#welcome{overscroll-behavior:contain}
 
 /* resposta ao toque: afunda um pouco, volta rápido */
 .wbtn,.sbtn,.pillbtn,.chip,.lvbtn,.enterbtn,.fbackb,.faqref,.faqpill,.sguess button,.wmodes button,.lvsw,.wadd,.sfix{transition:transform var(--tap) var(--ease-out),background-color .15s ease,border-color .15s ease,color .15s ease}
@@ -711,8 +711,8 @@ h1,h2{text-wrap:balance}
 @media (hover:none){.wbtn:not(:disabled):hover,.sexplore button:hover{transform:none}}
 
 /* menu e ficha do modelo nascem do botão que os abre, e podem ser fechados no meio */
-.moremenu,#mpanel{transform-origin:top right;transition:opacity var(--pop) var(--ease-out),transform var(--pop) var(--ease-out)}
-@starting-style{.moremenu,#mpanel{opacity:0;transform:scale(.97) translateY(-4px)}}
+.moremenu,#mpanel,#vpanel{transform-origin:top right;transition:opacity var(--pop) var(--ease-out),transform var(--pop) var(--ease-out)}
+@starting-style{.moremenu,#mpanel,#vpanel{opacity:0;transform:scale(.97) translateY(-4px)}}
 
 /* espaço reservado: a previsão, o treino e as fórmulas mudam de texto sem empurrar o resto */
 .wtrow{min-height:76px}
@@ -794,3 +794,42 @@ h1,h2{text-wrap:balance}
 .tleg{display:inline-flex;align-items:center;gap:6px;font:500 12.5px Inter,sans-serif;color:#C9D3F5}
 .tleg i{width:10px;height:10px;border-radius:99px}
 @media (max-width:640px){.tline{width:calc(100vw - 24px);box-sizing:border-box;gap:8px}.tcurve{flex:1;width:auto;min-width:0}.tline output{min-width:0;font-size:11.5px;width:112px}.tline .tplay{width:40px;height:40px}}
+
+/* celular deitado: o nome da estação fica numa linha só (antes quebrava em 6 linhas e a barra de baixo ocupava 1/3 da altura) */
+@media (max-height:500px) and (orientation:landscape){
+  .hud.bc.map-only .stn{min-width:0;max-width:min(260px,34vw);gap:6px}
+  .hud.bc.map-only .stcol{min-width:0;overflow:hidden}
+  .hud.bc.map-only #streg,.hud.bc.map-only #stnext{display:none}
+  .hud.bc.map-only #stname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud.bc.map-only #stnum{white-space:nowrap}
+}
+/* celular deitado: a história põe o desenho à esquerda e o texto à direita (empilhados, o desenho ficava com ~120px de altura) */
+@media (max-height:500px) and (orientation:landscape){
+  #story{display:grid;grid-template-columns:minmax(0,1fr) min(330px,44vw);grid-template-rows:auto minmax(0,1fr);column-gap:10px;padding:52px 10px 8px}
+  #story[hidden]{display:none}
+  #schap{grid-column:1/-1;grid-row:1}
+  #story>.sscroll,#story>#ssvg{grid-column:1;grid-row:2;min-height:0;height:100%}
+  #story .sbottom{grid-column:2;grid-row:2;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:8px;min-height:0;margin:0}
+  #story .scap{flex:0 1 auto;max-height:none;min-height:0;overflow:auto}
+  #story .sctl{justify-content:space-between}
+}
+@media (max-height:500px) and (orientation:landscape){
+  #story .sk{flex-wrap:wrap;row-gap:4px}#story .skr{display:contents}#story #sfaq{order:3;flex-basis:100%}#story #sfaq:empty{display:none}#story .sk button{white-space:nowrap}
+}
+
+/* painel das palavras que o modelo conhece */
+#vpanel{display:flex;flex-direction:column;align-items:stretch;text-align:left;position:fixed;top:64px;right:16px;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 90px);overflow:hidden;z-index:30;background:#0B1124FA;border:1px solid #2A3560;border-radius:16px;padding:16px 20px;box-shadow:0 20px 60px #0008;font-size:14px;line-height:1.5;color:#C9D3F5}
+#vpanel[hidden]{display:none}
+#vpanel h2{margin:0 36px 2px 0;font-size:20px;color:#EAF0FF}#vpanel p{margin:4px 0 10px}
+#vpanel .x{position:absolute;top:8px;right:10px;width:36px;height:36px;background:none;border:0;color:#8A94B8;font-size:22px;cursor:pointer}
+#vpanel .vfrase{display:flex;align-items:center;gap:10px;background:#0F1630;border:1px solid #2A3560;border-radius:10px;padding:6px 6px 6px 12px;margin-bottom:8px}
+#vfrase{flex:1;min-width:0;color:#EAF0FF;overflow-wrap:anywhere}#vdel{flex:none;padding:6px 12px;font-size:13px}
+#vq{flex:none;width:100%;box-sizing:border-box;background:#0F1630;border:1px solid #2A3560;border-radius:10px;padding:9px 12px;font:inherit;font-size:16px;color:#EAF0FF}
+#vlist{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:6px -8px -8px;padding:0 8px 8px}#vlist h3{margin:14px 0 6px;font-size:14px;color:#EAF0FF}#vlist h3 small{color:#8A94B8;font-weight:500}
+.vws{display:flex;flex-wrap:wrap;gap:6px}
+.vws button{font:500 13px/1.2 "JetBrains Mono",monospace;color:#C9D3F5;background:#141C3C;border:1px solid #2A3560;border-radius:8px;padding:6px 9px;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
+@media (hover:hover){.vws button:hover{border-color:#22D3EE;color:#EAF0FF}}
+@media (pointer:coarse){.vws button{padding:10px 12px}}
+.wvoc{background:none;border:0;padding:4px 0;margin:2px 0 4px;color:#93C5FD;font:inherit;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (pointer:coarse){.wvoc{padding:9px 0}}
+@media (max-height:480px){#vpanel{display:block;top:12px;max-height:calc(100dvh - 24px);overflow:auto}#vpanel[hidden]{display:none}#vlist{overflow:visible}}

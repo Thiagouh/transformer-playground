@@ -23,7 +23,7 @@
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== more) setMenu(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); more.focus(); e.stopPropagation(); } else if (e.key === 'Escape' && !$('#mpanel').hidden) { closePanel(); e.stopPropagation(); } }, true);
   menu.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { setMenu(false); $('#' + b.dataset.go).click(); }; });
-  ['#bintro', '#full', '#bmodel'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
+  ['#bintro', '#full', '#bmodel', '#bvoc'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
   // aba ativa: o modo em que a pessoa está
   const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', avancado: 'avancado', tradutor3d: 'avancado', gpt3d: 'avancado', bert3d: 'avancado', vit3d: 'avancado', moe3d: 'avancado', faq: 'faq' };
   W.updateNav = () => { const n = W.curName, from = [...W.hist].reverse().find(h => NAV[h.name]), key = NAV[n] || (from ? NAV[from.name] : null);
@@ -34,6 +34,7 @@
     if (e.key !== 'Enter') return;
     W.S.text = e.target.value; e.target.blur(); applySent(); $('#sent').value = W.S.text;
   });
+  W.setText = t => { W.S.text = t; applySent(); };
   function applySent() {
     W.compute(); if (!W.S.tr) return;
     if (W.curName === 'mapa') W.scenes.mapa.rebuild(); else W.open(W.curName, { layer: W.S.layer });
@@ -41,14 +42,15 @@
   // aviso de palavras fora do vocabulário: um toque troca a palavra pela sugestão (ou fecha o aviso)
   $('#sentwarn').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('svoc')) { W.openWords($('#sent')); return; }
     if (b.classList.contains('swx')) { $('#sentwarn').hidden = true; return; }
     W.S.text = W.fixWord(W.S.text, b.dataset.from, b.dataset.to); $('#sent').value = W.S.text; applySent();
   });
 
   // ---------- treino (por tamanho de modelo), com cache ----------
   const cache = {}, vez = W.L.turn(); // só o último tamanho pedido pode terminar o treino e virar o modelo da tela
-  try { W.S.size = localStorage.getItem('t3-size') || 'mini'; } catch (e) { W.S.size = 'mini'; }
-  if (!M.SIZES[W.S.size]) W.S.size = 'mini';
+  try { W.S.size = localStorage.getItem('t3-tamanho') || 'medio'; } catch (e) { W.S.size = 'medio'; } // o padrão é o menor que dá conta do vocabulário grande
+  if (!M.SIZES[W.S.size]) W.S.size = 'medio';
   function train(size, done, prog) {
     const t = vez.next();
     if (cache[size]) { done(cache[size]); return; }
@@ -56,20 +58,19 @@
     $('#lh1').textContent = `Treinando um Transformer ${Z.name} no seu navegador`;
     $('#lsub').textContent = `d = ${Z.d} · ${Z.H} cabeças · ${Z.L} blocos · MLP ${Z.d} → ${Z.dff} → ${Z.d}`;
     if (!prog) { $('#loading').classList.remove('gone'); $('#lbar').style.transform = 'scaleX(0)'; $('#lloss').textContent = 'preparando…'; $('#lcancel').hidden = !W.S.model; $('#lcancel').focus(); }
-    const pairs = M.trainingPairs(M.CORPUS), init = M.randomModel(7, size), P = AG.toTensors(init), losses = [], snaps = [], film = [];
+    const pairs = M.treino(size), rng = E.mulberry32(5), aquece = pairs.length > 16, init = M.randomModel(7, size), P = AG.toTensors(init), losses = [], snaps = [], film = [];
     const opt = new AG.Optimizer(AG.paramList(P, W.FLAGS), { kind: 'adamw', lr: Z.lr, wd: 0.01 });
-    const STEPS = Z.steps, frames = new Set(W.L.filmSteps(STEPS)), marks = new Set([0, 5, 15, 30, 60, 100, 160, 250]); // retratos do modelo durante o treino, para o Laboratório
-    let k = 0, first = null, loss = 0;
+    const STEPS = Z.steps, frames = new Set(W.L.filmSteps(STEPS)), marks = new Set([0, 5, 15, 30, 60, 100, 160, 250, 500, 800]); // retratos do modelo durante o treino, para o Laboratório
+    let k = 0, first = null, loss = 0, suave = null; // com lotes sorteados o erro treme; a curva mostra a média recente
     const chunk = () => {
       if (!vez.valid(t)) return;
       const t0 = performance.now();
       while (k < STEPS && performance.now() - t0 < 40) {
         if (marks.has(k)) snaps.push({ step: k, model: AG.fromTensors(P, cfg) });
         if (frames.has(k)) film.push({ step: k, model: AG.fromTensors(P, cfg) }); // retratos mais frequentes, para a tela Treino
-        opt.zeroGrad(); let tot = 0;
-        pairs.forEach(pp => { const L = AG.crossEntropy(AG.forward(P, pp.x, W.FLAGS), pp.y); AG.backward(L); tot += L.d[0]; });
-        opt.params.forEach(q => { if (q.t.g) for (let i = 0; i < q.t.g.length; i++) q.t.g[i] /= pairs.length; });
-        opt.step(); loss = tot / pairs.length; losses.push(loss); if (first == null) first = loss; k++;
+        opt.zeroGrad(); const L = AG.batchLoss(P, M.lote(pairs, rng), W.FLAGS); AG.backward(L);
+        if (aquece) opt.o.lr = Z.lr * Math.min(1, (k + 1) / 20) * (1 - 0.9 * k / STEPS); // lotes sorteados pedem passo menor no fim, senão o modelo fica balançando
+        opt.step(); suave = suave == null ? L.d[0] : aquece ? suave * 0.95 + L.d[0] * 0.05 : L.d[0]; loss = suave; losses.push(loss); if (first == null) first = loss; k++;
       }
       $('#lbar').style.transform = `scaleX(${k / STEPS})`;
       $('#lloss').textContent = `passo ${k}/${STEPS} · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)}`;
@@ -77,13 +78,13 @@
       if (k < STEPS) { setTimeout(chunk, 0); return; }
       const model = AG.fromTensors(P, cfg); snaps.push({ step: STEPS, model }); film.push({ step: STEPS, model });
       cache[size] = { model, train: { losses, snaps, film, init, pairs: pairs.length, targets: pairs.reduce((a, p) => a + p.y.length, 0), steps: STEPS },
-        badge: `modelo ${Z.name} treinado agora no seu navegador · ${STEPS} passos · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)} · corpus de ${pairs.length} frases` };
+        badge: `modelo ${Z.name} treinado agora no seu navegador · ${STEPS} passos · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)} · ${M.SIZES[size].V} palavras · ${pairs.length.toLocaleString('pt-BR')} frases` };
       done(cache[size]);
     };
     setTimeout(chunk, 60);
   }
   function use(c) {
-    W.S.model = c.model; W.S.train = c.train; $('#badge').textContent = c.badge;
+    W.S.model = c.model; W.S.train = c.train; M.setSize(c.model.cfg.size); $('#badge').textContent = c.badge;
     W.S.head = Math.min(W.S.head || 0, c.model.cfg.H - 1);
     W.compute(); $('#loading').classList.add('gone'); renderModelCard();
   }
@@ -91,8 +92,8 @@
     if (size === W.S.size && W.S.model) return;
     const before = W.S.size;
     // desistir no meio: o modelo de antes continua na tela, com o nome certo
-    $('#lcancel').onclick = () => { vez.cancel(); W.S.size = before; try { localStorage.setItem('t3-size', before); } catch (e) { /* ok */ } $('#loading').classList.add('gone'); $('#bmore').focus(); };
-    W.S.size = size; try { localStorage.setItem('t3-size', size); } catch (e) { /* ok */ }
+    $('#lcancel').onclick = () => { vez.cancel(); W.S.size = before; try { localStorage.setItem('t3-tamanho', before); } catch (e) { /* ok */ } $('#loading').classList.add('gone'); $('#bmore').focus(); };
+    W.S.size = size; try { localStorage.setItem('t3-tamanho', size); } catch (e) { /* ok */ }
     const where = W.curName, opts = W.curOpts || {};
     train(size, c => { use(c); W.hist = []; if (where === 'mapa' || !where) { W.open('mapa', {}); } else W.open(where, Object.assign({}, opts, { layer: Math.min(opts.layer || 0, c.model.cfg.L - 1) })); });
   };
@@ -106,7 +107,7 @@
   W.nParams = () => nParams(W.S.model);
   function renderModelCard() {
     const m = W.S.model, c = m.cfg, Z = M.SIZES[W.S.size] || M.SIZES.mini;
-    $('#bmodel').textContent = `modelo: ${Z.name}`;
+    $('#bmodel').textContent = `modelo: ${Z.name}`; $('#bvoc').textContent = `ver ${c.V - 1} palavras`; $('#wvoc').textContent = `ver as ${c.V - 1} palavras que ele conhece`; $('#vpanel').hidden = true;
     const rows = [['', 'este modelo'].concat(GPT.map(g => g.n)),
       ['largura do vetor (d)', c.d].concat(GPT.map(g => g.d.toLocaleString('pt-BR'))),
       ['cabeças de atenção', c.H].concat(GPT.map(g => g.H)),
@@ -118,10 +119,10 @@
     $('#mtable').innerHTML = rows.map((r, k) => `<tr>${r.map((x, j) => k === 0 ? `<th>${x}</th>` : j === 0 ? `<td class="mk">${x}</td>` : `<td${j === 1 ? ' class="me"' : ''}>${x}</td>`).join('')}</tr>`).join('');
     [...document.querySelectorAll('#msizes button')].forEach(b => { b.classList.toggle('on', b.dataset.size === W.S.size); b.setAttribute('aria-pressed', b.dataset.size === W.S.size); });
   }
-  $('#msizes').innerHTML = Object.entries(M.SIZES).map(([k, z]) => `<button data-size="${k}"><b>${z.name}</b><span>d=${z.d} · ${z.H} cabeças · ${z.L} blocos</span></button>`).join('');
+  $('#msizes').innerHTML = Object.entries(M.SIZES).map(([k, z]) => `<button data-size="${k}"><b>${z.name}</b><span>${z.V} palavras · d=${z.d}</span><span>${z.H} cabeças · ${z.L} blocos</span></button>`).join('');
   [...document.querySelectorAll('#msizes button')].forEach(b => { b.onclick = () => { $('#mpanel').hidden = true; W.setSize(b.dataset.size); }; });
   function closePanel() { $('#mpanel').hidden = true; more.focus(); }
-  $('#bmodel').onclick = () => { $('#mpanel').hidden = !$('#mpanel').hidden; if (!$('#mpanel').hidden) $('#mclose').focus(); };
+  $('#bmodel').onclick = () => { $('#vpanel').hidden = true; $('#mpanel').hidden = !$('#mpanel').hidden; if (!$('#mpanel').hidden) $('#mclose').focus(); };
   $('#mclose').onclick = closePanel;
 
   // ---------- tela inicial ----------

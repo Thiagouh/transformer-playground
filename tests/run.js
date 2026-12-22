@@ -78,7 +78,7 @@ test('gradcheck (diferenças finitas)', () => {
   });
 });
 test('AdamW reduz a loss no corpus', () => {
-  const pairs = M.trainingPairs(M.CORPUS), P = AG.toTensors(M.randomModel(7)), opt = new AG.Optimizer(AG.paramList(P, E.DEFAULT_FLAGS), { kind: 'adamw', lr: 0.03 });
+  const pairs = M.trainingPairs(M.corpus('mini').join('\n')), P = AG.toTensors(M.randomModel(7)), opt = new AG.Optimizer(AG.paramList(P, E.DEFAULT_FLAGS), { kind: 'adamw', lr: 0.03 });
   const step = () => { opt.zeroGrad(); let tot = 0; pairs.forEach(p => { const L = AG.crossEntropy(AG.forward(P, p.x, {}), p.y); L.g = null; AG.backward(L); tot += L.d[0]; }); opt.step(); return tot / pairs.length; };
   const l0 = step(); let l = l0; for (let i = 0; i < 150; i++) l = step();
   console.log(`      loss: ${l0.toFixed(3)} → ${l.toFixed(3)}`);
@@ -89,7 +89,7 @@ console.log('Ferramentas');
 test('PCA acha a direção principal', () => { const p = E.pca([[0, 0], [1, 1], [2, 2], [3, 3.01]], 1); close(Math.abs(p.components[0][0]), Math.SQRT1_2, 1e-2); });
 test('K-Means separa dois grupos', () => { const r = E.kmeans([[0, 0], [0, 1], [10, 10], [10, 11]], 2, E.mulberry32(1)); assert.equal(r.assign[0], r.assign[1]); assert.notEqual(r.assign[0], r.assign[2]); });
 test('BPE funde o par mais frequente', () => { const b = E.trainBPE('gato gato gato pato', 1); assert.equal(b.merges[0].count, 4); });
-test('BPE codifica de volta ao texto', () => { const b = E.trainBPE(M.CORPUS, 30); assert.equal(E.encodeBPE('o gato bebeu', b).join('').replace(/▁/g, ' ').trim(), 'o gato bebeu'); });
+test('BPE codifica de volta ao texto', () => { const b = E.trainBPE(M.corpus('mini').join('\n'), 30); assert.equal(E.encodeBPE('o gato bebeu', b).join('').replace(/▁/g, ' ').trim(), 'o gato bebeu'); });
 test('RoPE preserva norma e depende só da posição relativa', () => {
   const q = [0.7, 0.2], k = [0.1, 0.9], th = 0.5;
   close(E.norm(E.rope2(q, 3, th)), E.norm(q));
@@ -137,7 +137,7 @@ test('legenda quebrada em linhas não perde nem parte palavras', () => { const s
 
 console.log('Modo Avançado (nets.js)');
 const N = require('../nets.js');
-const sum = a => a.reduce((x, y) => x + y, 0), frases = M.trainingPairs(M.CORPUS);
+const sum = a => a.reduce((x, y) => x + y, 0), frases = M.trainingPairs(M.corpus('mini').join('\n'));
 test('RoPE: empurrar as duas palavras juntas não muda a nota', () => { const q = [0.7, -1.2], k = [0.3, 0.9]; [1, 5, 20].forEach(a => close(E.dot(E.rope2(q, a + 2, 1), E.rope2(k, a, 1)), E.dot(E.rope2(q, 2, 1), k), 1e-9)); });
 test('quantização: erro de no máximo meio degrau, e 8 bits quase não mudam o modelo', () => {
   const m = M.randomModel(4), A = m.blocks[0].W1; [2, 4, 8].forEach(b => { const r = N.quantMatrix(A, b); r.M.forEach((l, i) => l.forEach((x, j) => assert.ok(Math.abs(x - A[i][j]) <= r.s / 2 + 1e-9))); });
@@ -160,6 +160,11 @@ test('tradutor: treina e acerta frases que nunca viu; quem escreve não vê o fu
   const t = N.translator(); t.trainer.all(); assert.ok(t.accuracy() > 0.95); const r = t.translate(N.pair([0, 1, 0, 3, 3]).pt);
   assert.equal(r.words.join(' '), 'the black cat saw the small girl'); r.cross.forEach(l => close(sum(l), 1, 1e-9)); r.masked.forEach((l, i) => l.forEach((x, j) => { if (j > i) assert.equal(x, 0); })); assert.ok(r.self[0][3] > 0);
 });
+test('BERT: treinar em lote dá o mesmo gradiente que frase por frase', () => {
+  const b = N.bert(), S = M.treino().slice(0, 4).map(p => p.x.concat(p.y[p.y.length - 1])), tapa = (s, i) => { const x = s.slice(); x[i] = b.MASK; return x; }, zera = () => b.list.forEach(p => { p.t.g = null; });
+  zera(); S.forEach((s, i) => AG.backward(AG.crossEntropy(AG.gather(b.run(tapa(s, i % s.length)).logits, [i % s.length]), [s[i % s.length]]))); const g1 = b.list.map(p => Array.from(p.t.G(), x => x / S.length));
+  zera(); AG.backward(b.lote(S.map((s, i) => ({ x: tapa(s, i % s.length), y: s, so: [i % s.length] })))); b.list.forEach((p, i) => p.t.G().forEach((x, j) => assert.ok(Math.abs(x - g1[i][j]) < 1e-6, `${i},${j}: ${x} ≠ ${g1[i][j]}`)));
+});
 test('BERT: usa o que vem depois da palavra escondida', () => { const b = N.bert(); b.trainer.all(); const ids = s => M.encode(s).map(t => t.id), p = b.guess(ids('o gato bebeu leite .'), 2).probs; assert.equal(N.argmax(p), M.ID['bebeu']); assert.notDeepEqual(p, b.guess(ids('o gato bebeu peixe .'), 2).probs); });
 test('assistente: antes das instruções não responde; no fim acerta mais', () => { const a = N.assistant(), certos = raw => N.FACT.filter(f => a.right(f, a.answer(f, { raw }))).length; a.phases[0]().all(); const c0 = certos(true); a.phases.slice(1).forEach(f => f().all()); assert.equal(c0, 0); assert.ok(certos(false) >= 4); });
 
@@ -174,6 +179,29 @@ test('modelo → vetor de pesos → modelo, sem perder nada', () => { const m = 
 test('fatia do erro: passa pelo modelo final, e o caminho volta a ser o modelo certo quando cabe em 2 direções', () => {
   const end = M.randomModel(3), w = N.flatten(end), mk = (a, b) => N.unflatten(end, w.map((v, i) => v + a * Math.sin(i) + b * Math.cos(3 * i))), ms = [mk(3, 0), mk(2, 1), mk(1, 2), end], s = N.slice(ms); close(s.kept, 1, 1e-6); assert.ok(Math.hypot(...s.path[3]) < 1e-9);
   ms.forEach((m, i) => { const r = N.flatten(s.at(...s.path[i])), f = N.flatten(m); assert.ok(r.every((v, j) => Math.abs(v - f[j]) < 1e-6)); });
+});
+
+console.log('Vocabulário grande e treino em lote');
+const VOC = require('../vocab.js');
+test('vocabulário: centenas de palavras, sem repetir, e as 30 do mini nos mesmos lugares', () => { assert.ok(M.VOCAB.length > 500); assert.equal(new Set(M.VOCAB).size, M.VOCAB.length); assert.equal(M.CFG.V, 30); M.VOCAB_EMB.forEach((v, i) => assert.equal(M.VOCAB[i], v[0])); });
+test('toda palavra aparece no treino pelo menos 3 vezes', () => { const n = {}; M.treino('medio').forEach(p => p.x.concat(p.y[p.y.length - 1]).forEach(i => { n[i] = (n[i] || 0) + 1; })); const poucas = M.VOCAB.filter((w, i) => i && (n[i] || 0) < 3); assert.deepEqual(poucas, []); });
+test('toda frase cabe no contexto, só tem palavras conhecidas e não repete palavra seguida', () => M.treino('medio').forEach(p => { assert.ok(p.x.length <= M.CFG.T, p.text); assert.equal(p.unknown.length, 0, p.text); assert.ok(!/(^| )(\S+) \2( |$)/.test(p.text), p.text); }));
+test('artigo e nome combinam em todas as frases', () => { const g = {}; Object.values(VOC.NOMES).forEach(x => x.forEach(([w, s]) => { g[w] = s; })); M.treino('medio').forEach(p => p.text.replace(/(^| )(o|a|no|na|do|da|um|uma) (\S+)/g, (_, __, a, w) => { if (g[w]) assert.equal(/a$/.test(a) ? 'f' : 'm', g[w], p.text); })); });
+test('todo tema do painel só tem palavras que existem, e nenhuma fica de fora', () => { const s = new Set(M.GRUPOS.flatMap(g => g[1])); s.forEach(w => assert.ok(w in M.ID, w)); assert.equal(s.size, M.VOCAB.length - 1); });
+test('trocar de modelo troca o vocabulário: “vaca” só existe do médio em diante', () => { assert.equal(M.encode('vaca')[0].known, false); M.setSize('medio'); assert.equal(M.encode('vaca')[0].known, true); assert.equal(M.encode('constructor')[0].known, false); M.setSize('mini'); assert.equal(M.randomModel(1, 'medio').E.length, M.VOCAB.length); assert.equal(M.randomModel(1).E.length, 30); });
+test('treinar em lote dá o mesmo erro e os mesmos gradientes que frase por frase', () => {
+  const b = M.treino('medio').slice(0, 9), run = f => { const P = AG.toTensors(M.randomModel(3, 'medio')), e = f(P); return [AG.paramList(P, E.DEFAULT_FLAGS).flatMap(p => Array.from(p.t.g)), e]; };
+  const [g1, e1] = run(P => b.reduce((s, p) => { const l = AG.crossEntropy(AG.forward(P, p.x, {}), p.y); AG.backward(l); return s + l.d[0] / 9; }, 0)), [g2, e2] = run(P => { const l = AG.batchLoss(P, b, {}); AG.backward(l); return l.d[0]; });
+  close(e1, e2, 1e-9); g1.forEach((v, i) => assert.ok(Math.abs(v / 9 - g2[i]) < 1e-9));
+});
+test('e^x rápido: 9 casas certas em toda a faixa', () => { for (let x = 0; x > -42; x -= 0.0137) assert.ok(Math.abs(AG.expNeg(x) / Math.exp(x) - 1) < 1e-9); assert.equal(AG.expNeg(-100), 0); });
+test('erro em lote = erro pelo forward completo', () => { const m = M.randomModel(2, 'medio'), b = M.treino('medio').slice(0, 6); let s = 0, n = 0; b.forEach(p => { const t = E.forward(m, p.x); p.y.forEach((y, i) => { s -= Math.log(t.probs[i][y]); n++; }); }); close(require('../nets.js').lossOf(m, b, {}), s / n, 1e-9); });
+test('linhas mostradas: as da frase sempre entram, sem repetir e na ordem da tabela', () => { const r = UI.pickRows(549, [500, 3, 0, 3], [7, 900, 8, 9, 10], 6); assert.deepEqual(r, [0, 3, 7, 8, 9, 500]); assert.equal(UI.pickRows(30, [1], [], 30).length, 30); assert.equal(UI.pickRows(549, [], [], 10).length, 10); });
+test('o modelo médio aprende o que cada um faz', () => {
+  const Z = M.SIZES.medio, pares = M.treino('medio'), P = AG.toTensors(M.randomModel(7, 'medio')), opt = new AG.Optimizer(AG.paramList(P, E.DEFAULT_FLAGS), { lr: Z.lr, wd: 0.01 }), rng = E.mulberry32(5);
+  for (let k = 0; k < Z.steps; k++) { opt.zeroGrad(); AG.backward(AG.batchLoss(P, M.lote(pares, rng), {})); opt.o.lr = Z.lr * Math.min(1, (k + 1) / 20) * (1 - 0.9 * k / Z.steps); opt.step(); }
+  M.setSize('medio'); const m = AG.fromTensors(P, M.cfgOf('medio')), top = s => { const ids = M.encode(s).map(t => t.id), p = E.forward(m, ids).probs[ids.length - 1]; return M.VOCAB[p.indexOf(Math.max(...p))]; };
+  const r = ['o gato bebeu', 'o menino depositou', 'o menino sentou no', 'o pássaro', 'o sol', 'a professora ensinou', 'o menino tem dois', 'a vaca comeu'].map(top); M.setSize('mini'); console.log('     ', r.join(' · ')); assert.deepEqual(r.slice(0, 7), ['leite', 'dinheiro', 'banco', 'voou', 'brilhou', 'matemática', 'gatos']);
 });
 
 console.log(`\n${pass} passaram, ${fail} falharam`);

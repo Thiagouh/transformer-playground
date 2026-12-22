@@ -78,17 +78,17 @@
     const dl = j => `d${j}`, wd = i => `“${words[i]}”`;
 
     // 1. Texto
-    const s0 = add({ name: 'Texto', color: COL.text, text: 'A frase é cortada em tokens (aqui, palavras) e cada token vira um número: seu ID no vocabulário de 30 palavras. Palavras fora do vocabulário viram <unk> (ID 0).', formula: `"${S.text.trim()}" → [${ids.join(', ')}]`, dims: `${T} IDs`, lab: 'tokens' });
+    const s0 = add({ name: 'Texto', color: COL.text, text: `A frase é cortada em tokens (aqui, palavras) e cada token vira um número: seu ID no vocabulário de ${S.model.cfg.V} palavras. Palavras fora do vocabulário viram <unk> (ID 0).`, formula: `"${S.text.trim()}" → [${ids.join(', ')}]`, dims: `${T} IDs`, lab: 'tokens' });
     words.forEach((w, i) => { const unk = !toks[i].known; const l = label(w, { size: T > 4 ? 0.4 : 0.62, mono: true, color: unk ? '#FCA5A5' : '#EAF0FF', bg: unk ? '#4C1D24DD' : '#18213FCC' }); l.position.set(0, 1.2, tz(i)); s0.group.add(l); s0.labels.push(l); const n = label(unk ? 'ID 0 · <unk>' : `ID ${ids[i]}`, { size: 0.34, mono: true, color: unk ? '#FCA5A5' : '#8A94B8' }); n.position.set(0, 0.45, tz(i)); s0.group.add(n); s0.labels.push(n);
-      addCube(s0, `id:${i}:0`, [0, -0.2, tz(i)], ids[i], 30, () => `Token ${wd(i)} → ID ${ids[i]}. Um ID é só um endereço: não carrega significado.`, { color: new T3.Color('#334155'), scale: [0.5, 0.5, 0.5] }); });
+      addCube(s0, `id:${i}:0`, [0, -0.2, tz(i)], ids[i], S.model.cfg.V, () => `Token ${wd(i)} → ID ${ids[i]}. Um ID é só um endereço: não carrega significado.`, { color: new T3.Color('#334155'), scale: [0.5, 0.5, 0.5] }); });
     platform(s0, 3, COL.text); title(s0, 'Texto → tokens', `${T} tokens`, COL.text, 1.8);
 
     // 2. Vocabulário (matriz E)
-    const Em = S.model.E, er = maxAbs(Em), vz = k => (k - (V.length - 1) / 2) * 0.62;
-    const s1 = add({ name: 'Tabela de embeddings', color: COL.param, text: `A matriz E tem uma linha de ${D} números para cada palavra do vocabulário. Esses números são parâmetros aprendidos no treino.`, formula: `E: ${V.length}×${D}`, dims: `${V.length}×${D}`, lab: 'embeddings', wide: true });
-    Em.forEach((row, k) => row.forEach((v, j) => { const used = ids.includes(k); addCube(s1, `E:${k}:${j}`, [0, j * SY, vz(k)], v, er, () => `E[${k} “${V[k]}”][d${j}] = ${fmt(v, 3)}  (parâmetro treinável)`, { scale: [0.85, 0.85, 0.85] }).userData.dim = !used; }));
+    const Em = S.model.E, er = maxAbs(Em), nV = Em.length, vis = W.vis(), pouco = vis.length < nV, vz = k => (vis.indexOf(k) - (vis.length - 1) / 2) * 0.62;
+    const s1 = add({ name: 'Tabela de embeddings', color: COL.param, text: `A matriz E tem uma linha de ${D} números para cada palavra do vocabulário. Esses números são parâmetros aprendidos no treino.${pouco ? ` São linhas demais para desenhar: aqui estão ${vis.length} delas, com as da frase acesas.` : ''}`, formula: `E: ${nV}×${D}`, dims: `${nV}×${D}`, lab: 'embeddings', wide: true });
+    vis.forEach(k => Em[k].forEach((v, j) => { const used = ids.includes(k); addCube(s1, `E:${k}:${j}`, [0, j * SY, vz(k)], v, er, () => `E[${k} “${V[k]}”][d${j}] = ${fmt(v, 3)}  (parâmetro treinável)`, { scale: [0.85, 0.85, 0.85] }).userData.dim = !used; }));
     V.forEach((w, k) => { if (!ids.includes(k)) return; const l = label(w, { size: 0.3, mono: true, color: '#EAF0FF' }); l.position.set(-0.2, -0.7, vz(k)); s1.group.add(l); s1.labels.push(l); });
-    platform(s1, 3, COL.param); title(s1, 'Vocabulário: matriz E', `${V.length} palavras × ${D} dimensões`, COL.param, (D - 1) * SY);
+    platform(s1, 3, COL.param); title(s1, 'Vocabulário: matriz E', pouco ? `${vis.length} das ${nV} palavras × ${D} dimensões` : `${nV} palavras × ${D} dimensões`, COL.param, (D - 1) * SY);
 
     // 3. Busca do embedding
     const s2 = add({ name: 'Embedding', color: COL.act, text: `Cada ID seleciona a sua linha de E. A partir daqui cada token é um vetor de ${D} números, uma coluna de cubos.`, formula: 'X₀[i] = E[id_i]', dims: `${T}×${D}`, lab: 'embeddings' });
@@ -219,28 +219,27 @@
     board(nf, 0, top, COL.norm); platform(nf, 3, COL.norm); title(nf, 'Norm final', 'só a última coluna segue', COL.norm, top); tokenLabels(nf, words);
 
     // Logits
-    const last = T - 1, z = tr.logits[last], zr = maxAbs([z]), bz = k => (k - (V.length - 1) / 2) * 0.62;
-    x += 3; const lg = add({ name: 'Logits', color: COL.logit, text: `O vetor final do último token (${wd(last)}) é comparado, por produto escalar, com o vetor de cada palavra do vocabulário. Resultado: um score (logit) por palavra. Logits não são probabilidades: podem ser negativos.`, formula: 'z = h · Eᵀ + b', dims: `1×${V.length}`, lab: 'lmhead', wide: true });
-    z.forEach((v, k) => { const hgt = Math.max(0.05, Math.abs(v) / zr * 3); addCube(lg, `Z:0:${k}`, [0, (v >= 0 ? hgt / 2 : -hgt / 2) + 0.3, bz(k)], v, zr, () => `logit(“${V[k]}”) = h · E[“${V[k]}”] + b = ${tr.H[last].map((hv, d) => `${fmt(hv)}·${fmt(tr.Wout[d][k])}`).join(' + ')} + ${fmt(S.model.bout[k])} = ${fmt(v, 3)}`, { color: v >= 0 ? new T3.Color(COL.logit) : new T3.Color('#6D3A7A'), scale: [0.8, hgt / 0.62, 0.8] }); rg(D).forEach(d => flow(lg, nf, `F:${last}:${d}`, `Z:0:${k}`, 0.3)); });
-    const order = z.map((v, k) => k).sort((a, b) => z[b] - z[a]);
+    const last = T - 1, z = tr.logits[last], zr = maxAbs([z]), order = z.map((v, k) => k).sort((a, b) => z[b] - z[a]), tops = W.L.pickRows(nV, order.slice(0, 30), [], 30), bz = k => (tops.indexOf(k) - (tops.length - 1) / 2) * 0.62;
+    x += 3; const lg = add({ name: 'Logits', color: COL.logit, text: `O vetor final do último token (${wd(last)}) é comparado, por produto escalar, com o vetor de cada palavra do vocabulário. Resultado: um score (logit) por palavra. Logits não são probabilidades: podem ser negativos.${pouco ? ` Aqui estão as ${tops.length} maiores notas.` : ''}`, formula: 'z = h · Eᵀ + b', dims: `1×${nV}`, lab: 'lmhead', wide: true });
+    tops.forEach(k => { const v = z[k], hgt = Math.max(0.05, Math.abs(v) / zr * 3); addCube(lg, `Z:0:${k}`, [0, (v >= 0 ? hgt / 2 : -hgt / 2) + 0.3, bz(k)], v, zr, () => `logit(“${V[k]}”) = h · E[“${V[k]}”] + b = ${tr.H[last].map((hv, d) => `${fmt(hv)}·${fmt(tr.Wout[d][k])}`).join(' + ')} + ${fmt(S.model.bout[k])} = ${fmt(v, 3)}`, { color: v >= 0 ? new T3.Color(COL.logit) : new T3.Color('#6D3A7A'), scale: [0.8, hgt / 0.62, 0.8] }); rg(D).forEach(d => flow(lg, nf, `F:${last}:${d}`, `Z:0:${k}`, 0.3)); });
     order.slice(0, 5).forEach(k => { const l2 = label(V[k], { size: 0.34, mono: true, color: '#F5D0FE' }); l2.position.set(0, Math.max(0.3, Math.abs(z[k]) / zr * 3 + 0.8), bz(k)); lg.group.add(l2); lg.labels.push(l2); });
-    platform(lg, 3, COL.logit); title(lg, 'Logits (LM Head)', `uma pontuação para cada uma das ${V.length} palavras`, COL.logit, 3.4);
+    platform(lg, 3, COL.logit); title(lg, 'Logits (LM Head)', pouco ? `as ${tops.length} maiores notas, de ${nV} palavras` : `uma pontuação para cada uma das ${nV} palavras`, COL.logit, 3.4);
 
     // Probabilidades
     const p = tr.probs[last], best = order[0];
-    x += 4; const pr = add({ name: 'Próximo token', color: COL.prob, text: `O softmax transforma os logits em probabilidades que somam 1. Escolhendo a mais provável (greedy), o modelo prevê “${V[best]}”. Clique no rótulo para acrescentá-lo à frase e rodar tudo de novo.`, formula: 'p = softmax(z) = e^z / Σ e^z', dims: `1×${V.length}`, lab: 'geracao', wide: true });
+    x += 4; const pr = add({ name: 'Próximo token', color: COL.prob, text: `O softmax transforma os logits em probabilidades que somam 1. Escolhendo a mais provável (greedy), o modelo prevê “${V[best]}”. Clique no rótulo para acrescentá-lo à frase e rodar tudo de novo.`, formula: 'p = softmax(z) = e^z / Σ e^z', dims: `1×${nV}`, lab: 'geracao', wide: true });
     const ssum = z.reduce((a, v) => a + Math.exp(v - z[best]), 0);
-    p.forEach((v, k) => { const hgt = Math.max(0.03, v * 5); addCube(pr, `Pb:0:${k}`, [0, hgt / 2 - 0.9, bz(k)], v, 1, () => `p(“${V[k]}”) = e^z / Σ e^z = e^(${fmt(z[k], 2)}) / Σ = ${fmt(Math.exp(z[k] - z[best]) / ssum, 4)} = ${fmt(v * 100, 1)}%`, { color: k === best ? new T3.Color('#FDF2F8') : DARK.clone().lerp(new T3.Color(COL.prob), 0.3 + 0.7 * Math.sqrt(v)), scale: [0.8, hgt / 0.62, 0.8] }); flow(pr, lg, `Z:0:${k}`, `Pb:0:${k}`, 0.5); });
+    tops.forEach(k => { const v = p[k], hgt = Math.max(0.03, v * 5); addCube(pr, `Pb:0:${k}`, [0, hgt / 2 - 0.9, bz(k)], v, 1, () => `p(“${V[k]}”) = e^z / Σ e^z = e^(${fmt(z[k], 2)}) / Σ = ${fmt(Math.exp(z[k] - z[best]) / ssum, 4)} = ${fmt(v * 100, 1)}%`, { color: k === best ? new T3.Color('#FDF2F8') : DARK.clone().lerp(new T3.Color(COL.prob), 0.3 + 0.7 * Math.sqrt(v)), scale: [0.8, hgt / 0.62, 0.8] }); flow(pr, lg, `Z:0:${k}`, `Pb:0:${k}`, 0.5); });
     order.slice(1, 4).forEach(k => { const l2 = label(`${V[k]} ${fmt(p[k] * 100, 0)}%`, { size: 0.3, mono: true, color: '#F9A8D4' }); l2.position.set(0, p[k] * 5 - 0.4, bz(k)); pr.group.add(l2); pr.labels.push(l2); });
     const win = label(`+ ${V[best]}  ${fmt(p[best] * 100, 0)}%`, { size: 0.8, mono: true, color: '#0B1020', bg: '#F472B6', weight: 700 }); win.position.set(0, p[best] * 5 - 0.2, bz(best)); Object.assign(win.userData, { tip: `acrescentar “${V[best]}” à frase`, onClick: () => appendToken(V[best]), pri: 2 }); W.pickables.push(win); pr.group.add(win); pr.labels.push(win); pr.win = win;
-    platform(pr, 3, COL.prob); title(pr, 'Próximo token', 'softmax sobre o vocabulário', COL.prob, 4.6);
+    platform(pr, 3, COL.prob); title(pr, 'Próximo token', pouco ? `as ${tops.length} mais prováveis, de ${nV} palavras` : 'softmax sobre o vocabulário', COL.prob, 4.6);
 
     // estradas residuais (caminho laranja por cima de cada sub-camada)
     S.stations.forEach(st => { if (!st.highway) return; const [a, b] = st.highway, yh = 4.1, g = new T3.Group();
       for (let i = 0; i < T; i++) { const pts = [new T3.Vector3(a + 0.2, 3 * SY, tz(i)), new T3.Vector3(a + 0.8, yh, tz(i)), new T3.Vector3(b - 0.8, yh, tz(i)), new T3.Vector3(b - 0.2, 3 * SY, tz(i))]; const ln = new T3.Line(new T3.BufferGeometry().setFromPoints(new T3.CatmullRomCurve3(pts).getPoints(30)), new T3.LineDashedMaterial({ color: COL.res, dashSize: 0.3, gapSize: 0.2, transparent: true, opacity: 0.8 })); ln.computeLineDistances(); g.add(ln); }
       W.root.add(g); st.extras.push(g); st.hwGroup = g; });
     S.stations.forEach(st => { st.top = Math.max(2.5, ...st.cubes.map(c => c.position.y)); });
-    { const Vn = V.length, pOf = n => /Tabela/.test(n) ? Vn * D : /^Posição/.test(n) ? M.CFG.T * D : /Norm/.test(n) ? 2 * D : /Q, K, V/.test(n) ? 3 * H * D * DH : /W_O/.test(n) ? D * D + D : /expansão/.test(n) ? D * FF + FF : /projeção\)/.test(n) ? FF * D + D : /Logits/.test(n) ? Vn : 0;
+    { const Vn = nV, pOf = n => /Tabela/.test(n) ? Vn * D : /^Posição/.test(n) ? M.CFG.T * D : /Norm/.test(n) ? 2 * D : /Q, K, V/.test(n) ? 3 * H * D * DH : /W_O/.test(n) ? D * D + D : /expansão/.test(n) ? D * FF + FF : /projeção\)/.test(n) ? FF * D + D : /Logits/.test(n) ? Vn : 0;
       let acc = 0; S.stations.forEach(st => { st.params = pOf(st.name); acc += st.params; st.acc = acc; }); S.totalParams = acc; }
     S.length = x;
     setVisibility(true);
@@ -511,7 +510,7 @@
     'Logits': 'z_k = h \\cdot e_k + b_k',
     'Próximo token': 'p_k = \\frac{e^{z_k}}{\\sum_j e^{z_j}}',
   };
-  function texOf(st) { const k = Object.keys(TEX).find(k => st.name.includes(k)) || Object.keys(TEX).find(k => st.name.startsWith(k)); const d = S.model.cfg.d; const tx = k && typeof TEX[k] === 'function' ? TEX[k]() : TEX[k]; return k ? tx.replace('30\\times 4', `30\\times ${d}`).replace('\\mathbb{R}^{4}', `\\mathbb{R}^{${d}}`).replace('O_1 \\,|\\, O_2', S.model.cfg.H > 2 ? 'O_1 \\,|\\, \\cdots \\,|\\, O_{' + S.model.cfg.H + '}' : 'O_1 \\,|\\, O_2') : ''; }
+  function texOf(st) { const k = Object.keys(TEX).find(k => st.name.includes(k)) || Object.keys(TEX).find(k => st.name.startsWith(k)); const d = S.model.cfg.d; const tx = k && typeof TEX[k] === 'function' ? TEX[k]() : TEX[k]; return k ? tx.replace('30\\times 4', `${S.model.cfg.V}\\times ${d}`).replace('\\mathbb{R}^{4}', `\\mathbb{R}^{${d}}`).replace('O_1 \\,|\\, O_2', S.model.cfg.H > 2 ? 'O_1 \\,|\\, \\cdots \\,|\\, O_{' + S.model.cfg.H + '}' : 'O_1 \\,|\\, O_2') : ''; }
 
   /* ============ estrada com setas: a ordem das estações ============ */
   let chevrons = [];
@@ -614,7 +613,7 @@
     const Em = W.S.model.E;
     if (sp.kind === 'vocab' || sp.kind === 'final') {
       const ids = new Set(S.tr.ids), z = S.tr.logits[T - 1], best = z.indexOf(Math.max(...z)), pts = Em.slice(1).map(P.P), f = 4.2 / Math.max(...pts.map(p => Math.hypot(...p)));
-      Em.forEach((e, w) => { if (!w) return; const p = P.P(e).map(x => x * f), hi = sp.kind === 'vocab' ? ids.has(w) : w === best; IN.group.add(W.sphere(p, hi ? 0.22 : 0.13, hi ? '#FDE68A' : '#7C8DC0', { op: hi ? 1 : 0.7 })); if (hi || sp.kind === 'vocab') lab(V[w], [p[0], p[1] + 0.45, p[2]], hi ? '#FDE68A' : '#8A94B8', hi ? 0.7 : 0.45); });
+      const mostra = new Set(W.vis()); Em.forEach((e, w) => { if (!w) return; const p = P.P(e).map(x => x * f), hi = sp.kind === 'vocab' ? ids.has(w) : w === best; if (!hi && !mostra.has(w)) return; IN.group.add(W.sphere(p, hi ? 0.22 : 0.13, hi ? '#FDE68A' : '#7C8DC0', { op: hi ? 1 : 0.7 })); if (hi || sp.kind === 'vocab') lab(V[w], [p[0], p[1] + 0.45, p[2]], hi ? '#FDE68A' : '#8A94B8', hi ? 0.7 : 0.45); });
       if (sp.kind === 'final') { const h = P.P(S.tr.H[T - 1]), fh = 4.6 / Math.hypot(...h); add([0, 0, 0], h.map(x => x * fh), '#FFFFFF', { r: 0.1, label: 'h ' + S.words[T - 1] }); }
       return;
     }

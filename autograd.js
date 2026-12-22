@@ -24,12 +24,17 @@
 
   function matmul(a, b) {
     const n = a.r, k = a.c, m = b.c; if (b.r !== k) throw new Error('matmul shape');
-    const o = new Tensor(n, m, null, [a, b]);
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { let s = 0; for (let t = 0; t < k; t++) s += a.d[i * k + t] * b.d[t * m + j]; o.d[i * m + j] = s; }
+    const o = new Tensor(n, m, null, [a, b]), A = a.d, B = b.d, O = o.d, m4 = m - m % 4;
+    if (m === 2) for (let i = 0; i < n; i++) { let u = 0, v = 0; for (let t = 0, p = i * k; t < k; t++, p++) { u += A[p] * B[2 * t]; v += A[p] * B[2 * t + 1]; } O[2 * i] = u; O[2 * i + 1] = v; }
+    else for (let i = 0; i < n; i++) for (let t = 0; t < k; t++) { const x = A[i * k + t]; for (let j = 0, q = t * m, r = i * m; j < m; j++) O[r++] += x * B[q++]; }
+    // Q, K e V têm 2 colunas e são a maioria das contas: ganham um caminho curto. As outras andam de quatro em quatro
     o.back = () => {
-      const g = o.g;
-      if (a.req) { const ga = a.G(); for (let i = 0; i < n; i++) for (let t = 0; t < k; t++) { let s = 0; for (let j = 0; j < m; j++) s += g[i * m + j] * b.d[t * m + j]; ga[i * k + t] += s; } }
-      if (b.req) { const gb = b.G(); for (let t = 0; t < k; t++) for (let j = 0; j < m; j++) { let s = 0; for (let i = 0; i < n; i++) s += a.d[i * k + t] * g[i * m + j]; gb[t * m + j] += s; } }
+      const g = o.g, ga = a.req ? a.G() : new Float64Array(n * k), gb = b.req ? b.G() : new Float64Array(k * m);
+      if (m === 2) { for (let i = 0; i < n; i++) { const u = g[2 * i], v = g[2 * i + 1]; for (let t = 0, p = i * k; t < k; t++, p++) { const x = A[p]; ga[p] += u * B[2 * t] + v * B[2 * t + 1]; gb[2 * t] += x * u; gb[2 * t + 1] += x * v; } } return; }
+      for (let i = 0; i < n; i++) for (let t = 0; t < k; t++) { const x = A[i * k + t]; let s = 0, j = 0, q = t * m, r = i * m;
+        for (; j < m4; j += 4, q += 4, r += 4) { const g0 = g[r], g1 = g[r + 1], g2 = g[r + 2], g3 = g[r + 3]; s += g0 * B[q] + g1 * B[q + 1] + g2 * B[q + 2] + g3 * B[q + 3]; gb[q] += x * g0; gb[q + 1] += x * g1; gb[q + 2] += x * g2; gb[q + 3] += x * g3; }
+        for (; j < m; j++, q++, r++) { s += g[r] * B[q]; gb[q] += x * g[r]; }
+        ga[i * k + t] += s; }
     };
     return o;
   }
@@ -219,6 +224,84 @@
     return logits;
   }
 
+  /* ---------- treino em lote: várias frases numa conta só ---------- */
+  // Todas as palavras do lote ficam empilhadas numa matriz. Norma, MLP e notas são linha a linha; só a atenção precisa saber
+  // onde cada frase começa. O resultado é o mesmo de treinar frase por frase (testado), com muito menos espera.
+  // e^x para x ≤ 0, bem mais rápido que Math.exp e com 9 casas certas: e^x = 2^(-k/32) · e^r; a potência sai de uma tabela e r é minúsculo
+  const P2 = Float64Array.from({ length: 2048 }, (_, k) => 2 ** (-k / 32)), PASSO = Math.LN2 / 32, IPASSO = -1 / PASSO;
+  function expNeg(x) { if (x < -43) return 0; const k = (0.5 + x * IPASSO) | 0, r = x + k * PASSO; return P2[k] * (1 + r * (1 + r * (0.5 + r * (1 / 6 + r / 24)))); }
+  const GK = Math.sqrt(2 / Math.PI);
+  function gelu(x) { // guarda a inclinação já na ida, para não refazer a tangente na volta
+    const n = x.d.length, o = new Tensor(x.r, x.c, null, [x]), D = new Float64Array(n);
+    for (let i = 0; i < n; i++) { const v = x.d[i], u = GK * (v + 0.044715 * v * v * v), e = expNeg(-2 * Math.abs(u)), a = (1 - e) / (1 + e), t = u < 0 ? -a : a; o.d[i] = 0.5 * v * (1 + t); D[i] = 0.5 * (1 + t) + 0.5 * v * (1 - t * t) * GK * (1 + 0.134145 * v * v); }
+    o.back = () => { const g = x.G(); for (let i = 0; i < n; i++) g[i] += o.g[i] * D[i]; }; return o;
+  }
+  function attendBlocks(Q, K, V, at, sc, causal) {
+    const n = Q.r, k = Q.c, m = V.c, o = new Tensor(n, m, null, [Q, K, V]), A = [];
+    for (let b = 0; b + 1 < at.length; b++) {
+      const s = at[b], T = at[b + 1] - s, W = new Float64Array(T * T); A.push(W);
+      for (let i = 0; i < T; i++) {
+        const J = causal ? i + 1 : T; let mx = -Infinity, z = 0;
+        for (let j = 0; j < J; j++) { let v = 0; for (let t = 0; t < k; t++) v += Q.d[(s + i) * k + t] * K.d[(s + j) * k + t]; v *= sc; W[i * T + j] = v; if (v > mx) mx = v; }
+        for (let j = 0; j < J; j++) z += W[i * T + j] = Math.exp(W[i * T + j] - mx);
+        for (let j = 0; j < J; j++) { const a = W[i * T + j] /= z; for (let t = 0; t < m; t++) o.d[(s + i) * m + t] += a * V.d[(s + j) * m + t]; }
+      }
+    }
+    o.back = () => {
+      const gq = Q.G(), gk = K.G(), gv = V.G(), g = o.g, e = new Float64Array(16);
+      A.forEach((W, b) => { const s = at[b], T = at[b + 1] - s;
+        for (let i = 0; i < T; i++) { const J = causal ? i + 1 : T; let mean = 0;
+          for (let j = 0; j < J; j++) { let v = 0; for (let t = 0; t < m; t++) { v += g[(s + i) * m + t] * V.d[(s + j) * m + t]; gv[(s + j) * m + t] += W[i * T + j] * g[(s + i) * m + t]; } e[j] = v; mean += v * W[i * T + j]; }
+          for (let j = 0; j < J; j++) { const w = W[i * T + j] * (e[j] - mean) * sc; for (let t = 0; t < k; t++) { gq[(s + i) * k + t] += w * K.d[(s + j) * k + t]; gk[(s + j) * k + t] += w * Q.d[(s + i) * k + t]; } } } });
+    };
+    return o;
+  }
+  // seq.so = [posições]: só elas contam no erro (as palavras tapadas do BERT), todas com o mesmo peso
+  // erro de cada frase = média das palavras dela; erro do lote = média das frases (ou, com porPalavra, a média de todas as palavras)
+  function batchLoss(P, seqs, flagsIn, porPalavra) {
+    const f = Object.assign({}, E.DEFAULT_FLAGS, flagsIn); if (f.normPos === 'post' || f.pos !== 'learned' || f.disabledHeads.length) throw new Error('lote: só o modelo padrão');
+    const ids = [], pos = [], ys = [], ws = [], at = [0], N = seqs.reduce((s, q) => s + q.x.length, 0); seqs.forEach(s => { s.x.forEach((id, i) => { ids.push(id); pos.push(i); ys.push(s.y[i]); ws.push(porPalavra ? 1 / N : 1 / s.x.length / seqs.length); }); at.push(ids.length); });
+    let x = add(gather(P.E, ids), gather(P.P, pos));
+    P.blocks.forEach(b => {
+      const n = normRows(x, b.ln1.g, b.ln1.b, f.norm), sc = f.scale ? 1 / Math.sqrt(b.heads[0].Wq.c) : 1;
+      let y = addBias(matmul(concatCols(b.heads.map(h => attendBlocks(matmul(n, h.Wq), matmul(n, h.Wk), matmul(n, h.Wv), at, sc, f.causal))), b.Wo), b.bo); x = f.residual ? add(x, y) : y;
+      const m = addBias(matmul(normRows(x, b.ln2.g, b.ln2.b, f.norm), b.W1), b.b1); y = addBias(matmul(f.act === 'gelu' ? gelu(m) : act(m, f.act), b.W2), b.b2); x = f.residual ? add(x, y) : y;
+    });
+    const h = normRows(x, P.lnf.g, P.lnf.b, f.norm), so = seqs.flatMap((s, i) => (s.so || []).map(j => at[i] + j));
+    if (so.length) return outLoss(gather(h, so), P.E, P.Wout, P.bout, so.map(i => ys[i]), so.map(() => 1 / so.length));
+    return outLoss(h, f.tie ? P.E : null, P.Wout, P.bout, ys, ws);
+  }
+  // notas, softmax e erro numa passada só: com centenas de palavras no vocabulário, é aqui que o treino gasta quase todo o tempo
+  let rasc = new Float64Array(0); // rascunho reaproveitado: vale até o próximo lote
+  function outLoss(h, Em, Wout, bout, ys, ws) {
+    if (!Em) throw new Error('lote: só com a tabela E também na saída');
+    const n = h.r, d = h.c, V = Em.r, H = h.d, B = bout.d, o = new Tensor(1, 1, null, [h, Em, bout]); let L = 0;
+    if (d % 4) throw new Error('lote: d precisa ser múltiplo de 4');
+    // E deitada (uma coordenada por linha) e quatro coordenadas por vez: mesma conta, umas 3 vezes mais rápida
+    if (rasc.length < (n + 2 * d) * V) rasc = new Float64Array((n + 2 * d) * V);
+    const pr = rasc.subarray(0, n * V), W = rasc.subarray(n * V, (n + d) * V), GW = rasc.subarray((n + d) * V, (n + 2 * d) * V);
+    for (let t = 0; t < d; t++) for (let j = 0; j < V; j++) W[t * V + j] = Em.d[j * d + t];
+    for (let i = 0; i < n; i++) {
+      const r = i * V; let mx = -Infinity, s = 0;
+      for (let j = 0; j < V; j++) pr[r + j] = B[j];
+      for (let t = 0; t < d; t += 4) { const a = H[i * d + t], b = H[i * d + t + 1], c = H[i * d + t + 2], e = H[i * d + t + 3], p = t * V, q = p + V, u = q + V, w = u + V; for (let j = 0; j < V; j++) pr[r + j] += a * W[p + j] + b * W[q + j] + c * W[u + j] + e * W[w + j]; }
+      for (let j = r; j < r + V; j++) if (pr[j] > mx) mx = pr[j];
+      for (let j = r; j < r + V; j++) s += pr[j] = expNeg(pr[j] - mx);
+      s = 1 / s; for (let j = r; j < r + V; j++) pr[j] *= s;
+      L -= ws[i] * Math.log(Math.max(pr[r + ys[i]], 1e-300));
+    }
+    o.d[0] = L;
+    o.back = () => {
+      const gh = h.G(), ge = Em.G(), gb = bout.G(), up = o.g[0]; GW.fill(0);
+      for (let i = 0; i < n; i++) { const r = i * V, w0 = up * ws[i]; for (let j = 0; j < V; j++) gb[j] += pr[r + j] *= w0; pr[r + ys[i]] -= w0; gb[ys[i]] -= w0;
+        for (let t = 0; t < d; t += 4) { const k = i * d + t, a = H[k], b = H[k + 1], c = H[k + 2], e = H[k + 3], p = t * V, q = p + V, u = q + V, w = u + V; let s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+          for (let j = 0; j < V; j++) { const g = pr[r + j]; s0 += g * W[p + j]; s1 += g * W[q + j]; s2 += g * W[u + j]; s3 += g * W[w + j]; GW[p + j] += g * a; GW[q + j] += g * b; GW[u + j] += g * c; GW[w + j] += g * e; }
+          gh[k] += s0; gh[k + 1] += s1; gh[k + 2] += s2; gh[k + 3] += s3; } }
+      for (let t = 0; t < d; t++) for (let j = 0; j < V; j++) ge[j * d + t] += GW[t * V + j];
+    };
+    return o;
+  }
+
   /* ---------- otimizadores ---------- */
   class Optimizer {
     constructor(params, o) { this.params = params; this.o = Object.assign({ kind: 'adamw', lr: 0.01, beta1: 0.9, beta2: 0.999, eps: 1e-8, wd: 0.01, momentum: 0 }, o); this.t = 0; this.m = params.map(p => new Float64Array(p.t.d.length)); this.v = params.map(p => new Float64Array(p.t.d.length)); }
@@ -243,5 +326,5 @@
   }
   function gradNorm(t) { if (!t.g) return 0; let s = 0; for (const x of t.g) s += x * x; return Math.sqrt(s); }
 
-  return { Tensor, param, constant, matmul, matmulBT, add, addBias, scale, gather, concatCols, normRows, act, softmaxRows, crossEntropy, backward, toTensors, fromTensors, paramList, forward, Optimizer, gradNorm };
+  return { Tensor, param, constant, matmul, matmulBT, add, addBias, scale, gather, concatCols, normRows, act, softmaxRows, crossEntropy, backward, toTensors, fromTensors, paramList, forward, batchLoss, expNeg, Optimizer, gradNorm };
 });

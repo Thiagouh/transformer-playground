@@ -254,7 +254,7 @@
     { id: 'gpt', q: 'O ChatGPT funciona assim mesmo?', body: () => simple(
       `<p>A arquitetura é a mesma família: Transformer só com decodificador, atenção causal, blocos de atenção + MLP, e prever a próxima palavra. As diferenças são de escala e de treino:</p>
        <ul><li>vetores com milhares de números, dezenas a centenas de blocos e bilhões de parâmetros;</li><li>o texto é cortado em pedaços de palavra (tokens), não em palavras inteiras;</li><li>treino com uma quantidade enorme de texto e, depois, ajustes para seguir instruções e conversar.</li></ul>
-       <p class="fnote">Este modelo tem 30 palavras e 16 frases de treino: ele aprende pouco, mas cada conta mostrada aqui é do mesmo tipo que roda nos grandes.</p>`, '', 'avancado', null, 'assistente') },
+       <p class="fnote">Este modelo conhece no máximo ${M.VOCAB.length} palavras e leu 4 mil frases curtas: ele aprende pouco, mas cada conta mostrada aqui é do mesmo tipo que roda nos grandes.</p>`, '', 'avancado', null, 'assistente') },
     { id: 'encdec', q: 'Encoder e decoder: qual a diferença?', body: () => simple(
       `<p>O <b>encoder</b> lê: cada palavra olha para todas as outras, antes e depois. O <b>decoder</b> escreve: cada palavra só olha para as que já saíram, porque as próximas ainda não existem.</p>
        <p>O Transformer de 2017 tinha os dois, para traduzir. O BERT ficou só com o encoder. O GPT, o Llama e o modelo deste site ficaram só com o decoder.</p>`, 'O encoder é quem lê a carta inteira antes de responder. O decoder é quem escreve a resposta, uma palavra depois da outra.', 'avancado', null, 'familia') },

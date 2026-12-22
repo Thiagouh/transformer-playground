@@ -40,7 +40,7 @@
       return { kind: 'dot', title: `Saída ${j + 1} de ${L.mlpOut[0].length} da MLP, para ${wd(i)}`, where: `Bloco ${l + 1} · MLP · camada de saída`, at: { name: 'ajustes da MLP', desc: porPalavra, M: L.mlpOut, r: i, c: j, rows: words() }, ana: ANA_NEURON + ' Aqui não há ativação: o resultado volta direto para o caderno (residual).', inLabel: 'neurônios ocultos', wLabel: `W₂, coluna ${j + 1}`, wParam: true, terms: L.hidden[i].map((a, k) => ({ a, w: b.W2[k][j], src: () => R.hidden(l, i, k), wsrc: () => R.W2(l, k, j) })), bias: b.b2[j], out: L.mlpOut[i][j] }; },
     logit(k) { const t = tr(), i = t.T - 1;
       return { kind: 'dot', title: `Nota da palavra “${V[k]}”`, where: 'LM Head · logit', at: { name: 'notas do vocabulário', desc: 'uma linha por palavra que pode vir a seguir', M: t.logits[i].map(v => [v]), r: k, c: 0, rows: V }, ana: 'O resumo final da frase é comparado com a “ficha” da palavra no dicionário (o vetor dela). Quanto mais parecidos na direção, maior a nota.', inLabel: `h (resumo de ${wd(i)})`, wLabel: `ficha de “${V[k]}” (linha de E)`, wParam: true, terms: t.H[i].map((a, d) => ({ a, w: t.Wout[d][k], src: () => R.norm(0, 'f', i), wsrc: W.FLAGS.tie ? () => R.E(k, d) : null })), bias: md().bout[k], out: t.logits[i][k] }; },
-    probs(sel) { const t = tr(); return { kind: 'softmax', title: 'Probabilidade da próxima palavra', where: 'softmax sobre as 30 palavras', ana: 'Uma roleta: cada palavra do dicionário ganha uma fatia proporcional a e^(nota). A palavra com a maior fatia é a aposta do modelo.', labels: V.slice(), scores: t.logits[t.T - 1].slice(), sel, onScore: k => R.logit(k) }; },
+    probs(sel) { const t = tr(); return { kind: 'softmax', title: 'Probabilidade da próxima palavra', where: 'softmax sobre as ' + M.nV() + ' palavras', ana: 'Uma roleta: cada palavra do dicionário ganha uma fatia proporcional a e^(nota). A palavra com a maior fatia é a aposta do modelo.', labels: V.slice(0, M.nV()), scores: t.logits[t.T - 1].slice(), sel, onScore: k => R.logit(k) }; },
     norm(l, which, i) { return { kind: 'goto', scene: 'norm', opts: { layer: l, tok: i, norm2: which === 2, final: which === 'f', step: 3 } }; },
     emb(i) { return { kind: 'goto', scene: 'lookup', opts: { tok: i, step: 3 } }; },
   });
@@ -86,7 +86,7 @@
   let vale = null;
   function valley(r) {
     const key = r.title + r.at.name; if (vale && vale.key === key && vale.model === md()) return vale;
-    const m = E.deepClone(md()), row = r.mat(m)[r.r], pairs = M.trainingPairs(M.CORPUS), R0 = Math.max(1.2, Math.abs(r.v) * 1.4), pts = [];
+    const m = E.deepClone(md()), row = r.mat(m)[r.r], pairs = M.trainingPairs(M.corpus().join('\n')), R0 = Math.max(1.2, Math.abs(r.v) * 1.4), pts = [];
     for (let k = -12; k <= 12; k++) { row[r.c] = r.v + R0 * k / 12; pts.push([row[r.c], window.TPN.lossOf(m, pairs, W.FLAGS)]); }
     const L = pts.map(p => p[1]), here = L[12], lo = Math.min(...L); return (vale = { key, model: md(), pts, here, gain: here - lo, flat: Math.max(...L) - lo < 0.12 });
   }

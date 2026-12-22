@@ -37,8 +37,15 @@
     return { v, all, rank: 1 + all.filter(x => x > v).length, n: all.length, min: Math.min(...all), max: Math.max(...all), rows: cut(M.length, r, mr), cols: cut(M[0].length, c, mc) };
   }
 
-  // Passos em que o treino tira um retrato do modelo: muitos no começo, quando tudo muda rápido.
-  function filmSteps(steps) { const out = []; for (let k = 0; k < steps; k += k < 20 ? 2 : k < 100 ? 8 : 25) out.push(k); return out.concat(steps); }
+  // Quais linhas de uma tabela enorme mostrar: primeiro as obrigatórias, depois a lista de reserva, até `max`. Na ordem da tabela. Cabendo tudo, mostra tudo.
+  function pickRows(total, must, fill, max) {
+    if (total <= max) return Array.from({ length: total }, (_, i) => i);
+    const s = new Set(); [must, fill].forEach(a => a.forEach(i => { if (i >= 0 && i < total && s.size < max) s.add(i); })); for (let i = 0; s.size < max; i++) s.add(i);
+    return [...s].sort((a, b) => a - b);
+  }
 
-  return { place, filmSteps, turn, sentence, mapRows, wrapText };
+  // Passos em que o treino tira um retrato do modelo: muitos no começo, quando tudo muda rápido.
+  function filmSteps(steps) { const out = []; for (let k = 0; k < steps; k += k < 20 ? 2 : k < 100 ? 8 : k < 500 ? 25 : 50) out.push(k); return out.concat(steps); }
+
+  return { pickRows, place, filmSteps, turn, sentence, mapRows, wrapText };
 });

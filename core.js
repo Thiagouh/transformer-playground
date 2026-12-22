@@ -219,6 +219,11 @@
     return g;
   };
   W.sphere = (p, r, color, o = {}) => { const m = new T3.Mesh(new T3.SphereGeometry(r, 20, 14), new T3.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: o.glow ?? 0.3, roughness: 0.4, transparent: true, opacity: o.op ?? 1 })); m.position.set(...p); if (o.tip) { m.userData.tip = o.tip; W.pickables.push(m); } if (o.onClick) { m.userData.onClick = o.onClick; W.pickables.push(m); } return m; };
+  // muitos pontinhos numa peça só (o vocabulário inteiro ao fundo). `set(p => [x, y, z])` recebe o índice de cada ponto
+  W.cloud = (n, colorOf, size = 0.16, op = 0.75) => { const geo = new T3.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3), c = new T3.Color(); for (let i = 0; i < n; i++) { c.set(colorOf(i)); C.set([c.r, c.g, c.b], i * 3); }
+    geo.setAttribute('position', new T3.BufferAttribute(P, 3)); geo.setAttribute('color', new T3.BufferAttribute(C, 3)); const m = new T3.Points(geo, new T3.PointsMaterial({ size, map: bolinha(), vertexColors: true, transparent: true, opacity: op, alphaTest: 0.3, depthWrite: false })); m.frustumCulled = false; m.userData.nofit = true;
+    m.set = at => { for (let i = 0; i < n; i++) P.set(at(i), i * 3); geo.attributes.position.needsUpdate = true; return m; }; return m; };
+  const bolinha = () => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(16, 16, 15, 0, 7); x.fill(); return new T3.CanvasTexture(c); };
   W.line = (pts, color, o = {}) => { const geo = new T3.BufferGeometry().setFromPoints(pts.map(p => new T3.Vector3(...p))); const mat = o.dash ? new T3.LineDashedMaterial({ color, dashSize: o.dash, gapSize: o.dash * 0.7, transparent: true, opacity: o.op ?? 0.9 }) : new T3.LineBasicMaterial({ color, transparent: true, opacity: o.op ?? 0.9 }); const l = new T3.Line(geo, mat); if (o.dash) l.computeLineDistances(); return l; };
   W.box = (p, s, color, o = {}) => { const mat = new T3.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: o.glow ?? 0.25, roughness: 0.45, transparent: true, opacity: o.op ?? 1 }); const m = new T3.Mesh(BOXG, mat); m.position.set(...p); m.scale.set(...s); if (o.tip) { m.userData.tip = o.tip; W.pickables.push(m); } if (o.onClick) { m.userData.onClick = o.onClick; W.pickables.push(m); } return m; };
   const BOXG = new T3.BoxGeometry(1, 1, 1);
@@ -290,14 +295,16 @@
   const SYN = { cao: 'cachorro', caes: 'cachorro', cachorra: 'cachorro', cadela: 'cachorro', cachorrinho: 'cachorro', gatinho: 'gato', gata: 'gato', gatas: 'gato', garoto: 'menino', moleque: 'menino', garota: 'menina', um: 'o', uma: 'a', os: 'o', as: 'a', bebia: 'bebeu', tomou: 'bebeu', comia: 'comeu', comem: 'comeu', grana: 'dinheiro', jardim: 'parque', agua: 'água', racao: 'ração', praca: 'praça', peixinho: 'peixe' };
   W.suggestWord = w => {
     if (/^[!?;]$/.test(w)) return '.'; if (/^[,:]$/.test(w)) return '';
-    const syn = SYN[plain(w)]; if (syn && M.ID[syn] != null) return syn;
-    const voc = M.VOCAB.slice(1).filter(v => /[a-zà-ú]/.test(v)), pw = plain(w);
+    const syn = SYN[plain(w)]; if (syn && M.ID[syn] < M.nV()) return syn;
+    const voc = M.VOCAB.slice(1, M.nV()).filter(v => /[a-zà-ú]/.test(v)), pw = plain(w);
     const same = voc.filter(v => plain(v) === pw); if (same.length === 1) return same[0];
     const lim = pw.length <= 3 ? 0 : pw.length <= 5 ? 1 : 2; if (!lim) return null;
     let best = null, bd = Infinity, tie = false;
     voc.forEach(v => { const dd = lev(pw, plain(v)); if (dd < bd) { bd = dd; best = v; tie = false; } else if (dd === bd) tie = true; });
     return bd <= lim && !tie ? best : null;
   };
+  // linhas do vocabulário para uma tela em que ele inteiro não cabe: as da frase, as pedidas e uma amostra variada
+  W.vis = (first = [], n = 30) => L.pickRows(W.S.model.cfg.V, W.S.ids.concat(first), M.MOSTRA, n);
   W.fixWord = (text, from, to) => E.wordTokenize(text).map(t => (t === from ? to : t)).filter(Boolean).join(' ');
   let lastText = 'o gato bebeu';
   W.compute = () => {
@@ -306,7 +313,7 @@
     const unk = [...new Set(all.filter(t => !t.known).map(t => t.word))], cut = all.length - toks.length, wn = $('#sentwarn');
     if (wn) { const parts = []; if (fr.empty) parts.push('A frase ficou vazia, então voltei para a anterior. Escreva pelo menos uma palavra.'); if (unk.length) { parts.push(`Fora do vocabulário (viram <b>&lt;unk&gt;</b>, o modelo não sabe nada delas): ${unk.map(w => `<b>${W.esc(w)}</b>`).join(', ')}.`);
       const fx = unk.map(w => [w, W.suggestWord(w)]).filter(f => f[1] != null);
-      if (fx.length) parts.push(`Trocar: ${fx.map(([a, b]) => `<button class="sfix" data-from="${W.esc(a)}" data-to="${W.esc(b)}">${W.esc(a)} → ${b ? W.esc(b) : '<i>remover</i>'}</button>`).join(' ')}`); } if (cut > 0) parts.push(`O contexto máximo é ${M.CFG.T} tokens: ${cut === 1 ? 'a primeira palavra ficou' : `as ${cut} primeiras palavras ficaram`} de fora.`); if (unk.length) parts.push(`Vocabulário: ${M.VOCAB.slice(1).join(' · ')}`); wn.innerHTML = parts.length ? '<button class="swx" aria-label="Fechar o aviso">×</button>' + parts.join('<br>') : ''; wn.hidden = !parts.length; }
+      if (fx.length) parts.push(`Trocar: ${fx.map(([a, b]) => `<button class="sfix" data-from="${W.esc(a)}" data-to="${W.esc(b)}">${W.esc(a)} → ${b ? W.esc(b) : '<i>remover</i>'}</button>`).join(' ')}`); } if (cut > 0) parts.push(`O contexto máximo é ${M.CFG.T} tokens: ${cut === 1 ? 'a primeira palavra ficou' : `as ${cut} primeiras palavras ficaram`} de fora.`); if (unk.length) parts.push('<button class="sfix svoc">ver as palavras que ele conhece</button>'); wn.innerHTML = parts.length ? '<button class="swx" aria-label="Fechar o aviso">×</button>' + parts.join('<br>') : ''; wn.hidden = !parts.length; }
     W.S.toks = toks; W.S.ids = toks.map(t => t.id); W.S.words = toks.map(t => t.word);
     W.S.tok = Math.min(W.S.tok, Math.max(0, toks.length - 1));
     W.S.tr = toks.length ? E.forward(W.S.model, W.S.ids, W.FLAGS) : null;

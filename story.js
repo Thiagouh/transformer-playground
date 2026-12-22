@@ -4,6 +4,7 @@
   const { E, M, $ } = W, fmt = W.fmt, NS = 'http://www.w3.org/2000/svg';
   // Tela em pé (celular, tablet): folha estreita, com as peças empilhadas, para o desenho caber inteiro e o texto continuar legível.
   const VH = 560, tall = () => innerWidth < innerHeight && innerWidth <= 900;
+  const short = () => innerHeight <= 500 && innerWidth > innerHeight; // mesma condição do CSS (max-height:500px, deitado)
   let VW = 1200;
   let K = 0, timers = [], loops = [], focus = null, guess = null, playing = false, playT = null;
 
@@ -191,7 +192,7 @@
     { // 6
       title: 'Passo 4 · a última coluna escolhe a próxima palavra',
       text: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)), gp = guess ? p[M.ID[guess]] : null;
-        return `Só a última coluna importa agora: ela já recebeu o contexto de toda a frase. Ela é comparada com a ficha de cada uma das ${M.VOCAB.length} palavras do vocabulário, e as notas viram chances que somam 100%. O modelo aposta em “${M.VOCAB[b]}” com ${pct(p[b])}.${guess ? ` Seu palpite, “${guess}”, recebeu ${pct(gp || 0)}.` : ''}`; },
+        return `Só a última coluna importa agora: ela já recebeu o contexto de toda a frase. Ela é comparada com a ficha de cada uma das ${M.nV()} palavras do vocabulário, e as notas viram chances que somam 100%. O modelo aposta em “${M.VOCAB[b]}” com ${pct(p[b])}.${guess ? ` Seu palpite, “${guess}”, recebeu ${pct(gp || 0)}.` : ''}`; },
       ana: 'Comparar o resumo da frase com a ficha de cada palavra e escolher a que combina melhor.',
       tex: () => 'P(\\text{palavra}) = \\mathrm{softmax}(h \\cdot E^{\\top})',
       draw(g, c) {
@@ -202,7 +203,7 @@
         const lx = c.X(c.T - 1) + c.cw / 2 + 14, my = c.colTop + c.d * c.ch / 2, bx = t2 ? VW / 2 - 70 : 860, bw = t2 ? 170 : 260, yb = t2 ? c.colTop + c.d * c.ch + 62 : c.colTop - 40, lastX = c.X(c.T - 1);
         const ar = el('path', { d: t2 ? `M ${lastX} ${c.colTop + c.d * c.ch + 4} L ${lastX} ${yb - 12}` : `M ${lx} ${my} L ${bx - 150} ${my}`, class: 'arc draw', stroke: '#F472B6', 'stroke-width': 3, fill: 'none', 'marker-end': 'url(#ahead)' }, g); ar.style.animationDelay = '300ms';
         const defs = el('defs', {}, g), mk = el('marker', { id: 'ahead', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' }, defs); el('path', { d: 'M0 0 L10 5 L0 10 z', fill: '#F472B6' }, mk);
-        txt(g, `comparar com as ${M.VOCAB.length} fichas`, t2 ? Math.max(100, lastX - 100) : (lx + bx - 150) / 2, t2 ? yb - 34 : my - 18, { cls: 'hint', delay: 500 });
+        txt(g, `comparar com as ${M.nV()} fichas`, t2 ? Math.max(100, lastX - 100) : (lx + bx - 150) / 2, t2 ? yb - 34 : my - 18, { cls: 'hint', delay: 500 });
         order.forEach(([v, j], n) => { const y = yb + n * (t2 ? 36 : 40), gg = el('g', {}, g), isG = M.VOCAB[j] === guess;
           txt(gg, M.VOCAB[j], bx - 14, y + 15, { a: { 'text-anchor': 'end' }, cls: 'wsm', fill: isG ? '#FDE68A' : '#EAF0FF' });
           const rr = el('rect', { x: bx, y, width: 0, height: 30, rx: 6, fill: n === 0 ? '#F472B6' : isG ? '#FDE68A' : '#3A4670', class: 'growx' }, gg);
@@ -262,6 +263,7 @@
     st.draw(g, c);
     // em pé, a janela do desenho é só o que foi desenhado: com 3 palavras cabe tudo e nada fica cortado nas bordas
     if (tall()) { const b = g.getBBox(), last = K === STEPS.length - 1, pad = last ? 0 : 12, x0 = last ? b.x : Math.min(0, b.x), w = last ? b.width : Math.max(VW, b.x + b.width) - x0; svg.setAttribute('viewBox', `${x0} ${b.y - pad} ${w} ${b.height + 2 * pad}`); svg.style.minWidth = w > 430 ? Math.round(w * 0.86) + 'px' : ''; }
+    else if (short()) { const b = g.getBBox(), pad = 18, side = g.querySelector('.side') ? 90 : 0; svg.setAttribute('viewBox', `${b.x - pad} ${b.y - pad} ${b.width + 2 * pad + side} ${b.height + 2 * pad}`); svg.style.minWidth = ''; } // celular deitado: pouca altura, então o desenho é recortado no próprio conteúdo
     else { svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`); svg.style.minWidth = ''; }
     { const wrap = svg.parentElement; requestAnimationFrame(() => { const f = wrap.scrollWidth - wrap.clientWidth; wrap.classList.toggle('wide', f > 4); wrap.scrollLeft = K === 0 || K >= 6 ? f : f * (focus + 0.5) / c.T; }); /* mostra primeiro a palavra em jogo */ }
     $('#sk').textContent = `${K + 1} / ${STEPS.length}`; $('#sfaq').innerHTML = st.faq && W.faqPill ? W.faqPill(st.faq) : '';

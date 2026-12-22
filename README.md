@@ -33,7 +33,15 @@ three.js e MathJax vêm de CDN, com cópia local de reserva (`three.min.js`, `ma
   sorteio (temperatura, top-k, top-p), cache de K e V, previsto × certo ao longo do treino, e escala (daqui ao GPT-3).
 - **Dúvidas comuns:** Q, K e V, cabeças, √dₖ, máscara, residual etc.
 
-O botão **modelo** troca entre três tamanhos (mini, médio, grande), todos treinados na hora.
+O botão **modelo** troca entre três tamanhos, todos treinados na hora:
+
+| modelo | números por palavra | palavras | frases de treino |
+|---|---|---|---|
+| mini | 4 | 30 | 16 |
+| médio (o padrão) | 8 | 549 | 4 mil |
+| grande | 12 | 549 | 4 mil |
+
+O mini fica com 30 palavras de propósito: com 4 números por palavra ele não aprende as 549, nem treinando muito mais. As palavras, por tema, aparecem em **ver as palavras que ele conhece**.
 
 ## Arquivos
 
@@ -41,7 +49,9 @@ O botão **modelo** troca entre três tamanhos (mini, médio, grande), todos tre
 |---|---|
 | `engine.js` | forward do Transformer, com o registro de cada etapa |
 | `autograd.js` | autodiferenciação e otimizador (AdamW) para o treino |
-| `model.js` | vocabulário, corpus, tamanhos de modelo |
+| `vocab.js` | as palavras por grupo e os moldes que montam as frases de treino |
+| `palavras.js` | painel das palavras que o modelo conhece |
+| `model.js` | tamanhos de modelo, vocabulário em uso, frases de treino |
 | `logic.js` | regras da interface sem desenho, com teste (frase válida, quem tem a vez, linhas do mapa) |
 | `core.js` | cena 3D, câmera, navegação entre cenas |
 | `frame.js` | enquadramento automático e rótulos 3D sem sobreposição (ver `docs/politica-3d.md`) |
@@ -71,7 +81,7 @@ São as contas do modelo e a lógica da interface. Para as telas há um teste vi
 
 ```bash
 npm i -D playwright && npx playwright install chromium   # só na primeira vez
-node tests/visual.js                                     # tudo, no modelo mini
+node tests/visual.js                                     # tudo, no modelo médio
 node tests/visual.js --so avancado --estados          # Avançado, também com os controles nos extremos
 node tests/visual.js --tela 390x844 --celular --so lab   # só o Laboratório, no celular
 ```

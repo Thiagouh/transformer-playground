@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const { E, M, T3 } = W, N = window.TPN, V = M.VOCAB, COL = W.COL, fmt = W.fmt, { txt } = W.H, range = n => [...Array(n).keys()];
-  const lines = M.CORPUS.split('\n'), OK = '#4ADE80', BAD = '#F87171';
+  const lines = () => M.corpus(), OK = '#4ADE80', BAD = '#F87171';
   const S = { f: null, play: false, line: 0, word: 'gato', film: null, drop: null };
   const film = () => (W.S.train && W.S.train.film) || null, retrato = () => innerWidth <= 760 && innerHeight > innerWidth;
   const at = () => Math.max(0, Math.min(film().length - 1, S.f)), mix = (a, b, t) => '#' + new T3.Color(a).lerp(new T3.Color(b), Math.max(0, Math.min(1, t))).getHexString();
@@ -31,7 +31,7 @@
 
   /* ---------- 1. o jogo de adivinhar ---------- */
   let gc = null;
-  function guesses() { const F = film(), key = S.line; if (gc && gc.key === key && gc.F === F) return gc; const pr = M.trainingPairs(lines[S.line])[0]; gc = { key, F, x: pr.x, y: pr.y, P: F.map(f => E.forward(f.model, pr.x, W.FLAGS).probs.map((p, i) => { const b = p.indexOf(Math.max(...p)); return { p: p[pr.y[i]], b, pb: p[b] }; })) }; return gc; }
+  function guesses() { const F = film(), key = S.line; if (gc && gc.key === key && gc.F === F) return gc; const pr = M.trainingPairs(lines()[S.line % lines().length])[0]; gc = { key, F, x: pr.x, y: pr.y, P: F.map(f => E.forward(f.model, pr.x, W.FLAGS).probs.map((p, i) => { const b = p.indexOf(Math.max(...p)); return { p: p[pr.y[i]], b, pb: p[b] }; })) }; return gc; }
   function jogo(g) {
     const G = guesses(), n = G.x.length, ph = retrato(), z = ph ? 1.45 : 1, DX = ph ? 2.3 : 2.5, DZ = 0.5, H0 = 4.2, X = i => (i - (n - 1) / 2) * DX, F = G.P.length;
     // cada fileira é um retrato do treino; a da frente é o agora, e o passado recua para o fundo
@@ -50,7 +50,7 @@
   function mountain() { // prepara a conta; quem chama avança em fatias, para a tela não travar
     const F = film(); if (mt && mt.F === F) return mt;
     const s = N.slice(F.map(f => f.model)), xs = s.path.map(p => p[0]), ys = s.path.map(p => p[1]), ax = (v, m) => { const a = Math.min(...v), b = Math.max(...v), c = Math.max(b - a, 1e-6); return [a - c * m, b + c * m]; }, A = ax(xs, 0.22), B = ax(ys, 0.35);
-    return (mt = { F, s, A, B, Z: new Float64Array(GN * GN), i: 0, pairs: M.trainingPairs(M.CORPUS), get done() { return this.i >= GN * GN; }, step() { const c = this.i % GN, r = Math.floor(this.i / GN); this.Z[this.i] = N.lossOf(s.at(A[0] + (A[1] - A[0]) * c / (GN - 1), B[0] + (B[1] - B[0]) * r / (GN - 1)), this.pairs, W.FLAGS); this.i++; } });
+    return (mt = { F, s, A, B, Z: new Float64Array(GN * GN), i: 0, pairs: M.trainingPairs(M.corpus().join('\n')), get done() { return this.i >= GN * GN; }, step() { const c = this.i % GN, r = Math.floor(this.i / GN); this.Z[this.i] = N.lossOf(s.at(A[0] + (A[1] - A[0]) * c / (GN - 1), B[0] + (B[1] - B[0]) * r / (GN - 1)), this.pairs, W.FLAGS); this.i++; } });
   }
   const SZ = 11, HT = 5;
   function relevo(m) { // coordenadas da fatia → posição na cena; altura por interpolação da grade
@@ -95,7 +95,8 @@
   /* ---------- 3. os pesos mudando ---------- */
   function mats(md) { // todas as matrizes em pé: [nome, linhas × colunas, leitura, receita]; as estreitas ficam lado a lado
     const out = [];
-    out.push([{ n: 'E: um vetor por palavra', M: m => m.E, t: 1, rc: (r, c) => W.R.E(r, c) }, { n: 'P: posições', M: m => m.P, t: 1, rc: (r, c) => W.R.P(r, c) }]);
+    const vis = W.vis(), tudo = vis.length === md.E.length;
+    out.push([{ n: tudo ? 'E: um vetor por palavra' : `E: ${vis.length} das ${md.E.length} palavras`, M: m => vis.map(w => m.E[w]), t: 1, rc: (r, c) => W.R.E(vis[r], c) }, { n: 'P: posições', M: m => m.P, t: 1, rc: (r, c) => W.R.P(r, c) }]);
     md.blocks.forEach((b, l) => { const row = []; b.heads.forEach((_, h) => ['q', 'k', 'v'].forEach((k, q) => row.push({ n: q === 1 ? (md.cfg.H > 2 ? `c${h + 1}` : `cabeça ${h + 1}: Q K V`) : '', gap: q === 2 ? 1.2 : 0.35, M: m => m.blocks[l].heads[h]['W' + k], rc: (r, c) => W.R.W_(l, h, k.toUpperCase(), r, c) })));
       row.push({ n: 'W_O', M: m => m.blocks[l].Wo, t: 1, rc: (r, c) => W.R.Wo(l, r, c) }, { n: 'W₁ da MLP', M: m => m.blocks[l].W1, rc: (r, c) => W.R.W1(l, r, c) }, { n: 'W₂ da MLP', M: m => m.blocks[l].W2, t: 1, rc: (r, c) => W.R.W2(l, r, c) }); row.l = l; out.push(row); });
     return out;
@@ -117,17 +118,21 @@
   }
 
   /* ---------- 4. as palavras se organizam ---------- */
-  const GRUPO = [['bichos e gente', '#22D3EE', ['gato', 'cachorro', 'menino', 'menina']], ['ações', '#FB923C', ['bebeu', 'comeu', 'viu', 'sentou', 'guardou', 'depositou', 'gosta', 'bebe']], ['de comer e beber', '#A3E635', ['leite', 'peixe', 'água', 'ração']], ['lugares', '#FACC15', ['banco', 'praça', 'parque']]];
-  const corDe = w => (GRUPO.find(g => g[2].includes(w)) || [0, '#64748B'])[1];
+  const tema = (...n) => M.GRUPOS.filter(g => n.includes(g[0])).flatMap(g => g[1]);
+  const GRUPO = [['bichos e gente', '#22D3EE', tema('bichos', 'gente', 'profissões')], ['ações', '#FB923C', tema('ações')], ['de comer e beber', '#A3E635', tema('comida e bebida')], ['lugares', '#FACC15', tema('lugares')]];
+  const COR = {}; GRUPO.forEach(g => g[2].forEach(w => { if (!COR[w]) COR[w] = g[1]; }));
+  const corDe = w => COR[w] || '#64748B';
   function palavras(g) {
-    const F = film(), end = F[F.length - 1].model.E, ids = range(V.length).filter(i => i), pca = E.pca(ids.map(i => end[i]), 3), mean = end[0].map((_, d) => ids.reduce((s, i) => s + end[i][d], 0) / ids.length), z = retrato() ? 1.4 : 1;
-    const P3 = v => range(3).map(k => (pca.components[k] ? E.dot(v.map((x, d) => x - mean[d]), pca.components[k]) : 0)), all = F.map(f => f.model.E.map(P3)), R = 5 / Math.max(1e-9, ...all.flatMap(A => ids.map(i => Math.hypot(...A[i])))), at3 = (f, i) => { const k = Math.floor(f), q = f - k, a = all[k][i], b = all[Math.min(F.length - 1, k + 1)][i]; return a.map((v, d) => (v + (b[d] - v) * q) * R); };
+    const F = film(), end = F[F.length - 1].model.E, todas = range(M.nV()).filter(i => i), perto = (A, i) => todas.filter(j => j !== i).map(j => [j, E.cosine(A[i], A[j])]).sort((a, b) => b[1] - a[1]), eu = M.ID[S.word] < M.nV() ? M.ID[S.word] : (S.word = 'gato', M.ID.gato), ids = W.vis([eu].concat(perto(end, eu).slice(0, 5).map(q => q[0])), retrato() ? 22 : 32).filter(i => i), pca = E.pca(todas.map(i => end[i]), 3), mean = end[0].map((_, d) => todas.reduce((s, i) => s + end[i][d], 0) / todas.length), z = retrato() ? 1.4 : 1;
+    const P3 = v => range(3).map(k => (pca.components[k] ? E.dot(v.map((x, d) => x - mean[d]), pca.components[k]) : 0)), all = F.map(f => f.model.E.map(P3)), R = 5 / Math.max(1e-9, ...all.flatMap(A => todas.map(i => Math.hypot(...A[i])))), at3 = (f, i) => { const k = Math.floor(f), q = f - k, a = all[k][i], b = all[Math.min(F.length - 1, k + 1)][i]; return a.map((v, d) => (v + (b[d] - v) * q) * R); };
+    // as que não têm nome na tela também se mexem: viram pontinhos da cor do grupo
+    const fora = todas.filter(i => !ids.includes(i)), nuvem = fora.length ? W.cloud(fora.length, i => corDe(V[fora[i]]), 0.2, 0.55) : null; if (nuvem) g.add(nuvem);
     W.H.axes3(g, 5.5); const it = ids.map(i => { const col = corDe(V[i]), key = V[i] === S.word, known = col !== '#64748B', s = W.sphere([0, 0, 0], key ? 0.24 : known ? 0.17 : 0.09, key ? '#FFFFFF' : col, { op: known || key ? 1 : 0.6, tip: `“${V[i]}” · clique para ver as vizinhas`, onClick: () => { S.word = V[i]; W.H.rerender(false); } }), l = txt(g, V[i], [0, 0, 0], { size: (key ? 0.6 : known ? 0.44 : 0.3) * z, weight: known ? 700 : 500, color: key ? '#FFFFFF' : known ? col : '#7D88AF' }); l.userData.pri = key ? 9 : known ? 4 : 0;
       const tr = W.line(all.map(A => A[i].map(x => x * R)), key ? '#FFFFFF' : col, { op: key ? 0.7 : known ? 0.28 : 0 }); g.add(s, tr); [s, l, tr].forEach(o => { o.userData.nofit = true; }); return { i, s, l, tr, key }; });
-    [0, F.length - 1].forEach(f => ids.forEach(i => { if (V[i].length < 4) return; const p = at3(f, i), b = W.box([p[0], p[1] + 0.35, p[2]], [V[i].length * 0.26 * z, 1, 0.1], '#000', { op: 0 }); b.material.visible = false; g.add(b); })); // só para o enquadramento: onde as palavras começam e terminam
+    F.map((_, f) => f).filter(f => f % Math.ceil(F.length / 6) === 0 || f === F.length - 1).forEach(f => ids.forEach(i => { if (V[i].length < 4) return; const p = at3(f, i), b = W.box([p[0], p[1] + 0.35, p[2]], [V[i].length * 0.26 * z, 1, 0.1], '#000', { op: 0 }); b.material.visible = false; g.add(b); })); // só para o enquadramento: onde as palavras passam, do começo ao fim
     const dyn = new T3.Group(); dyn.userData.nofit = true; g.add(dyn); const me = M.ID[S.word]; let shown = -1;
-    return f => { it.forEach(o => { const p = at3(f, o.i); o.s.position.set(...p); o.l.position.set(p[0], p[1] + (o.key ? 0.55 : 0.38), p[2]); o.tr.geometry.setDrawRange(0, Math.floor(f) + 1); });
-      W.clear(dyn); const A = F[Math.round(f)].model.E, near = ids.filter(i => i !== me).map(i => [i, E.cosine(A[me], A[i])]).sort((a, b) => b[1] - a[1]).slice(0, 3); near.forEach(([i, c]) => dyn.add(W.line([at3(f, me), at3(f, i)], '#FDE68A', { op: 0.35 + 0.6 * Math.max(0, c) })));
+    return f => { if (nuvem) nuvem.set(i => at3(f, fora[i])); it.forEach(o => { const p = at3(f, o.i); o.s.position.set(...p); o.l.position.set(p[0], p[1] + (o.key ? 0.55 : 0.38), p[2]); o.tr.geometry.setDrawRange(0, Math.floor(f) + 1); });
+      W.clear(dyn); const A = F[Math.round(f)].model.E, near = perto(A, me).slice(0, 3); near.forEach(([i, c]) => dyn.add(W.line([at3(f, me), at3(f, i)], '#FDE68A', { op: 0.35 + 0.6 * Math.max(0, c) })));
       const k = near.map(q => q[0]).join(); if (k !== shown) { shown = k; W.note(`vizinhas de “${S.word}” agora: ${near.map(q => V[q[0]]).join(', ')} · 3 das ${end[0].length} direções (PCA)`); } };
   }
 
@@ -139,7 +144,7 @@
     steps: [
       { txt: () => `O treino é um jogo de adivinhar a próxima palavra. A fila da frente é o palpite no passo atual; as de trás são o passado. Barra alta e verde: boa chance para a palavra certa. Rode o tempo ali em cima.`, tex: '\\text{erro} = -\\ln\\,(\\text{chance da palavra certa})', ana: 'Uma prova repetida centenas de vezes: chuta, vê a resposta, corrige um pouquinho. A primeira barra nunca chega ao topo, porque depois de “o” ou “a” cabem várias palavras.' },
       { txt: 'Cada ponto do chão é um modelo com outros pesos, e a altura é o erro dele. Treinar é descer: a linha amarela é o caminho que este modelo fez. Clique na montanha para soltar uma bola e ver o que um modelo dali responderia.', tex: 'w \\leftarrow w - \\eta\\,\\frac{\\partial\\,\\text{erro}}{\\partial w}', ana: 'Descer um morro no escuro, sentindo a inclinação do chão com os pés.' },
-      { txt: () => `Estes são os ${countParams()} pesos do modelo, todos. No passo 0 está tudo plano: são números sorteados. A torre cresce quanto mais aquele peso se afastou do sorteio, e a cor mostra o valor. Clique num peso para ver a história dele.`, tex: '\\text{altura} = |\\,w_{\\text{agora}} - w_{\\text{sorteado}}\\,|', ana: 'Uma mesa de som com centenas de botões: o treino gira todos um pouquinho por vez. (O GPT-3 tem 175 bilhões.)' },
+      { txt: () => `${M.nV() > 60 ? `O modelo tem ${countParams()} pesos. Aqui estão todos, menos parte da tabela E, que mostra 30 palavras.` : `Estes são os ${countParams()} pesos do modelo, todos.`} No passo 0 está tudo plano: são números sorteados. A torre cresce quanto mais aquele peso se afastou do sorteio, e a cor mostra o valor. Clique num peso para ver a história dele.`, tex: '\\text{altura} = |\\,w_{\\text{agora}} - w_{\\text{sorteado}}\\,|', ana: 'Uma mesa de som com centenas de botões: o treino gira todos um pouquinho por vez. (O GPT-3 tem 175 bilhões.)' },
       { txt: 'Ninguém contou ao modelo o que é bicho, comida ou ação. No começo as palavras estão espalhadas ao acaso; de tanto acertar a próxima, as que são usadas do mesmo jeito costumam acabar perto. Clique numa palavra para ver as vizinhas.', tex: '', ana: 'Convidados que não se conhecem e, no fim da festa, formaram grupinhos.', act: { label: 'Ver como o erro volta pelas camadas ▸', fn: () => W.push('avancado', { tab: 'retro' }) } },
     ],
     enter() { W.frameHooks.add(hook); const F = film(); if (F !== S.film) { S.film = F; S.f = null; S.drop = null; gc = null; } },
@@ -150,7 +155,7 @@
     },
     chips(ch, c) {
       if (!film()) return; timeline(ch);
-      if (c.k === 0) chip(ch, 'outra frase', () => { S.line = (S.line + 1) % lines.length; W.H.rerender(false); });
+      if (c.k === 0) chip(ch, 'outra frase', () => { S.line = (S.line + 1) % lines().length; W.H.rerender(false); });
       if (c.k === 1 && mt && mt.done && mt.F === film()) { chip(ch, 'soltar bola longe', () => { const m = mt, q = (S.sorte = ((S.sorte || 0) + 1) % 4), u = [[0.95, 0.05], [0.05, 0.93], [0.93, 0.95], [0.04, 0.05]][q]; S.solta(m.A[0] + (m.A[1] - m.A[0]) * u[0], m.B[0] + (m.B[1] - m.B[0]) * u[1]); }); }
       if (c.k === 3) GRUPO.forEach(([n, col]) => { const s = document.createElement('span'); s.className = 'tleg'; s.innerHTML = `<i style="background:${col}"></i>${n}`; ch.append(s); });
     },

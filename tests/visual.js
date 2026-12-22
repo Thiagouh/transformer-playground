@@ -3,7 +3,7 @@
    objeto com coordenada inválida (NaN) e erro no console. Guarda uma imagem de cada tela.
 
    npm i -D playwright && npx playwright install chromium      (só na primeira vez)
-   node tests/visual.js                                        (tudo, 1366×768, modelo mini)
+   node tests/visual.js                                        (tudo, 1366×768, modelo médio, que é o padrão)
    node tests/visual.js --tela 390x844 --celular --so camadas,lab
    node tests/visual.js --tamanho grande --frase "a menina viu o gato no parque ."
    node tests/visual.js --so avancado --estados [--tema rope,lora]
@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
-const [w, h] = arg('tela', '1366x768').split('x').map(Number), size = arg('tamanho', 'mini'), only = arg('so', ''), mobile = process.argv.includes('--celular');
+const [w, h] = arg('tela', '1366x768').split('x').map(Number), size = arg('tamanho', 'medio'), only = arg('so', ''), mobile = process.argv.includes('--celular');
 const root = path.join(__dirname, '..'), out = path.resolve(arg('saida', path.join(root, 'tests', 'telas'))), frase = arg('frase', '');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 
@@ -23,7 +23,7 @@ async function open(b) {
   p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|ERR_|build.three/.test(m.text())) p.errs.push(m.type() + ' ' + m.text().slice(0, 200)); });
   await p.route('http://app.test/**', r => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname).replace(/^\/$/, '/index.html')); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
   await p.addInitScript(({ size, num }) => {
-    try { localStorage.setItem('t3-size', size); if (num) localStorage.setItem('t3-num', '1'); } catch (e) {}
+    try { localStorage.setItem('t3-tamanho', size); if (num) localStorage.setItem('t3-num', '1'); } catch (e) {}
     let t = 1000, q = new Map(), id = 0, noDraw = false; window.__vt = true;
     performance.now = () => t; window.requestAnimationFrame = f => { q.set(++id, f); return id; }; window.cancelAnimationFrame = i => q.delete(i);
     const st0 = window.setTimeout; 
