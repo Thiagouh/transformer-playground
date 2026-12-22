@@ -26,6 +26,7 @@ three.js e MathJax vêm de CDN, com cópia local de reserva (`three.min.js`, `ma
 - **Espaço dos vetores:** o efeito de cada camada como setas.
 - **Camadas:** a pilha de pesos vista de longe.
 - **Como aprendeu:** a curva de treino.
+- **Avançado:** 20 temas em quatro grupos (outros Transformers, peças modernas, treino a fundo, uso e escala). As redes pequenas treinam no navegador quando o tema é aberto. O que entrou, o que ficou de fora e as fontes: [`docs/pesquisa-lacunas.md`](docs/pesquisa-lacunas.md).
 - **Laboratório:** sete bancadas para mexer no modelo:
   tokens (BPE treinado passo a passo), todas as cabeças com botão de desligar, lente de logits (o palpite depois de cada etapa),
   sorteio (temperatura, top-k, top-p), cache de K e V, previsto × certo ao longo do treino, e escala (daqui ao GPT-3).
@@ -46,7 +47,9 @@ O botão **modelo** troca entre três tamanhos (mini, médio, grande), todos tre
 | `map.js` | o mapa 3D |
 | `dives.js`, `extra.js`, `layers.js` | cenas 3D de cada etapa |
 | `lv.js` | páginas 2D de cada camada |
-| `lab.js` | o Laboratório |
+| `lab.js` | o Laboratório, e a página que o Avançado também usa |
+| `nets.js` | redes extras treinadas sob demanda (tradutor, BERT, imagens, assistente…), sem desenho e com teste |
+| `avancado.js` | os 20 temas do Avançado e a cena 3D do tradutor |
 | `story.js` | o modo “começo” |
 | `faq.js` | dúvidas comuns |
 | `boot.js` | tela inicial e treino |
@@ -64,6 +67,7 @@ São as contas do modelo e a lógica da interface. Para as telas há um teste vi
 ```bash
 npm i -D playwright && npx playwright install chromium   # só na primeira vez
 node tests/visual.js                                     # tudo, no modelo mini
+node tests/visual.js --so avancado --estados          # Avançado, também com os controles nos extremos
 node tests/visual.js --tela 390x844 --celular --so lab   # só o Laboratório, no celular
 ```
 

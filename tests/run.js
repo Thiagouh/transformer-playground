@@ -135,5 +135,33 @@ test('mapa em pé: cada bloco vira duas linhas, e nenhuma estação se perde', (
 });
 test('legenda quebrada em linhas não perde nem parte palavras', () => { const s = 'nenhuma informação passa de uma coluna para outra aqui', L = UI.wrapText(s, 20); assert.equal(L.join(' '), s); assert.ok(L.every(x => x.length <= 20)); });
 
+console.log('Modo Avançado (nets.js)');
+const N = require('../nets.js');
+const sum = a => a.reduce((x, y) => x + y, 0), frases = M.trainingPairs(M.CORPUS);
+test('RoPE: empurrar as duas palavras juntas não muda a nota', () => { const q = [0.7, -1.2], k = [0.3, 0.9]; [1, 5, 20].forEach(a => close(E.dot(E.rope2(q, a + 2, 1), E.rope2(k, a, 1)), E.dot(E.rope2(q, 2, 1), k), 1e-9)); });
+test('quantização: erro de no máximo meio degrau, e 8 bits quase não mudam o modelo', () => {
+  const m = M.randomModel(4), A = m.blocks[0].W1; [2, 4, 8].forEach(b => { const r = N.quantMatrix(A, b); r.M.forEach((l, i) => l.forEach((x, j) => assert.ok(Math.abs(x - A[i][j]) <= r.s / 2 + 1e-9))); });
+  close(N.lossOf(N.quantize(m, 8), frases, {}), N.lossOf(m, frases, {}), 0.05);
+});
+test('backpropagation: o gradiente bate com o empurrão medido', () => {
+  const m = M.randomModel(3), p = frases[0], t = N.trace(m, p.x, p.y), W = t.P.blocks[0].Wo, e = 1e-5; close(t.loss, N.lossOf(m, [p], {}), 1e-9);
+  [[0, 0], [1, 2], [3, 1]].forEach(([i, j]) => { const f = d => { const c = E.deepClone(m); c.blocks[0].Wo[i][j] += d; return N.lossOf(c, [p], {}); }; assert.ok(Math.abs((f(e) - f(-e)) / (2 * e) - W.g[i * W.c + j]) < 1e-5); });
+});
+test('rascunho: o texto é idêntico ao do modelo sozinho, com qualquer tamanho', () => {
+  const m = M.randomModel(6), C = N.bigram(frases, M.VOCAB.length), ini = M.encode('o gato').map(t => t.id), fim = M.ID['.'], um = N.beam(m, ini, 1, {}, fim).best.ids;
+  [1, 2, 4].forEach(k => { const s = N.speculate(m, ini, C, k, {}, fim).seq, n = Math.min(s.length, um.length); assert.deepEqual(s.slice(0, n), um.slice(0, n)); });
+});
+test('feixe: nunca é pior que o caminho único neste exemplo, e guarda só k caminhos', () => { const m = M.randomModel(6), ini = M.encode('o').map(t => t.id), r = N.beam(m, ini, 3, {}, M.ID['.']); assert.ok(r.best.lp >= N.beam(m, ini, 1, {}, M.ID['.']).best.lp - 1e-9); r.levels.slice(1).forEach(l => assert.ok(l.filter(b => b.keep).length <= 3)); });
+test('LoRA: começa sem mudar nada e não toca nos pesos originais', () => { const m = M.randomModel(5), antes = JSON.stringify(m), ids = M.encode('o gato bebeu').map(t => t.id), L = N.lora(m, 2), p = E.forward(m, ids, {}).probs[2]; L.probs(ids).forEach((x, i) => close(x, p[i], 1e-6)); for (let i = 0; i < 5; i++) L.trainer.step(); assert.equal(JSON.stringify(m), antes); });
+test('especialistas: 2 de 4 por palavra, somando 100%', () => N.arr(N.variant('moe').run(frases[0].x).rec[0].R).forEach(r => { assert.equal(r.filter(x => x > 0).length, 2); close(sum(r), 1, 1e-9); }));
+test('Chinchilla: 20 tokens por parâmetro, e o custo fecha', () => { const { N: n, D } = N.chinchilla(6 * 70e9 * 1.4e12); close(D / n, 20, 1e-9); close(n, 70e9, 1e-9); });
+test('imagem: 16 pedaços, e cada pixel aparece uma vez só', () => { const g = N.shapeImage(3, E.mulberry32(1)), P = N.patches(g); assert.equal(P.length, 16); assert.equal(sum(P.flat()), sum(g.flat())); });
+test('tradutor: treina e acerta frases que nunca viu; quem escreve não vê o futuro', () => {
+  const t = N.translator(); t.trainer.all(); assert.ok(t.accuracy() > 0.95); const r = t.translate(N.pair([0, 1, 0, 3, 3]).pt);
+  assert.equal(r.words.join(' '), 'the black cat saw the small girl'); r.cross.forEach(l => close(sum(l), 1, 1e-9)); r.masked.forEach((l, i) => l.forEach((x, j) => { if (j > i) assert.equal(x, 0); })); assert.ok(r.self[0][3] > 0);
+});
+test('BERT: usa o que vem depois da palavra escondida', () => { const b = N.bert(); b.trainer.all(); const ids = s => M.encode(s).map(t => t.id), p = b.guess(ids('o gato bebeu leite .'), 2).probs; assert.equal(N.argmax(p), M.ID['bebeu']); assert.notDeepEqual(p, b.guess(ids('o gato bebeu peixe .'), 2).probs); });
+test('assistente: antes das instruções não responde; no fim acerta mais', () => { const a = N.assistant(), certos = raw => N.FACT.filter(f => a.right(f, a.answer(f, { raw }))).length; a.phases[0]().all(); const c0 = certos(true); a.phases.slice(1).forEach(f => f().all()); assert.equal(c0, 0); assert.ok(certos(false) >= 4); });
+
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

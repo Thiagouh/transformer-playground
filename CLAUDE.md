@@ -35,7 +35,7 @@ O detector do `impeccable` acusa borda lateral colorida, texto em degradê, bril
 
 ## Onde mexer
 
-A tabela de arquivos está no [`README.md`](README.md). Regra sem desenho (o que conta como frase, quem tem a vez) vai em `logic.js`, com teste.
+A tabela de arquivos está no [`README.md`](README.md). Regra sem desenho (o que conta como frase, quem tem a vez) vai em `logic.js`, com teste. Rede nova do Avançado vai em `nets.js`, com teste; o desenho dela, em `avancado.js`. Ela só treina quando o tema abre, em pedaços de 30 ms (`job`), e para se a pessoa sai.
 
 Erros que já aconteceram, para não repetir:
 

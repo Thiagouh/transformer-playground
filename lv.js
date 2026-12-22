@@ -549,6 +549,7 @@
     const S = W.mapState && W.mapState.stations; $('#lvprev').hidden = $('#lvnext').hidden = !(S && O.st != null);
     if (S && O.st != null) { $('#lvprev').disabled = O.st <= 0; $('#lvnext').disabled = O.st >= S.length - 1; $('#lvnext').textContent = O.st < S.length - 1 ? `${S[O.st + 1].name.replace(/^Bloco \d · /, '')} ▸` : 'fim'; }
     $('#lvlab').hidden = !W.LAB[O.kind];
+    { const t = (W.ALEM || {})[O.kind], b = $('#lvalem'); b.hidden = !t; if (t) { b.textContent = '+ ' + W.kit.sets.avancado.T[t].name; b.title = 'ver no Avançado'; } }
     drawStage(); renderAblate(); renderFaq();
   }
   const syncChips = () => $('#lvtoks').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.j === tok); b.setAttribute('aria-pressed', +b.dataset.j === tok); });
@@ -585,6 +586,7 @@
   $('#lvnext').onclick = () => gotoStation(O.st + 1);
   $('#lv3d').onclick = () => W.push(DIVE3D[O.kind], { layer: O.layer || 0, final: O.which === 'f', norm2: O.which === 2 });
   $('#lvlab').onclick = () => W.push('lab', { tab: W.LAB[O.kind] });
+  $('#lvalem').onclick = () => W.push('avancado', { tab: W.ALEM[O.kind] });
   $('#lvplay').onclick = () => (playingAll ? stopPlay() : playAll());
 
   W.scenes.camada = {
