@@ -29,7 +29,7 @@
   /* ===== 1. TOKENS: BPE treinado nas frases daqui ===== */
   const PIECE = ['#22D3EE', '#F59E0B', '#34D399', '#F472B6', '#A78BFA', '#FB923C', '#60A5FA', '#FACC15'];
   const bp = { k: 0, text: 'o gatinho bebeu leite', all: null };
-  const bpe = () => bp.all || (bp.all = E.trainBPE(M.CORPUS, 48));
+  const bpe = () => bp.all || (bp.all = E.trainBPE(M.corpus('mini').join('\n'), 48));
   T.tokens = {
     name: 'Tokens', col: '#60A5FA', src: 'mri',
     q: 'Como cortar um texto em pedaços? Juntando, de novo e de novo, o par que mais aparece.',
@@ -85,7 +85,7 @@
         if (!narrow() && h % cols === 0) words().forEach((s, i) => tx(g, s.length > 9 ? s.slice(0, 8) + '…' : s, left - 2 + (w - sz) / 2 - 12, y + i * cs + cs / 2, { anchor: 'end', mono: true, size: Math.min(12, Math.max(9.5, cs * 0.7)), fill: W.tokColor(i) })); }));
       // previsão com e sem
       const p0 = tr.probs[last()], p1 = hd.off.size ? E.forward(W.S.model, W.S.ids, Object.assign({}, W.FLAGS, { disabledHeads: [...hd.off] })).probs[last()] : p0;
-      const top = [...new Set([...range(V.length).sort((a, b) => p0[b] - p0[a]).slice(0, 4), ...range(V.length).sort((a, b) => p1[b] - p1[a]).slice(0, 3)])].sort((a, b) => p1[b] - p1[a]);
+      const top = [...new Set([...range(M.nV()).sort((a, b) => p0[b] - p0[a]).slice(0, 4), ...range(M.nV()).sort((a, b) => p1[b] - p1[a]).slice(0, 3)])].sort((a, b) => p1[b] - p1[a]);
       const px = narrow() ? 20 : SW - predW + 14, py = narrow() ? 46 + Lb * rowsB * rh + 4 : 30, bx = px + 96 * F, bw = SW - bx - 60 * F;
       tx(g, `depois de “${words()[last()]}”`, px, py, { anchor: 'start', size: 14, weight: 700, fill: '#EAF0FF' });
       tx(g, hd.off.size ? `cinza: modelo inteiro · rosa: sem ${plural(hd.off.size, 'cabeça', 'cabeças')}` : 'com o modelo inteiro', px, py + 20 * F, { anchor: 'start', size: 12, fill: '#8A94B8' });
@@ -114,8 +114,8 @@
           click(cell, () => { ln.r = r; ln.i = i; draw(); }, `${V[b]}: ${pct(p[b])}`); }); });
       // o que esta etapa promoveu e derrubou
       const yb = y0 + L.length * rh + 24, r = ln.r, i = ln.i; let list, head;
-      if (r === 0) { head = `palpite inicial, só com “${words()[i]}” e a sua posição`; const p = L[0].probs[i]; list = range(V.length).sort((a, b) => p[b] - p[a]).slice(0, 5).map(j => [V[j], p[j], pct(p[j])]); }
-      else { head = `o que “${L[r].name}” fez com o palpite de “${words()[i]}”`; const d = E.lensDelta(L[r - 1].logits[i], L[r].logits[i]), o = range(V.length).sort((a, b) => d[b] - d[a]); list = o.slice(0, 4).concat(o.slice(-4)).map(j => [V[j], d[j], (d[j] >= 0 ? '+' : '') + fmt(d[j], 1)]); }
+      if (r === 0) { head = `palpite inicial, só com “${words()[i]}” e a sua posição`; const p = L[0].probs[i]; list = range(M.nV()).sort((a, b) => p[b] - p[a]).slice(0, 5).map(j => [V[j], p[j], pct(p[j])]); }
+      else { head = `o que “${L[r].name}” fez com o palpite de “${words()[i]}”`; const d = E.lensDelta(L[r - 1].logits[i], L[r].logits[i]), o = range(M.nV()).sort((a, b) => d[b] - d[a]); list = o.slice(0, 4).concat(o.slice(-4)).map(j => [V[j], d[j], (d[j] >= 0 ? '+' : '') + fmt(d[j], 1)]); }
       tx(g, head, SW / 2, yb, { size: 13.5, weight: 700, fill: '#E879F9' });
       const R = Math.max(1e-6, ...list.map(q => Math.abs(q[1]))), cols = narrow() ? 1 : 2, half = r === 0 ? list.length : 4;
       if (r && cols === 2) { tx(g, 'subiram ↑', SW * 0.25, yb + 22, { size: 12, fill: '#4ADE80', weight: 700 }); tx(g, 'caíram ↓', SW * 0.75, yb + 22, { size: 12, fill: '#F87171', weight: 700 }); }
@@ -198,7 +198,6 @@
 
   /* ===== 6. PREVISTO × CERTO ===== */
   const tn = { k: null, f: 0, key: null };
-  const lines = M.CORPUS.split('\n');
   T.treino = {
     name: 'Treino', col: '#4ADE80', src: 'anim',
     q: 'Volte no tempo: o que o modelo respondia no começo do treino, e o que responde agora?',
@@ -206,12 +205,12 @@
     ctl(c) {
       const S = W.S.train && W.S.train.snaps; if (!S) return; if (tn.k == null || tn.k >= S.length || tn.key !== S) { tn.k = S.length - 1; tn.key = S; }
       slider(c, { id: 'tk', label: 'passo do treino', min: 0, max: S.length - 1, step: 1, get: () => tn.k, set: v => { tn.k = v; }, show: v => String(S[v].step) });
-      btn(c, 'outra frase', () => { tn.f = (tn.f + 1) % lines.length; draw(); });
+      btn(c, 'outra frase', () => { tn.f = (tn.f + 1) % M.corpus().length; draw(); });
     },
     play() { const S = W.S.train && W.S.train.snaps; if (!S) return; if (tn.k >= S.length - 1) tn.k = -1; run(900, () => { tn.k++; return tn.k < S.length - 1; }); },
     draw(g) {
       const tr0 = W.S.train, S = tr0 && tr0.snaps; if (!S) { tx(g, 'este modelo usa pesos escritos à mão: não houve treino', SW / 2, 120, { size: 15 }); return; }
-      const sn = S[Math.max(0, tn.k)], pr = M.trainingPairs(lines[tn.f])[0], t = E.forward(sn.model, pr.x, W.FLAGS), n = pr.x.length, left = narrow() ? 14 : 130, cw = Math.min(230, (SW - left - 14) / n), X = i => left + (i + 0.5) * cw, fsz = w => Math.min(14, (cw - 12) / (w.length * 0.62) / F), ys = [16, 74, 132];
+      const sn = S[Math.max(0, tn.k)], pr = M.trainingPairs(M.corpus()[tn.f % M.corpus().length])[0], t = E.forward(sn.model, pr.x, W.FLAGS), n = pr.x.length, left = narrow() ? 14 : 130, cw = Math.min(230, (SW - left - 14) / n), X = i => left + (i + 0.5) * cw, fsz = w => Math.min(14, (cw - 12) / (w.length * 0.62) / F), ys = [16, 74, 132];
       if (!narrow()) [['entra', '#A5B4D6'], ['o modelo diz', '#EAF0FF'], ['o certo era', '#4ADE80']].forEach(([s, c], r) => tx(g, s, left - 12, ys[r] + 20, { anchor: 'end', size: 13, weight: 700, fill: c }));
       let tot = 0; const y3 = 206, hb = 84, cap = 6;
       pr.x.forEach((id, i) => { const p = t.probs[i], b = best(p), y = pr.y[i], ok = b === y, L = -Math.log(Math.max(1e-12, p[y])), ww = cw - 8; tot += L;

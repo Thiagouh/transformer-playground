@@ -202,8 +202,8 @@
     gelu: { txt: 'A GELU é a parte não linear: valores negativos são achatados para perto de zero e os positivos passam quase iguais. Sem essa dobra, empilhar camadas seria só uma grande multiplicação de matrizes. Cada bolinha no gráfico é um número da linha destacada passando pela curva.', tex: '\\mathrm{GELU}(z) \\approx \\tfrac{z}{2}\\Big(1+\\tanh\\big(\\sqrt{2/\\pi}\\,(z+0.044715\\,z^3)\\big)\\Big)', ana: 'Um portão: sinais fracos ou negativos quase não passam; sinais fortes passam.' },
     w2: { txt: c => `Agora a MLP contrai: os ${c.L.hidden[0].length} valores de cada palavra são multiplicados por W₂ (mais b₂) e voltam a ser ${c.L.in[0].length} números. É o ajuste ΔX que a MLP propõe.`, tex: '\\Delta X_{\\text{mlp}} = \\mathrm{GELU}(Z)\\, W_2 + b_2', ana: 'Os detectores votam, e o voto vira um pequeno ajuste no vetor.' },
     r2: { txt: c => `Segunda soma residual. Este é o fim do bloco ${c.l + 1}${c.l + 1 < c.tr.layers.length ? `: o resultado entra no bloco ${c.l + 2}, que repete exatamente as mesmas contas com pesos próprios (troque o bloco nos botões acima)` : ''}.`, tex: 'X_{\\text{saída}} = X\' + \\Delta X_{\\text{mlp}}', ana: 'Mais uma anotação a lápis no caderno.' },
-    logit: { txt: c => `Depois do último bloco e da norm final, só o vetor da última palavra (“${c.words[c.T - 1]}”) importa para prever a próxima. Ele é multiplicado pela tabela de embeddings transposta (Eᵀ, os mesmos pesos da entrada) e ganha uma nota para cada uma das ${V.length} palavras do vocabulário.`, tex: c => `z = h_{${c.T}}\\, E^{\\top} + b \\qquad z \\in \\mathbb{R}^{${V.length}}`, ana: 'O resumo da frase é comparado com a ficha de cada palavra do dicionário.' },
-    prob: { txt: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)); return `O softmax transforma as ${V.length} notas em probabilidades. A aposta do modelo para depois de “${c.words.join(' ')}” é “${V[b]}”, com ${Math.round(p[b] * 100)}%.`; }, tex: 'P(w) = \\frac{e^{z_w}}{\\sum_{w\'} e^{z_{w\'}}}', ana: 'Uma roleta: cada palavra ganha uma fatia proporcional a e^(nota).' },
+    logit: { txt: c => `Depois do último bloco e da norm final, só o vetor da última palavra (“${c.words[c.T - 1]}”) importa para prever a próxima. Ele é multiplicado pela tabela de embeddings transposta (Eᵀ, os mesmos pesos da entrada) e ganha uma nota para cada uma das ${M.nV()} palavras do vocabulário.`, tex: c => `z = h_{${c.T}}\\, E^{\\top} + b \\qquad z \\in \\mathbb{R}^{${M.nV()}}`, ana: 'O resumo da frase é comparado com a ficha de cada palavra do dicionário.' },
+    prob: { txt: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)); return `O softmax transforma as ${M.nV()} notas em probabilidades. A aposta do modelo para depois de “${c.words.join(' ')}” é “${V[b]}”, com ${Math.round(p[b] * 100)}%.`; }, tex: 'P(w) = \\frac{e^{z_w}}{\\sum_{w\'} e^{z_{w\'}}}', ana: 'Uma roleta: cada palavra ganha uma fatia proporcional a e^(nota).' },
   };
 
   /* ================= cenas de cada capítulo ================= */
@@ -251,14 +251,14 @@
     switch (id) {
       case 'emb': {
         // a tabela vai em duas colunas de meia altura: uma coluna só, com todas as palavras, ficaria pequena demais para ler
-        const Em = W.S.model.E, half = Math.ceil(V.length / 2), cs = Math.min(0.62, 7 / Em[0].length);
-        const Et = [0, 1].map(n => matView(g, Em.slice(n * half, (n + 1) * half), { cell: cs, rowLabels: V.slice(n * half, (n + 1) * half), rowCol: '#8A94B8', dig: 1, shape: false, range: W.maxAbs(Em) }));
+        const Em = W.S.model.E, vis = W.vis(), half = Math.ceil(vis.length / 2), cs = Math.min(0.62, 7 / Em[0].length);
+        const Et = [0, 1].map(n => matView(g, vis.slice(n * half, (n + 1) * half).map(w => Em[w]), { cell: cs, rowLabels: vis.slice(n * half, (n + 1) * half).map(w => V[w]), rowCol: '#8A94B8', dig: 1, shape: false, range: W.maxAbs(Em) }));
         const X0 = matView(g, tr.X0, { title: 'X₀', rowLabels: words(c), hidden: true, tcol: '#E2E8F0' });
         const x1 = Et[0].w / 2 + 0.6 + Et[1].labL + Et[1].w / 2; Et[1].grp.position.set(x1, (Et[0].h - Et[1].h) / 2, 0);
-        sym(g, 'E · uma linha por palavra', [x1 / 2, Et[0].top() + 0.6, 0], 0.55, '#A78BFA');
+        sym(g, vis.length < Em.length ? `E · ${vis.length} das ${Em.length} linhas` : 'E · uma linha por palavra', [x1 / 2, Et[0].top() + 0.6, 0], 0.55, '#A78BFA');
         sym(g, '→', [Et[1].right() + 0.9, 0, 0], 1.1); X0.grp.position.set(Et[1].right() + 1.8 + X0.labL + X0.w / 2, 0, 0);
         const light = id2 => Et.forEach((m, n) => { m.hlRow = id2 >= 0 && Math.floor(id2 / half) === n ? id2 % half : -1; m.redraw(); });
-        c.ids.forEach((id2, i) => { const d0 = i * 700, m = Et[Math.floor(id2 / half)]; later(d0, () => light(id2)); fly(g, m.at(id2 % half, (m.cols - 1) / 2), X0.at(i, (X0.cols - 1) / 2), W.tokColor(i), 0.12, d0, 600, () => { X0.shown[i] = X0.shown[i].map(() => 1); X0.redraw(); }); });
+        c.ids.map(w => vis.indexOf(w)).forEach((id2, i) => { const d0 = i * 700, m = Et[Math.floor(id2 / half)]; later(d0, () => light(id2)); fly(g, m.at(id2 % half, (m.cols - 1) / 2), X0.at(i, (X0.cols - 1) / 2), W.tokColor(i), 0.12, d0, 600, () => { X0.shown[i] = X0.shown[i].map(() => 1); X0.redraw(); }); });
         ms = c.T * 700 + 800; later(ms, () => light(-1));
         break;
       }
@@ -366,7 +366,7 @@
       case 'logit': {
         const i = c.T - 1, top = best12(c), cs = fitCell(tr.H[i].length + top.length, 20), ws = top.map(j => V[j]);
         const Hr = matView(g, [tr.H[i]], { title: `h de “${c.words[i]}”`, rowLabels: [c.words[i]], cell: cs });
-        const Wt = matView(g, tr.Wout.map(r => top.map(j => r[j])), { title: `Eᵀ · ${top.length} das ${V.length} palavras`, cell: cs, dig: 1, tcol: '#E879F9' });
+        const Wt = matView(g, tr.Wout.map(r => top.map(j => r[j])), { title: `Eᵀ · ${top.length} das ${M.nV()} palavras`, cell: cs, dig: 1, tcol: '#E879F9' });
         const Z = matView(g, [top.map(j => tr.logits[i][j])], { title: 'notas z', colLabels: ws, colSize: 0.32, colRot: true, cell: cs, dig: 1, hidden: true, tcol: '#E879F9' }); Z.colLab = 1;
         mulLayout(Hr, [Wt], [Z]);
         ms = animMatmul(g, Hr, Wt, Z, { rowMs: 3600 }); break;
@@ -374,7 +374,7 @@
       case 'prob': {
         // só as 12 maiores, em ordem: com as 30 lado a lado nem as notas nem as palavras ficavam legíveis
         const i = c.T - 1, top = best12(c), p = top.map(j => tr.probs[i][j]), n = top.length, bw = 1.15, base = -1.2, Hmax = 4.4;
-        const Z = matView(g, [top.map(j => tr.logits[i][j])], { title: `notas z · as ${n} maiores de ${V.length}`, cell: bw, dig: 1, tcol: '#E879F9', shape: false }); Z.grp.position.set(0, base + Hmax + 3.1, 0);
+        const Z = matView(g, [top.map(j => tr.logits[i][j])], { title: `notas z · as ${n} maiores de ${M.nV()}`, cell: bw, dig: 1, tcol: '#E879F9', shape: false }); Z.grp.position.set(0, base + Hmax + 3.1, 0);
         sym(g, '↓ softmax', [0, base + Hmax + 1.9, 0.05], 0.6, '#F472B6');
         top.forEach((w, j) => {
           const x = (j - (n - 1) / 2) * bw, b = W.box([x, base, 0], [bw * 0.8, 0.02, 0.3], j === 0 ? '#F472B6' : '#60A5FA', { glow: j === 0 ? 0.6 : 0.25, tip: `${V[w]}: ${fmt(100 * p[j], 1)}%` });
@@ -436,7 +436,7 @@
       ...B.flatMap((blk, l) => [
         { title: 'Atenção', sub: `bloco ${l + 1} · cabeça 1`, mats: [['Wq', 'W_Q'], ['Wk', 'W_K'], ['Wv', 'W_V']].map(([n, lb]) => ({ M: blk.heads[0][n], label: lb })), col: '#22D3EE', go: go(K.qkv, l) },
         { title: 'Perceptron', sub: `bloco ${l + 1} · MLP`, mats: [{ M: blk.W1.map(r => r.slice(0, 24)), label: 'W₁' }], col: '#A3E635', go: go(K.w1, l) }]),
-      { title: 'Desembedding', sub: `Eᵀ → ${V.length} notas`, mats: [{ M: E.transpose(m.E).map(r => r.slice(1, 9)), label: 'Eᵀ' }], col: '#E879F9', go: go(K.logit), far: true },
+      { title: 'Desembedding', sub: `Eᵀ → ${M.nV()} notas`, mats: [{ M: E.transpose(m.E).map(r => r.slice(1, 9)), label: 'Eᵀ' }], col: '#E879F9', go: go(K.logit), far: true },
     ];
     const N = items.length, xs = [], ys = [], glows = [], hov = items.map(() => 0), rowGap = 2.0;
     const T = c.T, d = tr.X[0].length, cs = Math.min(1.0, 10 / d);

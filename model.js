@@ -1,12 +1,12 @@
 /* Transformer Playground — o modelo didático.
    Arquitetura fixa: d_model = 4, 2 cabeças com d_k = 2 (Q e K de cada cabeça são vetores 2D,
-   plotáveis sem projeção), MLP 4 → 8 → 4, 2 blocos, contexto de até 8 tokens, vocabulário de 30 palavras.
+   plotáveis sem projeção), MLP 4 → 8 → 4, 2 blocos, contexto de até 8 tokens. O mini conhece 30 palavras; o médio e o grande, todas as de vocab.js.
    Os pesos "manuais" foram escritos à mão para fins didáticos. Eles NÃO foram aprendidos.
    O modo Treinamento treina esta mesma arquitetura de verdade, a partir de pesos aleatórios. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'));
-  else root.TPM = factory(root.TPE);
-})(typeof self !== 'undefined' ? self : this, function (E) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'), require('./vocab.js'));
+  else root.TPM = factory(root.TPE, root.TPV);
+})(typeof self !== 'undefined' ? self : this, function (E, VOC) {
   'use strict';
 
   // Dimensões do embedding manual: [ser vivo, comida/bebida, ação, lugar/dinheiro]
@@ -43,39 +43,38 @@
     ['bebe', [0.1, 0.5, 0.95, -0.2]],
     ['.', [-0.3, -0.3, -0.3, -0.3]],
   ];
-  const VOCAB = VOCAB_EMB.map(v => v[0]);
+  // As 30 do mini vêm primeiro, com os mesmos IDs em todos os tamanhos; as outras entram na ordem dos grupos de vocab.js.
+  const TEXTO = VOC.build(), basicas = new Set(VOCAB_EMB.map(v => v[0])), POUCAS = basicas.size;
+  const VOCAB = [...basicas].concat([...TEXTO.uso.keys()].filter(w => !basicas.has(w)));
   const ID = Object.fromEntries(VOCAB.map((w, i) => [w, i]));
-  const CFG = { V: VOCAB.length, d: 4, H: 2, dh: 2, dff: 8, L: 2, T: 8 };
+  const CFG = { V: POUCAS, d: 4, H: 2, dh: 2, dff: 8, L: 2, T: 8 };
+  // Com d = 4 não cabem centenas de palavras: medido, o mini erra quase tudo mesmo treinando dez vezes mais. Por isso ele fica com 30.
   // Tamanhos que o site sabe treinar no navegador. d_k fica sempre 2 (cada cabeça cabe num plano) e H·d_k = d.
   const SIZES = {
-    mini: { name: 'mini', d: 4, H: 2, dh: 2, dff: 8, L: 2, steps: 500, lr: 0.03 },
-    medio: { name: 'médio', d: 8, H: 4, dh: 2, dff: 32, L: 2, steps: 400, lr: 0.02 },
-    grande: { name: 'grande', d: 12, H: 6, dh: 2, dff: 48, L: 3, steps: 400, lr: 0.02 },
+    mini: { name: 'mini', d: 4, H: 2, dh: 2, dff: 8, L: 2, V: POUCAS, steps: 500, lr: 0.03 },
+    medio: { name: 'médio', d: 8, H: 4, dh: 2, dff: 32, L: 2, V: VOCAB.length, steps: 1200, lr: 0.03 },
+    grande: { name: 'grande', d: 12, H: 6, dh: 2, dff: 48, L: 3, V: VOCAB.length, steps: 1000, lr: 0.02 },
   };
-  const cfgOf = size => { const z = SIZES[size] || SIZES.mini; return Object.assign({}, CFG, { d: z.d, H: z.H, dh: z.dh, dff: z.dff, L: z.L, size: size in SIZES ? size : 'mini' }); };
+  const cfgOf = size => { const z = SIZES[size] || SIZES.mini; return Object.assign({}, CFG, { V: z.V, d: z.d, H: z.H, dh: z.dh, dff: z.dff, L: z.L, size: size in SIZES ? size : 'mini' }); };
 
-  const CORPUS = [
-    'o gato bebeu leite .',
-    'o gato comeu peixe .',
-    'o gato gosta de peixe .',
-    'o cachorro bebeu água .',
-    'o cachorro comeu ração .',
-    'o cachorro gosta de ração .',
-    'a menina bebeu leite .',
-    'o menino bebeu água .',
-    'a menina comeu peixe .',
-    'o gato viu o cachorro .',
-    'o cachorro viu o gato .',
-    'a menina viu o gato no parque .',
-    'o menino sentou no banco da praça .',
-    'a menina sentou no banco do parque .',
-    'o menino depositou dinheiro no banco .',
-    'a menina guardou dinheiro no banco .',
-  ].join('\n');
+  /* ---------- o que o modelo da tela conhece ---------- */
+  let size = 'mini'; // quem troca o modelo da tela chama setSize; tudo que depende do vocabulário pergunta daqui
+  const setSize = z => { size = z in SIZES ? z : 'mini'; }, nV = () => SIZES[size].V, pequeno = z => SIZES[z].V === POUCAS;
+  // frases que as telas mostram. Fazem parte do treino, e só usam palavras que o modelo conhece
+  const VITRINE = VOC.VITRINE.map(s => s + ' .'), corpus = (z = size) => (pequeno(z) ? VITRINE.slice(0, 16) : VITRINE);
+  const TREINO = {}; // tudo que o modelo lê no treino: 16 frases no mini, milhares nos outros
+  const treino = (z = size) => { const k = pequeno(z) ? 'mini' : 'muitas'; return TREINO[k] || (TREINO[k] = trainingPairs((k === 'mini' ? corpus(z) : TEXTO.frases).join('\n'), SIZES[z].V)); };
+  // o lote de um passo: o mini lê tudo a cada passo; os outros sorteiam 16 frases, como nos modelos de verdade
+  const LOTE = 16, lote = (pares, rng) => (pares.length <= LOTE ? pares : Array.from({ length: LOTE }, () => pares[Math.floor(rng() * pares.length)]));
+  // palavras de grupos variados, para as telas em que o vocabulário inteiro não cabe
+  const MOSTRA = VOCAB.slice(1, POUCAS).concat('vaca leão coelho pássaro macaco mãe professora médico rei pão queijo banana maçã café suco escola praia hospital cidade casa carro avião bola livro camisa violão correu voou leu comprou dormiu feliz grande azul sol'.split(' ')).map(w => ID[w]);
 
-  function encode(text) {
-    const words = E.wordTokenize(text);
-    return words.map(w => ({ word: w, id: ID[w] != null ? ID[w] : 0, known: ID[w] != null }));
+  // temas do painel de palavras; os verbos são os que terminam em -ou, -eu, -iu e -am, mais alguns
+  const ditas = new Set(VOC.TEMAS.flatMap(t => t[1])), resto = VOCAB.slice(1).filter(w => !ditas.has(w)), verbo = w => (/(ou|eu|iu|am)$/.test(w) && w !== 'eu') || 'tem gosta come bebe mora quer foi é está'.split(' ').includes(w);
+  const GRUPOS = VOC.TEMAS.slice(0, 2).concat([['ações', resto.filter(verbo)]], VOC.TEMAS.slice(2), [['ligações e outras', resto.filter(w => !verbo(w))]]);
+
+  function encode(text, V = nV()) {
+    return E.wordTokenize(text).map(w => { const known = Object.prototype.hasOwnProperty.call(ID, w) && ID[w] < V; return { word: w, id: known ? ID[w] : 0, known }; });
   }
 
   // Pesos manuais. Cada cabeça foi desenhada para olhar certas dimensões (ver comentários).
@@ -136,12 +135,12 @@
   }
 
   // Sequências de treino: cada frase vira (entrada = tokens[0..n-2], alvo = tokens[1..n-1]).
-  function trainingPairs(corpus) {
+  function trainingPairs(corpus, V) {
     return corpus.split('\n').map(s => s.trim()).filter(Boolean).map(s => {
-      const toks = encode(s).slice(0, CFG.T + 1);
+      const toks = encode(s, V).slice(0, CFG.T + 1);
       return { text: s, tokens: toks, x: toks.slice(0, -1).map(t => t.id), y: toks.slice(1).map(t => t.id), unknown: toks.filter(t => !t.known).map(t => t.word) };
     }).filter(p => p.x.length >= 1);
   }
 
-  return { DIM_NAMES, VOCAB, VOCAB_EMB, ID, CFG, SIZES, cfgOf, CORPUS, encode, manualModel, randomModel, trainingPairs };
+  return { DIM_NAMES, VOCAB, VOCAB_EMB, ID, CFG, SIZES, cfgOf, setSize, nV, corpus, treino, lote, MOSTRA, GRUPOS, encode, manualModel, randomModel, trainingPairs };
 });

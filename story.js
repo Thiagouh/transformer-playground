@@ -192,7 +192,7 @@
     { // 6
       title: 'Passo 4 · a última coluna escolhe a próxima palavra',
       text: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)), gp = guess ? p[M.ID[guess]] : null;
-        return `Só a última coluna importa agora: ela já recebeu o contexto de toda a frase. Ela é comparada com a ficha de cada uma das ${M.VOCAB.length} palavras do vocabulário, e as notas viram chances que somam 100%. O modelo aposta em “${M.VOCAB[b]}” com ${pct(p[b])}.${guess ? ` Seu palpite, “${guess}”, recebeu ${pct(gp || 0)}.` : ''}`; },
+        return `Só a última coluna importa agora: ela já recebeu o contexto de toda a frase. Ela é comparada com a ficha de cada uma das ${M.nV()} palavras do vocabulário, e as notas viram chances que somam 100%. O modelo aposta em “${M.VOCAB[b]}” com ${pct(p[b])}.${guess ? ` Seu palpite, “${guess}”, recebeu ${pct(gp || 0)}.` : ''}`; },
       ana: 'Comparar o resumo da frase com a ficha de cada palavra e escolher a que combina melhor.',
       tex: () => 'P(\\text{palavra}) = \\mathrm{softmax}(h \\cdot E^{\\top})',
       draw(g, c) {
@@ -203,7 +203,7 @@
         const lx = c.X(c.T - 1) + c.cw / 2 + 14, my = c.colTop + c.d * c.ch / 2, bx = t2 ? VW / 2 - 70 : 860, bw = t2 ? 170 : 260, yb = t2 ? c.colTop + c.d * c.ch + 62 : c.colTop - 40, lastX = c.X(c.T - 1);
         const ar = el('path', { d: t2 ? `M ${lastX} ${c.colTop + c.d * c.ch + 4} L ${lastX} ${yb - 12}` : `M ${lx} ${my} L ${bx - 150} ${my}`, class: 'arc draw', stroke: '#F472B6', 'stroke-width': 3, fill: 'none', 'marker-end': 'url(#ahead)' }, g); ar.style.animationDelay = '300ms';
         const defs = el('defs', {}, g), mk = el('marker', { id: 'ahead', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' }, defs); el('path', { d: 'M0 0 L10 5 L0 10 z', fill: '#F472B6' }, mk);
-        txt(g, `comparar com as ${M.VOCAB.length} fichas`, t2 ? Math.max(100, lastX - 100) : (lx + bx - 150) / 2, t2 ? yb - 34 : my - 18, { cls: 'hint', delay: 500 });
+        txt(g, `comparar com as ${M.nV()} fichas`, t2 ? Math.max(100, lastX - 100) : (lx + bx - 150) / 2, t2 ? yb - 34 : my - 18, { cls: 'hint', delay: 500 });
         order.forEach(([v, j], n) => { const y = yb + n * (t2 ? 36 : 40), gg = el('g', {}, g), isG = M.VOCAB[j] === guess;
           txt(gg, M.VOCAB[j], bx - 14, y + 15, { a: { 'text-anchor': 'end' }, cls: 'wsm', fill: isG ? '#FDE68A' : '#EAF0FF' });
           const rr = el('rect', { x: bx, y, width: 0, height: 30, rx: 6, fill: n === 0 ? '#F472B6' : isG ? '#FDE68A' : '#3A4670', class: 'growx' }, gg);

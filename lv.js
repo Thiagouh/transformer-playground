@@ -185,24 +185,24 @@
       const Em = W.S.model.E, V = Em.length, d = c.cfg.d, ids = W.S.ids, R = maxAbs(Em), t = tval, T = c.T;
       const mean = Em[0].map((_, j) => Em.reduce((a2, r) => a2 + r[j], 0) / V);
       // tabela
-      const rh = 13.5, x0 = 420, cw = Math.min(50, 300 / d), ty = 58, rowY = r => ty + r * rh, tw = d * cw;
-      tx(g, `TABELA E`, x0 + tw / 2, 18, { fill: '#60A5FA', size: 13, weight: 700 }); tx(g, `${V} linhas (uma por palavra) × ${d} colunas`, x0 + tw / 2, 36, { fill: '#8A94B8', size: 11.5 });
+      const viz = c2 => Em.map((r2, q) => [cosine(r2, Em[c2]), q]).filter(x => x[1] !== c2 && x[1] !== 0).sort((a2, b2) => b2[0] - a2[0]).slice(0, 3).map(x => x[1]), vis = W.vis(viz(ids[tok])), nr = vis.length, rh = 13.5, x0 = 420, cw = Math.min(50, 300 / d), ty = 58, rowY = r => ty + (typeof r === 'number' ? vis.indexOf(r) : nr) * rh, tw = d * cw;
+      tx(g, `TABELA E`, x0 + tw / 2, 18, { fill: '#60A5FA', size: 13, weight: 700 }); tx(g, nr < V ? `${nr} das ${V} linhas (uma por palavra) × ${d} colunas` : `${V} linhas (uma por palavra) × ${d} colunas`, x0 + tw / 2, 36, { fill: '#8A94B8', size: 11.5 });
       range(d).forEach(j => tx(g, 'd' + (j + 1), x0 + j * cw + cw / 2, ty - 8, { size: 10, fill: '#7D88AF', mono: true }));
       const used = new Map(); ids.forEach((id, i) => { if (!used.has(id)) used.set(id, i); });
-      const hov = hoverRow, sims = hov != null ? Em.map((r, k) => [cosine(r, Em[hov]), k]).filter(x => x[1] !== hov && x[1] !== 0).sort((a2, b2) => b2[0] - a2[0]).slice(0, 3).map(x => x[1]) : [];
+      const hov = hoverRow, sims = hov != null ? viz(hov) : [];
       const rowG = [];
-      Em.forEach((row, r) => { const y = rowY(r), ui = used.get(r), isSel = r === ids[tok], gg = el('g', { class: 'lvrow' }, g); rowG.push(gg);
-        if (isSel || r === hov) el('rect', { x: x0 - 112, y: y - 1, width: tw + 116, height: rh, rx: 4, fill: r === hov ? '#60A5FA22' : '#FFFFFF12' }, gg);
+      vis.forEach(r => { const row = Em[r], y = rowY(r), ui = used.get(r), isSel = r === ids[tok], gg = el('g', { class: 'lvrow' }, g); rowG.push(gg);
+        if (isSel || r === hov) el('rect', { x: x0 - 126, y: y - 1, width: tw + 130, height: rh, rx: 4, fill: r === hov ? '#60A5FA22' : '#FFFFFF12' }, gg);
         tx(gg, M.VOCAB[r], x0 - 8, y + rh / 2, { anchor: 'end', size: 12, mono: true, fill: isSel ? '#FFFFFF' : ui != null ? W.tokColor(ui) : sims.includes(r) ? '#93C5FD' : '#7D88AF', weight: ui != null || sims.includes(r) ? 700 : 500 });
-        tx(gg, String(r), x0 - 104, y + rh / 2, { anchor: 'start', size: 9.5, mono: true, fill: '#7D88AF' });
+        tx(gg, String(r), x0 - 120, y + rh / 2, { anchor: 'start', size: 9.5, mono: true, fill: '#7D88AF' });
         if (sims.includes(r)) tx(gg, '≈', x0 + tw + 10, y + rh / 2, { anchor: 'start', size: 13, fill: '#93C5FD', weight: 700 });
         row.forEach((v, j) => { el('rect', { x: x0 + j * cw, y: y + 1, width: cw - 2, height: rh - 2, rx: 2, fill: vcol(v, R), opacity: ui != null || r === hov ? 1 : 0.5, 'data-cell': `${r}:${j}` }, gg);
           if (cw >= 40 && (ui != null || r === hov)) tx(gg, fmt(v, 2), x0 + j * cw + cw / 2 - 1, y + rh / 2, { size: 9.5, mono: true, fill: '#FFFFFF' }); });
-        el('rect', { x: x0 - 112, y, width: tw + 116, height: rh, fill: 'transparent', style: 'cursor:pointer' }, gg);
+        el('rect', { x: x0 - 126, y, width: tw + 130, height: rh, fill: 'transparent', style: 'cursor:pointer' }, gg);
         gg.addEventListener('mouseenter', () => { if (hoverRow !== r) { hoverRow = r; drawStage(); } });
         const swap = () => { if (r !== 0 && r !== ids[tok]) { hoverRow = null; swapWord(tok, r); } }; if (r !== 0) W.press(gg, `Trocar por ${M.VOCAB[r]}`, swap); });
       g.addEventListener('mouseleave', () => { if (hoverRow != null) { hoverRow = null; drawStage(); } });
-      if (hov != null) tx(g, hov === 0 ? '<unk>: a linha usada para qualquer palavra fora do vocabulário' : `números parecidos com “${M.VOCAB[hov]}”: ${sims.map(k2 => M.VOCAB[k2]).join(', ')}${hov !== ids[tok] && hov !== 0 ? `  ·  clique para trocar “${c.words[tok]}” por “${M.VOCAB[hov]}”` : ''}`, x0 + tw / 2, rowY(V) + 16, { size: 12, fill: '#93C5FD', weight: 600 });
+      if (hov != null) tx(g, hov === 0 ? '<unk>: a linha usada para qualquer palavra fora do vocabulário' : `números parecidos com “${M.VOCAB[hov]}”: ${sims.map(k2 => M.VOCAB[k2]).join(', ')}${hov !== ids[tok] && hov !== 0 ? `  ·  clique para trocar “${c.words[tok]}” por “${M.VOCAB[hov]}”` : ''}`, x0 + tw / 2, rowY(null) + 16, { size: 12, fill: '#93C5FD', weight: 600 });
       // a frase (esquerda)
       const sg = Math.min(60, 380 / T), sy = i => 90 + i * sg;
       tx(g, 'A FRASE', 110, 18, { fill: '#8A94B8', size: 11, weight: 700 });
@@ -211,7 +211,7 @@
         tx(gg, w, 110, y + 1, { size: 15, mono: true, weight: 700, fill: sel ? '#04121A' : '#EAF0FF' });
         tx(gg, ids[i] ? `linha ${ids[i]}` : 'fora do vocabulário', 110, y + 27, { size: 10.5, fill: ids[i] ? '#8A94B8' : '#FCA5A5' });
         W.press(gg, `Escolher a palavra ${i + 1}: ${w}`, () => { tok = i; syncChips(); drawStage(); });
-        const ry = rowY(ids[i]) + rh / 2, lx = x0 - 112;
+        const ry = rowY(ids[i]) + rh / 2, lx = x0 - 126;
         el('path', { d: `M ${110 + wd / 2 + 4} ${y} C ${(110 + wd / 2 + lx) / 2} ${y}, ${(110 + wd / 2 + lx) / 2} ${ry}, ${lx - 4} ${ry}`, stroke: W.tokColor(i), 'stroke-width': sel ? 3 : 1.5, fill: 'none', opacity: sel ? 1 : 0.5 }, g); });
       // resultado (direita)
       const x1 = Math.max(800, x0 + tw + 150), cw2 = Math.min(62, (1085 - x1) / d), rg = Math.min(46, 380 / T), ry0 = 90;
@@ -375,9 +375,13 @@
       const sc1 = (P - 18) / R1, sc2 = (P - 18) / R2;
       const defs = el('defs', {}, g); const mk = col => { const id = 'mx' + col.slice(1); if (!g.querySelector('#' + id)) { const m = el('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto' }, defs); el('path', { d: 'M0 0 L10 5 L0 10 z', fill: col }, m); } return `url(#${id})`; };
       const ar2 = (x0, y0, x1, y1, col, w, op) => { if (Math.hypot(x1 - x0, y1 - y0) < 2) return; el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: col, 'stroke-width': w, opacity: op, 'stroke-linecap': 'round', 'marker-end': mk(col) }, g); };
+      const postos = []; // nomes já escritos: setas quase iguais empurram o nome seguinte na direção do centro
       c.words.forEach((w, j) => { const fut = j > tok, v = hd.V[j], col = W.tokColor(j), op = fut ? 0.15 : hl == null || hl === j ? 1 : 0.3;
         ar2(c1, cy, c1 + v[0] * sc1, cy - v[1] * sc1, col, hl === j ? 4 : 2.5, op);
-        if (!fut && (hl === j || (hl == null && (A[j] >= 0.05 || j === tok)))) tx(g, w, c1 + v[0] * sc1 + (v[0] >= 0 ? 8 : -8), cy - v[1] * sc1 - 8, { anchor: v[0] >= 0 ? 'start' : 'end', size: 11.5, mono: true, weight: 700, fill: col, op }); });
+        if (!fut && (hl === j || (hl == null && (A[j] >= 0.05 || j === tok)))) {
+          const dir = v[0] >= 0, x = c1 + v[0] * sc1 + (dir ? 8 : -8), larg = w.length * 7.2, x0 = dir ? x : x - larg, passo = v[1] >= 0 ? 15 : -15; let y = cy - v[1] * sc1 - 8;
+          while (postos.some(p => Math.abs(p.y - y) < 15 && p.x0 < x0 + larg && x0 < p.x0 + p.larg)) y += passo;
+          postos.push({ x0, larg, y }); tx(g, w, x, y, { anchor: dir ? 'start' : 'end', size: 11.5, mono: true, weight: 700, fill: col, op }); } });
       // pesos no meio
       const mx0 = 545, my0 = cy - P + 10, mrh = Math.min(42, (2 * P - 20) / Math.max(1, vis.length));
       tx(g, '× atenção', mx0, cy - P - 10, { size: 11, fill: COL.att, weight: 700 });
@@ -427,7 +431,7 @@
   /* ===== MLP ===== */
   function favs(l) { if (!favs.c || favs.c.m !== W.S.model) favs.c = { m: W.S.model, b: {} }; if (favs.c.b[l]) return favs.c.b[l];
     const best = [...Array(W.S.model.cfg.dff)].map(() => new Map());
-    M.CORPUS.split('\n').forEach(s => { const t = M.encode(s).slice(0, M.CFG.T); const tr = E.forward(W.S.model, t.map(x => x.id), W.FLAGS); tr.layers[l].hidden.forEach((row, i) => row.forEach((v, j) => { const w = t[i].word; if (!best[j].has(w) || best[j].get(w) < v) best[j].set(w, v); })); });
+    M.corpus().forEach(s => { const t = M.encode(s).slice(0, M.CFG.T); const tr = E.forward(W.S.model, t.map(x => x.id), W.FLAGS); tr.layers[l].hidden.forEach((row, i) => row.forEach((v, j) => { const w = t[i].word; if (!best[j].has(w) || best[j].get(w) < v) best[j].set(w, v); })); });
     return (favs.c.b[l] = best.map(m => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]))); }
   K.mlp = {
     title: c => `Bloco ${c.l + 1} · MLP: cada palavra pensa sozinha`, col: COL.mlp,
@@ -466,11 +470,11 @@
     q: 'Compara o vetor final com a ficha de cada palavra e transforma as notas em chances.',
     why: 'Nota de cada palavra = vetor final · linha da palavra na tabela E (a mesma do começo). O softmax transforma as notas em chances que somam 100%. A temperatura controla o quanto essas chances ficam concentradas ou repartidas.',
     tmax: 1, tlabels: ['', ''],
-    texts: [c => `Só o vetor da última palavra (“${c.words[c.T - 1]}”) decide a próxima. A temperatura não muda as notas, só a forma da distribuição: baixa concentra tudo na favorita, alta reparte as chances.`, c => `nota(w) = h · E[w] + b. ${M.VOCAB.length} notas → softmax(nota ÷ temperatura).`, () => 'Fórmula:'],
+    texts: [c => `Só o vetor da última palavra (“${c.words[c.T - 1]}”) decide a próxima. A temperatura não muda as notas, só a forma da distribuição: baixa concentra tudo na favorita, alta reparte as chances.`, c => `nota(w) = h · E[w] + b. ${M.nV()} notas → softmax(nota ÷ temperatura).`, () => 'Fórmula:'],
     tex: () => 'P(w) = \\frac{e^{\\,(h\\cdot E_w + b_w)/T}}{\\sum_u e^{\\,(h\\cdot E_u + b_u)/T}}',
     draw(g, c) {
       const lg = c.tr.logits[c.T - 1], temp = O.temp || 1, p = E.softmax(lg.map(v => v / temp)).probs, order = p.map((v, j) => [v, j]).sort((a, b) => b[0] - a[0]).slice(0, 10);
-      colHead(g, `TOP 10 de ${M.VOCAB.length} palavras · temperatura ${fmt(temp, 2)}`, SW / 2, COL.prob);
+      colHead(g, `TOP 10 de ${M.nV()} palavras · temperatura ${fmt(temp, 2)}`, SW / 2, COL.prob);
       tx(g, 'NOTA', 1030, 30, { anchor: 'end', size: 11, weight: 700, fill: '#8A94B8' }); tx(g, 'CHANCE', 318, 30, { anchor: 'start', size: 11, weight: 700, fill: '#8A94B8' });
       order.forEach(([v, j], n) => { const y = 50 + n * 34; tx(g, M.VOCAB[j], 300, y + 14, { anchor: 'end', mono: true, size: 14, fill: n ? '#C9D3F5' : '#EAF0FF', weight: n ? 500 : 700 });
         el('rect', { x: 315, y, width: Math.max(2, v * 560), height: 26, rx: 6, fill: n ? '#3A4670' : COL.prob }, g);

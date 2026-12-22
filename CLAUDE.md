@@ -39,6 +39,10 @@ A tabela de arquivos está no [`README.md`](README.md). Regra sem desenho (o que
 
 Cena 3D de um tipo de Transformer vai em `tipos3d.js`, com `cena(nome, rede, …)`: ela treina a rede em pedaços na chegada. Número clicável abre `W.inspect(W.R.…)`; receita nova precisa de `at` (a tabela onde o número mora) e `src` (de onde vem cada ingrediente).
 
+Palavra nova vai num grupo de `vocab.js`; os moldes já a usam nas frases. Toda palavra precisa aparecer no treino (há teste). As 30 primeiras não mudam de lugar: são o vocabulário do mini. Mudou `vocab.js`, rode `tests/run.js`: ele treina o modelo e confere se ainda aprende.
+
+O tamanho do vocabulário muda com o modelo: use `M.nV()`, nunca 30. Tabela ou cena com uma linha por palavra mostra só `W.vis(…)` e diz quantas ficaram de fora; as outras viram pontos com `W.cloud`. `M.corpus()` são as frases de vitrine (poucas); `M.treino()`, tudo que o modelo lê (milhares).
+
 Erros que já aconteceram, para não repetir:
 
 - Número mostrado como um cubo sozinho com o valor em cima: não explica nada. Mostre a tabela dele, a posição numa régua e o que o formou.

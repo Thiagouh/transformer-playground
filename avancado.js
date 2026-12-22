@@ -57,7 +57,7 @@
   function seg(c, label, opts, get, set) { const d = document.createElement('div'); d.className = 'labseg'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', label); d.innerHTML = `<span>${label}</span>`; const up = () => d.querySelectorAll('button').forEach(b => { const on = b.dataset.v === String(get()); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     opts.forEach(([v, s]) => { const b = document.createElement('button'); b.textContent = s; b.dataset.v = String(v); b.onclick = () => { K.stop(); set(v); up(); K.sync(); K.draw(); }; d.append(b); }); c.append(d); up(); }
   function choose(c, label, opts, get, set) { const l = document.createElement('label'); l.className = 'labin'; l.innerHTML = `${label} <select>${opts.map(([v, s]) => `<option value="${v}">${W.esc(s)}</option>`).join('')}</select>`; const s = l.querySelector('select'); s.value = get(); s.onchange = () => { K.stop(); set(+s.value); K.draw(); }; c.append(l); }
-  const corpus = M.CORPUS.split('\n'), sizeKey = () => W.S.size + (W.S.train ? '' : ':manual');
+  const corpus = () => M.corpus(), sizeKey = () => W.S.size + (W.S.train ? '' : ':manual');
 
   /* =====================================================================================
      GRUPO 1 · OUTROS TRANSFORMERS
@@ -296,7 +296,7 @@
       ws.forEach((_, t) => R[t].forEach((v, e) => { if (v > 0.01) arc(g, X(t), y1 + 42, EX(e), y2, t === i ? EC[e] : '#3A4670', 1 + (t === i ? 10 : 4) * v, t === i ? 0.95 : 0.45); }));
       ws.forEach((s, t) => { const b = tok(g, s, X(t), y1, cw - 8, { h: 42, on: t === i, col: t === i ? '#FFFFFF' : LINE }); click(b, () => { mo.i = t; K.draw(); }, `ver quem cuida de “${s}”`); });
       // que palavras do treino cada especialista mais recebe
-      if (!j.fav) { const C = E.zeros(4, V.length), C0 = new Array(V.length).fill(0); M.trainingPairs(M.CORPUS).forEach(p => N.arr(j.net.run(p.x).rec[0].R).forEach((r, t) => { C0[p.x[t]]++; r.forEach((v, e) => { C[e][p.x[t]] += v; }); })); j.fav = C.map(r => range(V.length).filter(w => C0[w]).sort((a, b) => r[b] / C0[b] - r[a] / C0[a]).slice(0, 3).map(w => V[w])); }
+      if (!j.fav) { const C = E.zeros(4, M.nV()), C0 = new Array(M.nV()).fill(0); M.treino().slice(0, 400).forEach(p => N.arr(j.net.run(p.x).rec[0].R).forEach((r, t) => { C0[p.x[t]]++; r.forEach((v, e) => { C[e][p.x[t]] += v; }); })); j.fav = C.map(r => range(M.nV()).filter(w => C0[w]).sort((a, b) => r[b] / C0[b] - r[a] / C0[a]).slice(0, 3).map(w => V[w])); }
       range(4).forEach(e => { const on = R[i][e] > 0.01; const b = el('g', { opacity: on ? 1 : 0.55 }, g); box(b, EX(e) - ew / 2 + 5, y2, ew - 10, 136, { fill: on ? mix('#0D1430', EC[e], 0.18) : '#0D1430', stroke: on ? EC[e] : LINE, 'stroke-width': on ? 2.5 : 1, rx: 12 }); tx(b, n ? `espec. ${e + 1}` : `especialista ${e + 1}`, EX(e), y2 + 22, { size: 13, weight: 700, fill: EC[e] }); tx(b, on ? pct(R[i][e]) : 'parado', EX(e), y2 + 48, { size: on ? 18 : 13, mono: on, weight: 800, fill: on ? TXT : SOFT }); j.fav[e].forEach((w, r) => tx(b, w, EX(e), y2 + 76 + r * 19, { size: 11.5, mono: true, fill: '#C9D3F5' })); });
       tx(g, 'embaixo: as palavras do treino que cada um mais recebe', S / 2, y2 + 156, { size: 12, fill: SOFT }); tx(g, `“${ws[i]}” usou 2 dos 4 especialistas${n ? '' : ': metade das contas ficou parada'}`, S / 2, y2 + 184, { size: 14, weight: 700, fill: TIP });
     },
@@ -327,11 +327,11 @@
      ===================================================================================== */
   const C = {};
   const bk = { f: 0, k: null, cell: [0, 0], key: null };
-  function bkTrace() { const key = bk.f + sizeKey(); if (bk.key !== key || bk.m !== W.S.model) { bk.key = key; bk.m = W.S.model; bk.p = M.trainingPairs(corpus[bk.f])[0]; bk.t = N.trace(W.S.model, bk.p.x, bk.p.y); bk.cell = null; } return bk.t; }
+  function bkTrace() { const key = bk.f + sizeKey(); if (bk.key !== key || bk.m !== W.S.model) { bk.key = key; bk.m = W.S.model; bk.p = M.trainingPairs(corpus()[bk.f % corpus().length])[0]; bk.t = N.trace(W.S.model, bk.p.x, bk.p.y); bk.cell = null; } return bk.t; }
   C.retro = {
     name: 'Backpropagation', col: COL.grad, q: 'Como cada peso descobre se deve subir ou descer? O erro volta pelo caminho, de trás para a frente.',
     foot: 'Quanto mais vermelho, mais aquele número influenciou o erro. O gradiente de um peso é uma previsão: se eu o aumentar um pouquinho, quanto o erro muda? Clique num peso e o site faz o teste de verdade, com um empurrão de 0,001.',
-    ctl(c) { const n = bkTrace().stages.length; if (bk.k == null || bk.k > n) bk.k = n; slider(c, { id: 'bkk', label: 'o erro volta', min: 0, max: n, step: 1, get: () => bk.k, set: v => { bk.k = v; }, show: v => `${v} de ${n}` }); btn(c, 'outra frase', () => { bk.f = (bk.f + 1) % corpus.length; K.draw(); }); },
+    ctl(c) { const n = bkTrace().stages.length; if (bk.k == null || bk.k > n) bk.k = n; slider(c, { id: 'bkk', label: 'o erro volta', min: 0, max: n, step: 1, get: () => bk.k, set: v => { bk.k = v; }, show: v => `${v} de ${n}` }); btn(c, 'outra frase', () => { bk.f = (bk.f + 1) % corpus().length; K.draw(); }); },
     play() { const n = bkTrace().stages.length; if (bk.k >= n) bk.k = -1; K.run(900, () => { bk.k++; return bk.k < n; }); },
     draw(g) {
       const t = bkTrace(), S = K.SW(), n = narrow(), Z = t.stages, ns = Z.length, k = bk.k == null ? ns : bk.k, per = n ? Math.ceil(ns / 2) : ns, cw = (S - 16) / per, words = bk.p.x.map(i => V[i]), T = words.length, hh = 120;
@@ -447,7 +447,7 @@
     refs: [REF('decodificação especulativa', '2211.17192')],
     ctl(c) { slider(c, { id: 'sdk', label: 'palavras por rascunho', min: 1, max: 4, step: 1, get: () => sd.k, set: v => { sd.k = v; }, show: v => String(v) }); btn(c, 'outro começo', () => { sd.s = (sd.s + 1) % START.length; K.draw(); }); },
     draw(g) {
-      const ids = M.encode(START[sd.s]).map(t => t.id), r = N.speculate(W.S.model, ids, N.bigram(M.trainingPairs(M.CORPUS), V.length), sd.k, W.FLAGS, end()), S = K.SW(), n = narrow(), x0 = n ? 8 : 190, cw = Math.min(150, (S - x0 - 8) / 5); let y = 14;
+      const ids = M.encode(START[sd.s]).map(t => t.id), r = N.speculate(W.S.model, ids, N.bigram(M.treino(), M.nV()), sd.k, W.FLAGS, end()), S = K.SW(), n = narrow(), x0 = n ? 8 : 190, cw = Math.min(150, (S - x0 - 8) / 5); let y = 14;
       tx(g, 'começo', n ? 10 : x0 - 16, y + 18, { anchor: n ? 'start' : 'end', size: 13, fill: SOFT }); tok(g, START[sd.s], x0 + (n ? 80 : 0) + cw / 2, y, cw - 6, { h: 36 }); y += 54;
       r.rounds.forEach((q, i) => { if (n) { tx(g, `conferência ${i + 1}`, 10, y + 8, { anchor: 'start', size: 12.5, weight: 700, fill: TXT }); y += 22; } else tx(g, `conferência ${i + 1}`, x0 - 16, y + 20, { anchor: 'end', size: 13.5, weight: 700, fill: TXT });
         q.draft.forEach((w, d) => { const ok = d < q.ok; tok(g, V[w], x0 + (d + 0.5) * cw, y, cw - 6, { h: 40, col: ok ? OK : BAD, fill: ok ? '#14532D' : '#4C1D24', op: d > q.ok ? 0.45 : 1 }); tx(g, ok ? 'aceita' : d === q.ok ? 'recusada' : 'descartada', x0 + (d + 0.5) * cw, y + 52, { size: 11, fill: ok ? '#BBF7D0' : '#FECACA' }); });
@@ -464,7 +464,7 @@
     foot: 'Cada peso é arredondado para o degrau mais próximo. Com 4 bits há só 15 degraus. Os modelos grandes aguentam melhor que este e usam truques, como uma escala por grupo de pesos; por isso rodam em celulares com 4 bits.',
     refs: [REF('GPTQ, 3 a 4 bits', '2210.17323')], ctl(c) { slider(c, { id: 'qtb', label: 'bits por peso', min: 2, max: 8, step: 1, get: () => qt.b, set: v => { qt.b = v; }, show: v => String(v) }); }, play() { if (qt.b <= 2) qt.b = 9; K.run(900, () => { qt.b--; return qt.b > 2; }); },
     draw(g) {
-      const mo0 = W.S.model; if (qt.m !== mo0) { qt.m = mo0; const P = M.trainingPairs(M.CORPUS); qt.full = N.lossOf(mo0, P, W.FLAGS); qt.loss = {}; range(7).forEach(i => { qt.loss[i + 2] = N.lossOf(N.quantize(mo0, i + 2), P, W.FLAGS); }); }
+      const mo0 = W.S.model; if (qt.m !== mo0) { qt.m = mo0; const P = M.trainingPairs(M.corpus().join('\n')); qt.full = N.lossOf(mo0, P, W.FLAGS); qt.loss = {}; range(7).forEach(i => { qt.loss[i + 2] = N.lossOf(N.quantize(mo0, i + 2), P, W.FLAGS); }); }
       const S = K.SW(), n = narrow(), b = Math.min(8, Math.max(2, qt.b)), w = mo0.blocks[0].W1.flat(), { s, q } = N.quantMatrix(mo0.blocks[0].W1, b), R = maxAbs(w) * 1.06, x = 20, W0 = S - 40, X = v => x + (v + R) / (2 * R) * W0, y1 = 70, y2 = 158, some = w.slice().sort((a, c) => a - c).filter((_, i, a) => i % Math.ceil(a.length / 60) === 0);
       tx(g, 'pesos da primeira MLP, como foram aprendidos', x, 20, { anchor: 'start', size: 13, weight: 700, fill: COL.param }); tx(g, `os mesmos pesos com ${b} bits: ${2 * q + 1} degraus`, x, y2 + 44, { anchor: 'start', size: 13, weight: 700, fill: '#FB923C' });
       range(2 * q + 1).forEach(k => { const v = (k - q) * s; el('line', { x1: X(v), x2: X(v), y1: y2 - 14, y2: y2 + 14, stroke: '#FB923C', 'stroke-width': b > 6 ? 0.5 : 2, opacity: b > 6 ? 0.5 : 0.9 }, g); }); [y1, y2].forEach(y => el('line', { x1: x, x2: x + W0, y1: y, y2: y, stroke: LINE }, g));

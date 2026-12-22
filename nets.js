@@ -126,10 +126,13 @@
   }
 
   /* ===== BERT: encoder que adivinha palavras escondidas ===== */
-  const MASK = M.VOCAB.length;
+  // o [MASK] é a linha extra depois da última palavra que o modelo da tela conhece
   function bert(seed = 3) {
-    const net = lm({ V: M.VOCAB.length + 1, causal: false, T: 9 }, seed), rng = E.mulberry32(21), S = M.CORPUS.split('\n').map(s => M.encode(s).map(t => t.id)).filter(s => s.length <= 9);
-    net.trainer = trainer(net.list, 320, 0.012, () => pick(rng, S, 10).map(s => { const i = Math.floor(rng() * s.length), x = s.slice(); x[i] = MASK; return AG.crossEntropy(logitsAt(net, net.run(x), i), [s[i]]); }));
+    const MASK = M.nV(), net = lm({ V: MASK + 1, causal: false, T: 9 }, seed), rng = E.mulberry32(21), S = SEQ().map(p => p.x.concat(p.y[p.y.length - 1])); net.MASK = MASK;
+    // o lote do autograd espera os nomes do modelo principal; os pesos são os mesmos objetos
+    const P = { E: net.E, P: net.P, bout: net.bout, lnf: net.lnf, blocks: net.blocks.map(b => Object.assign({ ln1: b.ln1, ln2: b.ln2 }, b.att, b.mlp)) };
+    net.lote = seqs => AG.batchLoss(P, seqs, { causal: false });
+    net.trainer = trainer(net.list, 1000, 0.012, () => [net.lote(pick(rng, S, 24).map(s => { const i = Math.floor(rng() * s.length), x = s.slice(); x[i] = MASK; return { x, y: s, so: [i] }; }))]);
     net.guess = (ids, i) => { const x = ids.slice(); x[i] = MASK; const r = net.run(x); return { probs: probs(r.logits, i), A: r.rec[0].A.map(arr), h: arr(r.h) }; };
     return net;
   }
@@ -162,9 +165,9 @@
   }
 
   /* ===== variantes do modelo de linguagem, no mesmo corpus do site ===== */
-  const SEQ = () => M.trainingPairs(M.CORPUS);
+  const SEQ = () => M.treino();
   function variant(ffn, seed = 4) {
-    const net = lm(Object.assign({ V: M.VOCAB.length, T: M.CFG.T, pos: 'rope' }, ffn === 'moe' ? { ffn, dff: 12, experts: 4, topk: 2 } : { ffn, dff: 10 }), seed), P = SEQ(), rng = E.mulberry32(8);
+    const net = lm(Object.assign({ V: M.nV(), T: M.CFG.T, pos: 'rope' }, ffn === 'moe' ? { ffn, dff: 12, experts: 4, topk: 2 } : { ffn, dff: 10 }), seed), P = SEQ(), rng = E.mulberry32(8);
     net.trainer = trainer(net.list, 220, 0.012, () => pick(rng, P, 8).map(p => AG.crossEntropy(net.run(p.x).logits, p.y)));
     return net;
   }
@@ -172,11 +175,11 @@
   /* ===== corridas: a mesma rede e os mesmos dados, mudando uma coisa por vez ===== */
   // normas: 6 blocos empilhados, sem aquecimento da taxa, que é onde a norma faz diferença
   const NORMS = { pre: { normPos: 'pre' }, post: { normPos: 'post' }, rms: { norm: 'rms' }, none: { norm: 'none' } };
-  function normRace(kind, steps = 120, seed = 12, lr = 0.06) { const net = lm(Object.assign({ V: M.VOCAB.length, T: M.CFG.T, L: 6, d: 12, dh: 6, dff: 24 }, NORMS[kind]), seed), P = SEQ(), rng = E.mulberry32(17);
+  function normRace(kind, steps = 120, seed = 12, lr = 0.06) { const net = lm(Object.assign({ V: M.nV(), T: M.CFG.T, L: 6, d: 12, dh: 6, dff: 24 }, NORMS[kind]), seed), P = SEQ(), rng = E.mulberry32(17);
     net.trainer = trainer(net.list, steps, lr, () => pick(rng, P, 6).map(p => AG.crossEntropy(net.run(p.x).logits, p.y)), { sched: () => 1 }); return net; }
   // otimizadores: SGD, SGD com embalo (momentum) e AdamW, com a taxa de aprendizado escolhida pela pessoa
   const SCHED = { fixa: () => 1, aquece: f => (f < 0.1 ? f / 0.1 : 0.5 * (1 + Math.cos(Math.PI * (f - 0.1) / 0.9))) };
-  function optRace(kind, lr, sched, steps = 160) { const net = lm({ V: M.VOCAB.length, T: M.CFG.T }, 13), P = SEQ(), rng = E.mulberry32(18);
+  function optRace(kind, lr, sched, steps = 160) { const net = lm({ V: M.nV(), T: M.CFG.T }, 13), P = SEQ(), rng = E.mulberry32(18);
     net.trainer = trainer(net.list, steps, lr, () => pick(rng, P, 8).map(p => AG.crossEntropy(net.run(p.x).logits, p.y)), { kind: kind === 'adamw' ? 'adamw' : 'sgd', momentum: kind === 'embalo' ? 0.9 : 0, sched: SCHED[sched] }); return net; }
   // decorar ou aprender: treina com n frases e mede o erro também em frases que o modelo nunca viu
   function generalize(n, drop, steps = 200) {
@@ -241,7 +244,10 @@
     const logits = put('notas', AG.addBias(AG.matmulBT(AG.normRows(x, P.lnf.g, P.lnf.b, 'layer'), P.E), P.bout), 'out'), loss = AG.crossEntropy(logits, targets);
     AG.backward(loss); return { P, stages: S, logits, loss: loss.d[0] };
   }
-  function lossOf(model, pairs, flags) { let s = 0, n = 0; pairs.forEach(p => { const t = E.forward(model, p.x, flags); p.y.forEach((y, i) => { s -= Math.log(Math.max(1e-12, t.probs[i][y])); n++; }); }); return s / n; }
+  // erro médio por palavra. Com o modelo padrão usa a conta em lote, bem mais rápida; com peças desligadas, passa pelo forward completo
+  function lossOf(model, pairs, flags) { const f = Object.assign({}, E.DEFAULT_FLAGS, flags);
+    if (f.tie && f.normPos !== 'post' && f.pos === 'learned' && !f.disabledHeads.length && model.cfg.d % 4 === 0) return AG.batchLoss(AG.toTensors(model), pairs, f, true).d[0];
+    let s = 0, n = 0; pairs.forEach(p => { const t = E.forward(model, p.x, flags); p.y.forEach((y, i) => { s -= Math.log(Math.max(1e-12, t.probs[i][y])); n++; }); }); return s / n; }
 
   /* ===== quantização: cada matriz guardada com poucos bits ===== */
   const MATS = b => b.heads.flatMap(h => ['Wq', 'Wk', 'Wv'].map(k => [h, k])).concat([[b, 'Wo'], [b, 'W1'], [b, 'W2']]);
@@ -302,6 +308,6 @@
     return { path: D.map(d => dirs.map(u => dotv(d, u))), kept: total ? kept / total : 1, at: (a, b) => unflatten(models[models.length - 1], end.map((v, i) => v + a * dirs[0][i] + b * dirs[1][i])) };
   }
 
-  return { flatten, unflatten, slice, mul, map, rope, rowScale, topkSoftmax, swish, freq, lm, probs, arr, argmax, trainer, pair, allPairs, NOUN, ADJ, VERB, DRINK, PT, EN, translator, MASK, bert, SHAPES, PX, PS, NP, shapeImage, patches, vit, variant, NORMS, normRace, optRace, generalize, SYM, induction,
+  return { flatten, unflatten, slice, mul, map, rope, rowScale, topkSoftmax, swish, freq, lm, probs, arr, argmax, trainer, pair, allPairs, NOUN, ADJ, VERB, DRINK, PT, EN, translator, bert, SHAPES, PX, PS, NP, shapeImage, patches, vit, variant, NORMS, normRace, optRace, generalize, SYM, induction,
     FACT, AS, ask, chat, SHORT, KIND, assistant, trace, lossOf, quantMatrix, quantize, beam, bigram, speculate, NEWS, lora, chinchilla };
 });
