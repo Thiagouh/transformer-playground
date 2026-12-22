@@ -3,9 +3,9 @@
    Os números vêm sempre do motor (engine.js); a cena só desenha. */
 (function () {
   'use strict';
-  const E = window.TPE, M = window.TPM, T3 = window.THREE;
+  const E = window.TPE, M = window.TPM, L = window.TPL, T3 = window.THREE;
   const $ = s => document.querySelector(s);
-  const W = (window.W = { E, M, AG: window.TPAG, T3, $, scenes: {}, S: { text: 'o gato bebeu', model: null, speed: 1, explain: true, tok: 2, layer: 0, head: 0 }, FLAGS: Object.assign({}, E.DEFAULT_FLAGS) });
+  const W = (window.W = { E, M, L, AG: window.TPAG, T3, $, scenes: {}, S: { text: 'o gato bebeu', model: null, speed: 1, explain: true, tok: 2, layer: 0, head: 0 }, FLAGS: Object.assign({}, E.DEFAULT_FLAGS) });
 
   /* ---------- cores ---------- */
   W.COL = { text: '#94A3B8', param: '#A78BFA', act: '#60A5FA', x: '#E2E8F0', pos: '#FACC15', q: '#22D3EE', k: '#F59E0B', v: '#34D399', att: '#F472B6', res: '#FB923C', norm: '#C4B5FD', mlp: '#A3E635', logit: '#E879F9', prob: '#F472B6', neg: '#F87171', grad: '#F87171' };
@@ -15,10 +15,27 @@
   W.fmt = (x, d = 2) => E.fmt(x, d);
   W.tokColor = i => ['#22D3EE', '#F59E0B', '#34D399', '#F472B6', '#A78BFA', '#FB923C', '#60A5FA', '#FACC15'][i % 8];
 
+  /* ---------- movimento ---------- */
+  // Quem pede menos movimento no sistema recebe o mesmo conteúdo sem voo de câmera nem objetos viajando: a cena já aparece no estado final.
+  const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  W.calm = () => !!(calm && calm.matches);
+
   /* ---------- cena ---------- */
   const canvas = $('#world');
-  const renderer = (W.renderer = new T3.WebGLRenderer({ canvas, antialias: true }));
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+  // sem WebGL (placa bloqueada, navegador antigo) as páginas 2D continuam funcionando; só o 3D avisa que não abriu
+  let renderer;
+  try { renderer = new T3.WebGLRenderer({ canvas, antialias: true }); } catch (e) {
+    W.no3d = true; document.body.classList.add('no3d'); const nop = () => {};
+    renderer = { setPixelRatio: nop, setSize: nop, render: nop, setScissorTest: nop, setViewport: nop, setScissor: nop };
+  }
+  W.renderer = renderer;
+  // o navegador pode tomar a placa de vídeo de volta (muitas abas, celular em segundo plano): avisa e se recupera sozinho
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); document.body.classList.add('gllost'); });
+  canvas.addEventListener('webglcontextrestored', () => document.body.classList.remove('gllost'));
+  // celular / tela de toque: menos pixels por quadro (o desenho fica um pouco menos nítido, mas bem mais leve)
+  W.mobile = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width || 9999, screen.height || 9999) < 700;
+  renderer.setPixelRatio(Math.min(W.mobile ? 1.5 : 2, window.devicePixelRatio || 1));
+  if (W.mobile) document.documentElement.classList.add('mobile');
   const scene = (W.scene = new T3.Scene());
   const BG = new T3.Color('#070B16');
   scene.background = BG; scene.fog = new T3.Fog(BG, 30, 120);
@@ -38,7 +55,11 @@
   const IN = (W.inset = { scene: new T3.Scene(), camera: new T3.PerspectiveCamera(42, 1, 0.1, 200), group: new T3.Group(), active: false, yaw: 0.7, r: 9 });
   IN.scene.background = new T3.Color('#0A1024'); IN.scene.add(new T3.HemisphereLight('#cfe3ff', '#0b1020', 1.2)); const s2 = new T3.DirectionalLight('#fff', 1.2); s2.position.set(-5, 10, 8); IN.scene.add(s2); IN.scene.add(IN.group);
   const ig = new T3.GridHelper(12, 12, '#26335C', '#18213F'); ig.position.y = -4; IN.scene.add(ig);
-  function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+  // Em tela em pé (celular), o campo de visão vertical aumenta para que a largura vista continue parecida com a de uma tela deitada;
+  // assim os enquadramentos pensados para o computador continuam cabendo.
+  function resize() { renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
+    camera.fov = a >= 1 ? 46 : Math.min(76, 2 * Math.atan(Math.tan(23 * Math.PI / 180) / Math.max(0.45, a)) * 180 / Math.PI); camera.updateProjectionMatrix();
+    document.body.classList.toggle('portrait', a < 1); W.narrowPortrait = innerWidth <= 640 && a < 1; }
   addEventListener('resize', resize); resize();
 
   /* ---------- câmera orbital ---------- */
@@ -46,51 +67,126 @@
   function applyCam() {
     const sp = Math.sin(C.ph);
     camera.position.set(C.t.x + C.r * sp * Math.sin(C.th), C.t.y + C.r * Math.cos(C.ph), C.t.z + C.r * sp * Math.cos(C.th));
-    camera.lookAt(C.t); scene.fog.near = C.r * 1.2; scene.fog.far = C.r * 3.4 + 30;
+    camera.lookAt(C.t); scene.fog.near = C.r + 45; scene.fog.far = C.r + 190; // névoa a uma distância fixa além do alvo: aproximar não escurece mais as bordas
     const flat = W.isFlat(); W.grid.visible = !flat && W.gridWanted !== false; if (W.stars) W.stars.visible = !flat;
     if (flat) { const h = C.r * 0.5, a = innerWidth / innerHeight; Object.assign(ortho, { left: -h * a, right: h * a, top: h, bottom: -h }); ortho.position.set(C.t.x, C.t.y, C.t.z + 300); ortho.lookAt(C.t); ortho.updateProjectionMatrix(); scene.fog.near = 1e4; scene.fog.far = 2e4; }
   }
   // modo 2D: câmera ortográfica de frente, sem perspectiva, nas cenas que fazem sentido de frente
   const ortho = (W.ortho = new T3.OrthographicCamera(-10, 10, 10, -10, 0.1, 1200));
-  W.isFlat = () => !!(W.S.flat && W.cur && W.cur.kind === 'dive' && !W.cur.no2d);
+  W.isFlat = () => !!(W.cur && W.cur.kind === 'dive' && (W.cur.flat || (W.S.flat && !W.cur.no2d)));
   W.activeCam = () => (W.isFlat() ? ortho : camera);
   let flight = null;
+  // W.C.touched: a pessoa mexeu na câmera depois do último voo; nesse caso ninguém reenquadra sozinho
   W.fly = (to, dur = 1300) => {
+    C.touched = false; C.goal = to;
     const from = { t: C.t.clone(), r: C.r, th: C.th, ph: C.ph }, t0 = performance.now();
     let dth = to.th - from.th; while (dth > Math.PI) dth -= 2 * Math.PI; while (dth < -Math.PI) dth += 2 * Math.PI;
-    flight = now => { let k = Math.min(1, (now - t0) / (dur / W.S.speed)); k = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    // duração e curva fixadas na partida: mudar a velocidade no meio do voo não faz a câmera pular. Se ela já vinha em movimento, só desacelera (não freia e arranca de novo).
+    const ms = W.calm() ? 1 : dur / W.S.speed, moving = !!flight;
+    flight = now => { let k = Math.max(0, Math.min(1, (now - t0) / ms)); k = moving ? 1 - Math.pow(1 - k, 3) : k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       C.t.lerpVectors(from.t, to.t, k); C.r = from.r + (to.r - from.r) * k; C.th = from.th + dth * k; C.ph = from.ph + (to.ph - from.ph) * k; if (k >= 1) flight = null; };
   };
   W.view = (t, r, th = -0.5, ph = 1.15) => ({ t: new T3.Vector3(...t), r, th, ph });
+  // Mouse e toque. Um dedo (ou o mouse) gira no 3D e move no 2D; dois dedos fazem pinça (zoom) e deslocam a vista.
   let drag = null;
-  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, b: e.button, moved: 0 }; canvas.setPointerCapture(e.pointerId); flight = null; });
-  canvas.addEventListener('pointermove', e => {
-    if (drag) {
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
-      if (drag.b === 2 || e.shiftKey || W.isFlat()) { const k = C.r * 0.0016, right = new T3.Vector3().subVectors(camera.position, C.t).cross(camera.up).normalize(); C.t.addScaledVector(right, dx * k); C.t.y += dy * k; }
-      else { C.th -= dx * 0.005; C.ph = Math.max(0.12, Math.min(1.55, C.ph - dy * 0.005)); }
-    } else hover(e);
+  const pts = new Map(); let pinch = null;
+  const rectOf = () => { const r = canvas.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width || innerWidth, h: r.height || innerHeight }; };
+  // zoom com o ponto (cx, cy) da tela parado; f < 1 aproxima
+  function zoomAt(cx, cy, f) {
+    flight = null; C.touched = true; const R = rectOf();
+    if (W.isFlat()) { // 2D: o ponto sob o ponteiro fica parado enquanto o zoom muda
+      const nx = ((cx - R.l) / R.w) * 2 - 1, ny = -((cy - R.t) / R.h) * 2 + 1, a = R.w / R.h, nr = Math.max(1.5, Math.min(300, C.r * f));
+      if (Number.isFinite(nx + ny)) { C.t.x += nx * (C.r - nr) * 0.5 * a; C.t.y += ny * (C.r - nr) * 0.5; } C.r = nr; return;
+    }
+    const ndc = new T3.Vector2(Math.max(-1, Math.min(1, ((cx - R.l) / R.w) * 2 - 1)), Math.max(-1, Math.min(1, -((cy - R.t) / R.h) * 2 + 1)));
+    const ray = new T3.Raycaster(); ray.setFromCamera(ndc, camera);
+    const P = camera.position.clone().addScaledVector(ray.ray.direction, C.r), nr = Math.max(4, Math.min(300, C.r * f));
+    if (f < 1 && C.r <= 4.01) { const fwd = new T3.Vector3().subVectors(C.t, camera.position).normalize(); C.t.addScaledVector(fwd, 4 * (1 - f) * 2.5); return; }
+    const k = nr / C.r; if (Number.isFinite(P.x + P.y + P.z)) C.t.lerp(P, 1 - k); C.r = nr;
+  }
+  // desloca a vista acompanhando o dedo/ponteiro (dx, dy em pixels)
+  function panBy(dx, dy) {
+    C.touched = true;
+    if (W.isFlat()) { const k = C.r / rectOf().h; C.t.x -= dx * k; C.t.y += dy * k; return; }
+    const k = C.r * 0.0016, right = new T3.Vector3().subVectors(camera.position, C.t).cross(camera.up).normalize(); C.t.addScaledVector(right, dx * k); C.t.y += dy * k;
+  }
+  const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  canvas.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } flight = null;
+    if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, b: e.button, moved: 0, touch: e.pointerType === 'touch' };
+    else if (pts.size === 2) { pinch = two(); if (drag) drag.moved = 999; $('#tip').hidden = true; }
   });
-  canvas.addEventListener('pointerup', e => { if (drag && drag.moved < 5) click(e); drag = null; });
+  canvas.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (p) { p.x = e.clientX; p.y = e.clientY; }
+    if (pinch && pts.size >= 2) { const n = two(); zoomAt(n.x, n.y, pinch.d / n.d); panBy(n.x - pinch.x, n.y - pinch.y); pinch = n; return; }
+    if (drag && p) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (drag.touch && drag.moved < 8) return; // um toque com o dedo tremendo ainda conta como clique
+      if (W.isFlat() || drag.b === 2 || e.shiftKey) panBy(dx, dy);
+      else { C.touched = true; C.th -= dx * 0.005; C.ph = Math.max(0.12, Math.min(1.55, C.ph - dy * 0.005)); }
+    } else if (!drag && e.pointerType !== 'touch') hover(e);
+  });
+  const lift = e => {
+    const had = pts.has(e.pointerId); pts.delete(e.pointerId);
+    if (pts.size === 1) { pinch = null; const [q] = [...pts.values()]; if (drag) { drag.x = q.x; drag.y = q.y; } return; }
+    if (pts.size === 0) { pinch = null; if (had && e.type === 'pointerup' && drag && drag.moved < (drag.touch ? 12 : 5)) click(e); drag = null; }
+  };
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  canvas.addEventListener('wheel', e => { e.preventDefault(); flight = null; C.r = Math.max(3, Math.min(300, C.r * Math.pow(1.0015, e.deltaY))); }, { passive: false });
-  const keys = new Set();
+  // roda do mouse: aproxima na direção do ponteiro; perto do limite, continua andando para a frente em vez de travar
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.pow(1.0015, Math.max(-400, Math.min(400, e.deltaY)))); }, { passive: false });
+  const keys = new Set(), MOVE = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'shift']);
   addEventListener('keydown', e => {
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-    if (e.key === 'f') toggleFull(); else if (e.key === 'i') W.toggleExplain();
+    if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // quem navega com Tab espera que Espaço e Enter acionem o botão em foco, não o atalho da cena
+    const act = document.activeElement; if ((e.key === ' ' || e.key === 'Enter') && act && act.matches('button,a,summary,[role=button],[role=tab]') && act.matches(':focus-visible')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'f') toggleFull(); else if (k === 'i') W.toggleExplain();
     else if (W.cur && W.cur.key && W.cur.key(e)) e.preventDefault();
-    else keys.add(e.key.toLowerCase());
+    else if (MOVE.has(k)) { keys.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
   });
   addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => keys.clear());
+  // voo livre: W/↑ para a frente (na direção em que se olha), S/↓ para trás, A/D para os lados, Q/E desce/sobe, Shift acelera.
+  // A velocidade sobe e desce suavemente e não depende do zoom, então dá para atravessar a cena inteira só com o teclado.
+  const vel = new T3.Vector3();
   function walk(dt) {
-    if (!keys.size) return; const fwd = new T3.Vector3().subVectors(C.t, camera.position); fwd.y = 0; fwd.normalize(); const right = new T3.Vector3().crossVectors(fwd, camera.up).normalize(), sp = 0.7 * C.r * dt;
-    let moved = false; const mv = (v, s) => { C.t.addScaledVector(v, s); moved = true; };
-    if (keys.has('w')) mv(fwd, sp); if (keys.has('s')) mv(fwd, -sp); if (keys.has('d')) mv(right, sp); if (keys.has('a')) mv(right, -sp);
-    if (keys.has('q')) { C.t.y -= sp; moved = true; } if (keys.has('e')) { C.t.y += sp; moved = true; }
-    if (moved) flight = null;
+    const sc = document.body.dataset.scene, flat = sc === 'dive' && W.isFlat(), on = (sc === 'map' || sc === 'dive') && !flat;
+    const want = new T3.Vector3();
+    if (flat && keys.size) { // 2D: W A S D / ↑ ↓ andam pelo plano, E aproxima, Q afasta
+      if (keys.has('w') || keys.has('arrowup')) want.y += 1; if (keys.has('s') || keys.has('arrowdown')) want.y -= 1;
+      if (keys.has('d')) want.x += 1; if (keys.has('a')) want.x -= 1;
+      if (want.lengthSq() > 0) want.normalize().multiplyScalar(C.r * 0.75 * (keys.has('shift') ? 2.5 : 1));
+      const z = (keys.has('q') ? 1 : 0) - (keys.has('e') ? 1 : 0); if (z) { C.r = Math.max(1.5, Math.min(300, C.r * Math.exp(z * dt * 1.4 * (keys.has('shift') ? 2 : 1)))); flight = null; C.touched = true; }
+    }
+    if (on && keys.size) {
+      const fwd = new T3.Vector3().subVectors(C.t, camera.position).normalize(), flatF = fwd.clone(); flatF.y = 0; flatF.normalize();
+      const right = new T3.Vector3().crossVectors(flatF, camera.up).normalize();
+      if (keys.has('w') || keys.has('arrowup')) want.add(fwd); if (keys.has('s') || keys.has('arrowdown')) want.sub(fwd);
+      if (keys.has('d')) want.add(right); if (keys.has('a')) want.sub(right);
+      if (keys.has('e')) want.y += 1; if (keys.has('q')) want.y -= 1;
+      if (want.lengthSq() > 0) want.normalize().multiplyScalar(Math.max(6, Math.min(40, C.r * 0.55)) * (keys.has('shift') ? 3 : 1));
+    }
+    vel.lerp(want, Math.min(1, dt * (want.lengthSq() ? 6 : 9)));
+    if (vel.lengthSq() < 1e-4) { vel.set(0, 0, 0); return; }
+    C.t.addScaledVector(vel, dt); flight = null; C.touched = true;
   }
   function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
   W.toggleFull = toggleFull;
+
+  // botão de tocar/pausar: o desenho e o nome lido pelo leitor de tela mudam juntos
+  W.playIcon = (b, on, name = 'Tocar os passos') => { if (!b) return; b.textContent = on ? '❚❚' : '▶'; b.setAttribute('aria-label', on ? 'Pausar' : name); };
+  // desenho SVG clicável que também funciona pelo teclado. Depois de redesenhar, o foco volta para a mesma peça.
+  let pressed = null;
+  W.press = (g, name, f) => {
+    g.setAttribute('role', 'button'); g.setAttribute('tabindex', '0'); g.setAttribute('aria-label', name); g.dataset.press = name; g.style.cursor = 'pointer';
+    g.addEventListener('click', f);
+    g.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); pressed = name; f(e); W.refocus(); });
+    return g;
+  };
+  W.refocus = () => { if (!pressed || document.activeElement !== document.body) return; const g = [...document.querySelectorAll('[data-press]')].find(x => x.dataset.press === pressed); if (g) g.focus(); };
 
   /* ---------- primitivas ---------- */
   W.label = (text, o = {}) => {
@@ -101,7 +197,7 @@
     ctx.fillStyle = o.color || '#EAF0FF'; ctx.textBaseline = 'middle'; ctx.fillText(text, pad, cv.height / 2 + 2);
     const tex = new T3.CanvasTexture(cv); tex.colorSpace = T3.SRGBColorSpace; tex.anisotropy = 4;
     const sp = new T3.Sprite(new T3.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: o.depthTest !== false, fog: o.fog !== false }));
-    const h = o.size || 0.5; sp.scale.set(h * w / cv.height, h, 1); sp.renderOrder = 5;
+    const h = o.size || 0.5; sp.scale.set(h * w / cv.height, h, 1); sp.renderOrder = 5; sp.userData.text = text;
     if (o.at) sp.position.set(...o.at);
     return sp;
   };
@@ -116,7 +212,8 @@
       const dir = d.clone().normalize(), hl = Math.min(o.head || 0.34, len * 0.4), hr = r * 3, q = new T3.Quaternion().setFromUnitVectors(UP, dir);
       sh.position.copy(A).addScaledVector(dir, (len - hl) / 2); sh.scale.set(r, Math.max(1e-3, len - hl), r); sh.quaternion.copy(q);
       hd.position.copy(A).addScaledVector(dir, len - hl / 2); hd.scale.set(hr, hl, hr); hd.quaternion.copy(q);
-      if (lab) lab.position.copy(B).addScaledVector(dir, 0.35).add(new T3.Vector3(0, 0.25, 0));
+      if (lab && o.lmid) { const n = new T3.Vector3(-dir.y, dir.x, 0).normalize(); if (n.y < 0) n.negate(); lab.position.copy(A).add(B).multiplyScalar(0.5).addScaledVector(n, 0.3 + 0.55 * Math.abs(n.x)); lab.material.depthTest = false; lab.renderOrder = 5; } // ao lado do meio da seta: não disputa a ponta com outro rótulo
+      else if (lab) lab.position.copy(B).addScaledVector(dir, 0.35).add(new T3.Vector3(0, 0.25, 0));
     };
     g.userData.set(a, b); g.userData.mat = mat; if (o.tip || o.onClick) { sh.userData.tip = hd.userData.tip = o.tip; if (o.onClick) sh.userData.onClick = hd.userData.onClick = o.onClick; W.pickables.push(sh, hd); }
     return g;
@@ -140,7 +237,7 @@
 
   /* ---------- animação ---------- */
   const anims = [];
-  W.anim = (dur, step, done, delay = 0) => { const a = { t0: performance.now() + delay / W.S.speed, dur: Math.max(1, dur / W.S.speed), step, done }; step(0); anims.push(a); return a; };
+  W.anim = (dur, step, done, delay = 0) => { const calmNow = W.calm(), a = { t0: performance.now() + (calmNow ? 0 : delay / W.S.speed), dur: calmNow ? 1 : Math.max(1, dur / W.S.speed), step, done }; step(0); anims.push(a); return a; };
   W.clearAnims = () => { anims.splice(0).forEach(a => { a.step(1); a.done && a.done(); }); };
   const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
   W.ease = ease;
@@ -173,7 +270,8 @@
   W.tex = (el, tex) => {
     el.dataset.tex = tex;
     if (!tex) { el.replaceChildren(); return; }
-    if (window.MathJax && MathJax.tex2svgPromise) MathJax.tex2svgPromise(tex, { display: true }).then(n => { if (el.dataset.tex === tex) el.replaceChildren(n); }).catch(() => { el.textContent = tex; });
+    if (window.MathJax && MathJax.tex2svgPromise) MathJax.tex2svgPromise(tex, { display: true }).then(n => { if (el.dataset.tex !== tex) return; n.removeAttribute('tabindex'); n.setAttribute('role', 'img'); n.setAttribute('aria-label', 'fórmula: ' + tex); el.replaceChildren(n); }) // a fórmula não é um botão: sai da ordem do Tab e ganha um nome
+     .catch(() => { el.textContent = tex; });
     else el.textContent = tex.replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '');
   };
   addEventListener('mathjax-ready', () => document.querySelectorAll('[data-tex]').forEach(el => W.tex(el, el.dataset.tex)));
@@ -181,39 +279,82 @@
   /* ---------- dados do modelo ---------- */
   // textos escritos para o modelo mini (d=4, 2 cabeças, 2 blocos, MLP 4→8) se ajustam ao tamanho atual
   W.dimText = t => { if (typeof t !== 'string' || !W.S.model) return t; const { d, H, L, dff } = W.S.model.cfg; if (d === 4 && H === 2 && L === 2 && dff === 8) return t;
-    return t.replace(/\b4 (números|coordenadas|dimensões|entradas|características)/g, `${d} $1`).replace(/\b4D\b/g, `${d}D`).replace(/\(4\)/g, `(${d})`).replace(/\(8\)/g, `(${dff})`)
+    return t.replace(/\b4 (números|coordenadas|dimensões|entradas|características)/g, `${d} $1`).replace(/\b4D\b/g, `${d}D`).replace(/\b4×2\b/g, `${d}×2`).replace(/\(4\)/g, `(${d})`).replace(/\(8\)/g, `(${dff})`)
       .replace(/\b8 (neurônios|detectores|valores)/g, `${dff} $1`).replace(/\bduas cabeças/g, `${H} cabeças`).replace(/\b2 cabeças/g, `${H} cabeças`).replace(/\b2 blocos/g, `${L} blocos`).replace(/4 → 8/g, `${d} → ${dff}`).replace(/8 → 4/g, `${dff} → ${d}`); };
-  W.dimTex = t => { if (typeof t !== 'string' || !W.S.model) return t; const d = W.S.model.cfg.d; if (d === 4) return t; return t.replace(/\\mathbb\{R\}\^\{?4\}?/g, `\\mathbb{R}^{${d}}`).replace(/30\\times 4/g, `30\\times ${d}`); };
+  W.dimTex = t => { if (typeof t !== 'string' || !W.S.model) return t; const d = W.S.model.cfg.d; if (d === 4) return t; return t.replace(/\\mathbb\{R\}\^4/g, `\\mathbb{R}^{${d}}`).replace(/\\mathbb\{R\}\^\{4(?!\d)/g, `\\mathbb{R}^{${d}`).replace(/30\\times 4/g, `30\\times ${d}`); };
+  // palavra fora do vocabulário → palavra do vocabulário mais parecida (sem acento ou até 1-2 letras de diferença); '' = remover; null = nenhuma
+  W.esc = w => String(w).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const plain = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const lev = (a, b) => { const r = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let pr = r[0]; r[0] = i; for (let j = 1; j <= b.length; j++) { const t = r[j]; r[j] = Math.min(r[j] + 1, r[j - 1] + 1, pr + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = t; } } return r[b.length]; };
+  // sinônimos e flexões comuns que a distância de letras não pega (chave sem acento)
+  const SYN = { cao: 'cachorro', caes: 'cachorro', cachorra: 'cachorro', cadela: 'cachorro', cachorrinho: 'cachorro', gatinho: 'gato', gata: 'gato', gatas: 'gato', garoto: 'menino', moleque: 'menino', garota: 'menina', um: 'o', uma: 'a', os: 'o', as: 'a', bebia: 'bebeu', tomou: 'bebeu', comia: 'comeu', comem: 'comeu', grana: 'dinheiro', jardim: 'parque', agua: 'água', racao: 'ração', praca: 'praça', peixinho: 'peixe' };
+  W.suggestWord = w => {
+    if (/^[!?;]$/.test(w)) return '.'; if (/^[,:]$/.test(w)) return '';
+    const syn = SYN[plain(w)]; if (syn && M.ID[syn] != null) return syn;
+    const voc = M.VOCAB.slice(1).filter(v => /[a-zà-ú]/.test(v)), pw = plain(w);
+    const same = voc.filter(v => plain(v) === pw); if (same.length === 1) return same[0];
+    const lim = pw.length <= 3 ? 0 : pw.length <= 5 ? 1 : 2; if (!lim) return null;
+    let best = null, bd = Infinity, tie = false;
+    voc.forEach(v => { const dd = lev(pw, plain(v)); if (dd < bd) { bd = dd; best = v; tie = false; } else if (dd === bd) tie = true; });
+    return bd <= lim && !tie ? best : null;
+  };
+  W.fixWord = (text, from, to) => E.wordTokenize(text).map(t => (t === from ? to : t)).filter(Boolean).join(' ');
+  let lastText = 'o gato bebeu';
   W.compute = () => {
+    const fr = L.sentence(W.S.text, lastText, M.encode); W.S.text = lastText = fr.text; // sem palavra nenhuma não há o que calcular: volta a frase anterior
     const all = M.encode(W.S.text), toks = all.slice(-M.CFG.T);
     const unk = [...new Set(all.filter(t => !t.known).map(t => t.word))], cut = all.length - toks.length, wn = $('#sentwarn');
-    if (wn) { const parts = []; if (unk.length) parts.push(`Fora do vocabulário (viram <b>&lt;unk&gt;</b>, o modelo não sabe nada delas): ${unk.map(w => `<b>${w.replace(/</g, '&lt;')}</b>`).join(', ')}.`); if (cut > 0) parts.push(`O contexto máximo é ${M.CFG.T} tokens: as ${cut} primeiras palavras ficaram de fora.`); if (parts.length) parts.push(`Vocabulário: ${M.VOCAB.slice(1).join(' · ')}`); wn.innerHTML = parts.join('<br>'); wn.hidden = !parts.length; }
+    if (wn) { const parts = []; if (fr.empty) parts.push('A frase ficou vazia, então voltei para a anterior. Escreva pelo menos uma palavra.'); if (unk.length) { parts.push(`Fora do vocabulário (viram <b>&lt;unk&gt;</b>, o modelo não sabe nada delas): ${unk.map(w => `<b>${W.esc(w)}</b>`).join(', ')}.`);
+      const fx = unk.map(w => [w, W.suggestWord(w)]).filter(f => f[1] != null);
+      if (fx.length) parts.push(`Trocar: ${fx.map(([a, b]) => `<button class="sfix" data-from="${W.esc(a)}" data-to="${W.esc(b)}">${W.esc(a)} → ${b ? W.esc(b) : '<i>remover</i>'}</button>`).join(' ')}`); } if (cut > 0) parts.push(`O contexto máximo é ${M.CFG.T} tokens: ${cut === 1 ? 'a primeira palavra ficou' : `as ${cut} primeiras palavras ficaram`} de fora.`); if (unk.length) parts.push(`Vocabulário: ${M.VOCAB.slice(1).join(' · ')}`); wn.innerHTML = parts.length ? '<button class="swx" aria-label="Fechar o aviso">×</button>' + parts.join('<br>') : ''; wn.hidden = !parts.length; }
     W.S.toks = toks; W.S.ids = toks.map(t => t.id); W.S.words = toks.map(t => t.word);
     W.S.tok = Math.min(W.S.tok, Math.max(0, toks.length - 1));
     W.S.tr = toks.length ? E.forward(W.S.model, W.S.ids, W.FLAGS) : null;
     return W.S.tr;
   };
 
+  /* ---------- memória ---------- */
+  // Tirar um objeto da cena não libera a placa de vídeo: geometria, material e textura precisam de dispose().
+  // Descartar algo que ainda é usado em outro lugar não quebra nada: o three.js reenvia no próximo desenho.
+  W.clear = g => {
+    g.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
+    g.clear();
+  };
+
   /* ---------- gerenciador de cenas ---------- */
   W.cur = null;
   W.open = (name, opts = {}) => {
     if (W.cur && W.cur.leave) W.cur.leave();
-    W.clearAnims(); W.root.clear(); W.pickables = []; $('#tip').hidden = true; if ($('#faqref')) $('#faqref').hidden = true;
+    W.clearAnims(); W.clear(W.root); W.pickables = []; $('#tip').hidden = true; if ($('#faqref')) $('#faqref').hidden = true;
     const sc = W.scenes[name]; W.cur = sc; W.curName = name; W.curOpts = opts; W.curStep = null;
-    document.body.dataset.scene = sc.kind || 'dive';
+    document.body.dataset.scene = sc.kind || 'dive'; document.body.dataset.name = W.curName || '';
     sc.enter(opts);
+    document.body.classList.toggle('flat', W.isFlat());
+    if (W.updateNav) W.updateNav();
   };
   // histórico: entrar numa cena guarda de onde viemos; "voltar" retorna ao mesmo passo
   W.hist = [];
   W.push = (name, opts = {}) => { W.hist.push({ name: W.curName, opts: Object.assign({}, W.curOpts, { step: W.curStep ? W.curStep() : 0, tok: W.S.tok }) }); W.open(name, opts); };
   W.back = () => { const h = W.hist.pop(); if (!h) { W.open('mapa'); return; } W.open(h.name, h.opts); };
-  W.toggleExplain = () => { W.S.explain = !W.S.explain; document.body.classList.toggle('noexplain', !W.S.explain); $('#info').classList.toggle('on', W.S.explain); if (W.cur && W.cur.onExplain) W.cur.onExplain(); };
+  W.toggleExplain = () => { W.S.explain = !W.S.explain; $('#info').setAttribute('aria-pressed', W.S.explain); document.body.classList.toggle('noexplain', !W.S.explain); $('#info').classList.toggle('on', W.S.explain); if (W.cur && W.cur.onExplain) W.cur.onExplain(); };
 
   /* ---------- laço ---------- */
   let last = performance.now();
-  function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; walk(dt); if (flight) flight(now); runAnims(now); W.frameHooks.forEach(f => f(now, dt)); applyCam(); renderer.render(scene, W.activeCam());
-    if (IN.active) { const el = $('#insetbox'), r = el.getBoundingClientRect(); if (r.width > 10) { const x = r.left, y = innerHeight - r.bottom; IN.yaw += dt * 0.25; IN.camera.aspect = r.width / r.height; IN.camera.updateProjectionMatrix(); IN.camera.position.set(Math.sin(IN.yaw) * IN.r, IN.r * 0.45, Math.cos(IN.yaw) * IN.r); IN.camera.lookAt(0, 0, 0);
-      renderer.setScissorTest(true); renderer.setViewport(x, y, r.width, r.height); renderer.setScissor(x, y, r.width, r.height); renderer.render(IN.scene, IN.camera); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); } }
-    requestAnimationFrame(loop); }
+  const PAGE2D = new Set(['story', 'layer', 'faq', 'lab']); // páginas que cobrem a tela: não gasta GPU desenhando atrás delas
+  function loop(now) {
+    requestAnimationFrame(loop); // agenda antes: um erro num quadro não congela o site
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    walk(dt); if (flight) flight(now); runAnims(now); W.frameHooks.forEach(f => f(now, dt)); applyCam();
+    if (PAGE2D.has(document.body.dataset.scene)) return;
+    renderer.render(scene, W.activeCam());
+    if (!IN.active) return;
+    const r = $('#insetbox').getBoundingClientRect(); if (r.width <= 10) return;
+    const x = r.left, y = innerHeight - r.bottom; if (!W.calm()) IN.yaw += dt * 0.25;
+    IN.camera.aspect = r.width / r.height; IN.camera.updateProjectionMatrix();
+    IN.camera.position.set(Math.sin(IN.yaw) * IN.r, IN.r * 0.45, Math.cos(IN.yaw) * IN.r); IN.camera.lookAt(0, 0, 0);
+    renderer.setScissorTest(true); renderer.setViewport(x, y, r.width, r.height); renderer.setScissor(x, y, r.width, r.height);
+    renderer.render(IN.scene, IN.camera);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  }
   requestAnimationFrame(loop);
 })();

@@ -26,6 +26,9 @@ three.js e MathJax vêm de CDN, com cópia local de reserva (`three.min.js`, `ma
 - **Espaço dos vetores:** o efeito de cada camada como setas.
 - **Camadas:** a pilha de pesos vista de longe.
 - **Como aprendeu:** a curva de treino.
+- **Laboratório:** sete bancadas para mexer no modelo:
+  tokens (BPE treinado passo a passo), todas as cabeças com botão de desligar, lente de logits (o palpite depois de cada etapa),
+  sorteio (temperatura, top-k, top-p), cache de K e V, previsto × certo ao longo do treino, e escala (daqui ao GPT-3).
 - **Dúvidas comuns:** Q, K e V, cabeças, √dₖ, máscara, residual etc.
 
 O botão **modelo** troca entre três tamanhos (mini, médio, grande), todos treinados na hora.
@@ -37,16 +40,39 @@ O botão **modelo** troca entre três tamanhos (mini, médio, grande), todos tre
 | `engine.js` | forward do Transformer, com o registro de cada etapa |
 | `autograd.js` | autodiferenciação e otimizador (AdamW) para o treino |
 | `model.js` | vocabulário, corpus, tamanhos de modelo |
+| `logic.js` | regras da interface sem desenho, com teste (frase válida, quem tem a vez, linhas do mapa) |
 | `core.js` | cena 3D, câmera, navegação entre cenas |
+| `frame.js` | enquadramento automático e rótulos 3D sem sobreposição (ver `docs/politica-3d.md`) |
 | `map.js` | o mapa 3D |
 | `dives.js`, `extra.js`, `layers.js` | cenas 3D de cada etapa |
 | `lv.js` | páginas 2D de cada camada |
+| `lab.js` | o Laboratório |
 | `story.js` | o modo “começo” |
 | `faq.js` | dúvidas comuns |
 | `boot.js` | tela inicial e treino |
+
+Para mudar a aparência, leia antes `DESIGN.md`. Para trabalhar com o Claude, `CLAUDE.md`.
 
 ## Testes
 
 ```bash
 node tests/run.js
 ```
+
+São as contas do modelo e a lógica da interface. Para as telas há um teste visual, que abre o site num navegador, procura textos cortados ou sobrepostos, rótulos 3D fora da tela e fórmulas com erro, e guarda uma imagem de cada tela:
+
+```bash
+npm i -D playwright && npx playwright install chromium   # só na primeira vez
+node tests/visual.js                                     # tudo, no modelo mini
+node tests/visual.js --tela 390x844 --celular --so lab   # só o Laboratório, no celular
+```
+
+## De onde vêm as ideias
+
+- [LLM Visualization](https://bbycroft.net/llm) (Brendan Bycroft): andar por dentro e comparar tamanhos em escala.
+- [Transformer Explainer](https://poloclub.github.io/transformer-explainer/) (Polo Club): do geral ao detalhe, com temperatura, top-k e top-p ao vivo.
+- [BertViz](https://github.com/jessevig/bertviz): todas as cabeças de todos os blocos lado a lado.
+- [LM Transparency Tool](https://arxiv.org/abs/2404.07004): o palpite depois de cada etapa e quem ela promoveu.
+- [AnimatedLLM](https://arxiv.org/abs/2601.04213): previsão contra resposta certa durante o treino.
+- [LLM-MRI](https://github.com/VPanjeta/LLM-MRI): tokenização BPE e desligar partes do modelo.
+- 3Blue1Brown e nn_vis: as contas animadas e a pilha vista em 3D.

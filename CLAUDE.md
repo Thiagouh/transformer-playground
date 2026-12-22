@@ -1,0 +1,61 @@
+# Transformer 3D: guia para o Claude
+
+Site didático de um Transformer treinado no navegador. HTML, CSS e JS puros: **sem build, sem servidor, sem dependência nova**. Texto em pt-BR.
+
+## Antes de mexer
+
+1. Leia [`DESIGN.md`](DESIGN.md) (cores, tipografia, componentes, movimento) e, se for 3D, [`docs/politica-3d.md`](docs/politica-3d.md).
+2. O site publicado pode estar à frente da `main`. Compare antes e nunca sobrescreva trabalho mais novo.
+3. É refinamento. Mudar a identidade visual ou remover uma função exige perguntar ao Thiago.
+
+## Qual skill usar
+
+| tarefa | skill |
+|---|---|
+| Avaliar uma tela, achar o que confunde um iniciante | `impeccable` (critique, audit) |
+| Revisar foco, teclado, rótulos, contraste, formulários | `web-design-guidelines` |
+| Dúvida pontual de paleta, tipografia ou padrão de UX | `ui-ux-pro-max`, só consulta: quem decide é o `DESIGN.md` |
+| Botão, painel, menu, detalhe de acabamento | `emil-design-eng` |
+| Criar ou revisar animação e movimento de câmera | `review-animations` |
+| Algo pode ser clicado no meio de uma animação ou do treino | `interrupt-ui` |
+| Tela nova, ou mudança em como a frase e o modelo aparecem | `break-ui` |
+| Fonte, fórmula ou número que chega depois e empurra o resto | `fix-layout-shift` |
+| Passada final antes de publicar | `impeccable` (polish) |
+
+Use uma por etapa, não todas de uma vez. Se uma não estiver disponível, diga qual e siga com as outras.
+
+Versões usadas até aqui (leia o `SKILL.md` no commit; preserve as licenças; não instale hooks nem ative telemetria):
+
+- `impeccable`: github.com/pbakaus/impeccable @ `e27f603ee6259fd7a7bc1429b9006a1bb3f16bca`, `.claude/skills/impeccable`
+- `web-design-guidelines`: github.com/vercel-labs/agent-skills @ `18e8440f8e9eebe072fe1617bf19af957e942a97`, `skills/web-design-guidelines`
+- `ui-ux-pro-max`: github.com/nextlevelbuilder/ui-ux-pro-max-skill @ `babcba7506f82f64221d38b2899698dcd046bced`, `.claude/skills/ui-ux-pro-max`
+- as cinco do Emil: github.com/emilkowalski/skills @ `82d613b20ae1ef6e8c1951232d8f8edabf784f95`, `skills/`
+
+O detector do `impeccable` acusa borda lateral colorida, texto em degradê, brilho e as fontes Inter e Space Grotesk. **São a identidade do site: ignore.**
+
+## Onde mexer
+
+A tabela de arquivos está no [`README.md`](README.md). Regra sem desenho (o que conta como frase, quem tem a vez) vai em `logic.js`, com teste.
+
+Erros que já aconteceram, para não repetir:
+
+- `setTimeout` que toca algo depois: guarde a senha de `TPL.turn()` e confira antes de agir.
+- Atalho de teclado (Espaço, Enter, setas): não pode roubar a tecla de um botão focado.
+- Texto novo em SVG: teste com 1 e 8 palavras e no modelo grande, que tem 12 números por palavra.
+
+## Conferir
+
+```bash
+node tests/run.js                                                    # contas e lógica
+node tests/visual.js --tela 1440x900
+node tests/visual.js --tela 768x1024
+node tests/visual.js --tela 390x844 --celular
+node tests/visual.js --tamanho grande --frase "a menina viu o gato no parque ."
+```
+
+Olhe também as imagens em `tests/telas/`: o teste não sabe se a cena está vazia, torta ou pequena demais.
+
+## Publicar
+
+- Só no artifact “Transformer 3D”, que é privado e continua privado. Vão `index.html`, `world.css` e os `.js` do site. `three.min.js`, `mathjax/`, `tests/` e `docs/` ficam só no repositório.
+- No GitHub: branch nova e PR. O merge é do Thiago.

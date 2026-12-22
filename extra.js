@@ -19,15 +19,15 @@
     mix(l, h, i, c) { const hd = tr().layers[l].heads[h];
       return { kind: 'dot', title: `Saída da cabeça ${h + 1} para ${wd(i)}, componente ${c + 1}`, where: `Bloco ${l + 1} · mistura dos Values`, ana: 'Um smoothie: cada token entra com a sua “fruta” (o Value), na proporção da sua fatia de atenção. O resultado é uma média ponderada.', inLabel: 'pesos de atenção (fatias)', wLabel: `Values, componente ${c + 1}`, wParam: false, terms: hd.A[i].map((a, k) => ({ a, w: hd.V[k][c], tag: W.S.words[k] })), bias: null, out: hd.O[i][c] }; },
     wo(l, i, j) { const L = tr().layers[l], b = md().blocks[l];
-      return { kind: 'dot', title: `Resumo da atenção para ${wd(i)}, coordenada ${j + 1}`, where: `Bloco ${l + 1} · projeção W_O`, ana: 'As duas cabeças entregaram anotações de 2 números cada. W_O junta as 4 anotações num resumo de 4 números, no mesmo formato do vetor do token.', inLabel: '[O₁ | O₂]', wLabel: `W_O, coluna ${j + 1}`, wParam: true, terms: L.concat[i].map((a, c) => ({ a, w: b.Wo[c][j] })), bias: b.bo[j], out: L.attnOut[i][j] }; },
+      return { kind: 'dot', title: `Resumo da atenção para ${wd(i)}, coordenada ${j + 1}`, where: `Bloco ${l + 1} · projeção W_O`, ana: `As ${L.heads.length} cabeças entregaram anotações de ${L.heads[0].dk} números cada. W_O junta as ${L.concat[0].length} anotações num resumo de ${L.attnOut[0].length} números, no mesmo formato do vetor do token.`, inLabel: L.heads.length === 2 ? '[O₁ | O₂]' : `[O₁ | … | O${L.heads.length}]`, wLabel: `W_O, coluna ${j + 1}`, wParam: true, terms: L.concat[i].map((a, c) => ({ a, w: b.Wo[c][j] })), bias: b.bo[j], out: L.attnOut[i][j] }; },
     res(l, which, i, j) { const L = tr().layers[l];
       const parts = which === 1 ? [{ v: L.in[i][j], label: 'x (o que já havia)', col: '#E2E8F0' }, { v: L.attnOut[i][j], label: 'ajuste da atenção', col: COL.att }] : [{ v: L.mid[i][j], label: 'x (o que já havia)', col: '#E2E8F0' }, { v: L.mlpOut[i][j], label: 'ajuste da MLP', col: COL.mlp }];
       return { kind: 'sum', title: `Soma residual de ${wd(i)}, coordenada ${j + 1}`, where: `Bloco ${l + 1} · residual ${which}`, ana: 'Caderno de rascunho: a etapa escreve a sua observação na margem, mas não apaga o que já estava escrito. O novo valor é o antigo mais o ajuste.', parts, out: which === 1 ? L.res1[i][j] : L.out[i][j] }; },
     xsum(i, j) { const t = tr(); return { kind: 'sum', title: `Entrada de ${wd(i)}, coordenada ${j + 1}`, where: 'embedding + posição', ana: 'O mesmo morador (a palavra) em outra cadeira (a posição) fica num lugar diferente da sala.', parts: [{ v: t.X0[i][j], label: 'embedding (o que é)', col: COL.act }, { v: t.P[i][j], label: 'posição (onde está)', col: COL.pos }], out: t.X[i][j] }; },
     hidden(l, i, j) { const L = tr().layers[l], b = md().blocks[l];
-      return { kind: 'dot', title: `Neurônio ${j + 1} de 8, para ${wd(i)}`, where: `Bloco ${l + 1} · MLP · camada oculta`, ana: ANA_NEURON, inLabel: `entrada (x de ${wd(i)} normalizado)`, wLabel: `pesos do neurônio ${j + 1} (W₁)`, wParam: true, terms: L.mlpIn[i].map((a, d) => ({ a, w: b.W1[d][j] })), bias: b.b1[j], act: W.FLAGS.act, out: L.hidden[i][j] }; },
+      return { kind: 'dot', title: `Neurônio ${j + 1} de ${L.pre[0].length}, para ${wd(i)}`, where: `Bloco ${l + 1} · MLP · camada oculta`, ana: ANA_NEURON, inLabel: `entrada (x de ${wd(i)} normalizado)`, wLabel: `pesos do neurônio ${j + 1} (W₁)`, wParam: true, terms: L.mlpIn[i].map((a, d) => ({ a, w: b.W1[d][j] })), bias: b.b1[j], act: W.FLAGS.act, out: L.hidden[i][j] }; },
     mlpOut(l, i, j) { const L = tr().layers[l], b = md().blocks[l];
-      return { kind: 'dot', title: `Saída ${j + 1} de 4 da MLP, para ${wd(i)}`, where: `Bloco ${l + 1} · MLP · camada de saída`, ana: ANA_NEURON + ' Aqui não há ativação: o resultado volta direto para o caderno (residual).', inLabel: 'os 8 neurônios ocultos', wLabel: `W₂, coluna ${j + 1}`, wParam: true, terms: L.hidden[i].map((a, k) => ({ a, w: b.W2[k][j] })), bias: b.b2[j], out: L.mlpOut[i][j] }; },
+      return { kind: 'dot', title: `Saída ${j + 1} de ${L.mlpOut[0].length} da MLP, para ${wd(i)}`, where: `Bloco ${l + 1} · MLP · camada de saída`, ana: ANA_NEURON + ' Aqui não há ativação: o resultado volta direto para o caderno (residual).', inLabel: 'os 8 neurônios ocultos', wLabel: `W₂, coluna ${j + 1}`, wParam: true, terms: L.hidden[i].map((a, k) => ({ a, w: b.W2[k][j] })), bias: b.b2[j], out: L.mlpOut[i][j] }; },
     logit(k) { const t = tr(), i = t.T - 1;
       return { kind: 'dot', title: `Nota da palavra “${V[k]}”`, where: 'LM Head · logit', ana: 'O resumo final da frase é comparado com a “ficha” da palavra no dicionário (o vetor dela). Quanto mais parecidos na direção, maior a nota.', inLabel: `h (resumo de ${wd(i)})`, wLabel: `ficha de “${V[k]}” (linha de E)`, wParam: true, terms: t.H[i].map((a, d) => ({ a, w: t.Wout[d][k] })), bias: md().bout[k], out: t.logits[i][k] }; },
     probs(sel) { const t = tr(); return { kind: 'softmax', title: 'Probabilidade da próxima palavra', where: 'softmax sobre as 30 palavras', ana: 'Uma roleta: cada palavra do dicionário ganha uma fatia proporcional a e^(nota). A palavra com a maior fatia é a aposta do modelo.', labels: V.slice(), scores: t.logits[t.T - 1].slice(), sel, onScore: k => R.logit(k) }; },
@@ -69,13 +69,12 @@
   }
 
   W.dive('dentro', {
-    title: c => (c.recipe ? `Por dentro · ${c.recipe.where || ''}` : 'Por dentro'), color: '#FDE68A',
+    title: c => (c.recipe ? `Por dentro · ${c.recipe.title}` : 'Por dentro'), color: '#FDE68A',
     view: c => { const r = c.recipe, n = r.kind === 'dot' ? r.terms.length : r.kind === 'softmax' ? Math.min(10, r.scores.length) : 3; return W.view([1.5, 3.2, 0], 12 + n * 0.9, -0.12, 1.32); },
     steps: c => stepsFor(c.recipe),
     ana: c => c.recipe.ana,
     build(g, k, fresh, c) {
       const r = c.recipe, steps = stepsFor(r), ids = steps.slice(0, k + 1).map(s => s.id), has = id => ids.includes(id), cur = steps[k].id;
-      txt(g, r.title, [1.5, 8.6, 0], { size: 0.5, mono: false, weight: 700, color: '#FDE68A' });
       if (r.kind === 'dot') buildDot(g, r, has, cur, fresh);
       else if (r.kind === 'softmax') buildSoft(g, r, has, cur, fresh);
       else if (r.kind === 'sum') buildSum(g, r, has, cur, fresh);
@@ -88,7 +87,7 @@
     let cum = 0; const partial = [0]; c.p.forEach(p => { cum += p; partial.push(cum); });
     const hs = 2.3 / Math.max(1e-9, ...c.p.map(Math.abs), ...partial.map(Math.abs), Math.abs(c.z2), Math.abs(c.out));
     const rangeA = W.maxAbs(r.terms.map(t => t.a)), rangeW = W.maxAbs(r.terms.map(t => t.w));
-    const resPos = [xEnd + (r.act ? 7.2 : 4.4), 3.4, 0];
+    const resPos = [xEnd + (r.act ? 6.6 : 3.8), 3.4, 0];
     // resultado (sempre visível)
     const rc = W.box(resPos, [1.3, 1.3, 1.3], W.valColor(c.out, Math.max(Math.abs(c.out), rangeA)), { glow: has('out') ? 0.8 : 0.3 }); g.add(cur === 'res' ? pop(rc, fresh) : rc);
     txt(g, has('out') || cur === 'res' ? fmt(c.out, 3) : '?', [resPos[0], resPos[1] + 1.2, 0], { size: 0.55 });
@@ -215,7 +214,7 @@
       const st0 = W.scenes.intro.def.steps[k]; if (st0.head) { const hd = W.label(st0.head, { size: 0.95, color: '#EAF0FF', weight: 800, mono: false }); hd.position.set(0.5, 10.6, 0); g.add(pop(hd, fresh)); }
       const PARTS = ['texto', '1 · números', '2 · conversa', '3 · pensar', '4 · escolher'], PC = ['#94A3B8', COL.act, COL.att, COL.mlp, COL.prob];
       PARTS.forEach((p, n) => { const on = (st0.on || []).includes(n), x = (n - 2) * 3.3 + 0.5;
-        const lb = W.label(p, { size: on ? 0.42 : 0.34, color: on ? '#04121A' : '#6B7699', bg: on ? PC[n] : '#121A36', weight: 700, mono: false }); lb.position.set(x, 9.3, 0); g.add(lb);
+        const lb = W.label(p, { size: on ? 0.42 : 0.34, color: on ? '#04121A' : '#7D88AF', bg: on ? PC[n] : '#121A36', weight: 700, mono: false }); lb.position.set(x, 9.3, 0); g.add(lb);
         if (n < 4) txt(g, '→', [x + 1.65, 9.3, 0], { size: 0.34, color: '#3A4670', mono: false }); });
       const T = c.T, X = i => (i - (T - 1) / 2) * 2.2 - 1.2, tr0 = c.tr, last = T - 1, p = tr0.probs[last];
       const order = p.map((_, j) => j).sort((a, b) => p[b] - p[a]);
@@ -256,8 +255,8 @@
           ['Camadas', 'a pilha de pesos, de longe', '#E2E8F0', () => W.push('camadas')],
           ['Como aprendeu', 'o treino que acabou de rodar', '#F87171', () => W.push('treino')]];
         P.forEach(([t, sub, col, fn], n) => { const x = (n - 1.5) * 5.2 + 0.5;
-          const card = W.box([x, 4.6, 0], [4.6, 3.6, 0.2], col, { op: 0.16 }); card.userData = { tip: `abrir: ${t}`, onClick: fn }; W.pickables.push(card); g.add(pop(card, fresh, n * 120));
-          const a = W.label(t + ' ▸', { size: 0.5, color: col, weight: 800, mono: false }); a.position.set(x, 5.4, 0.3); a.userData = { tip: `abrir: ${t}`, onClick: fn }; W.pickables.push(a); g.add(a);
+          const card = W.box([x, 4.6, 0], [4.6, 3.6, 0.2], col, { op: 0.16 }); Object.assign(card.userData, { tip: `abrir: ${t}`, onClick: fn }); W.pickables.push(card); g.add(pop(card, fresh, n * 120));
+          const a = W.label(t + ' ▸', { size: 0.5, color: col, weight: 800, mono: false }); a.position.set(x, 5.4, 0.3); Object.assign(a.userData, { tip: `abrir: ${t}`, onClick: fn }); W.pickables.push(a); g.add(a);
           const b = W.label(sub, { size: 0.26, color: '#C9D3F5', mono: false }); b.position.set(x, 4.3, 0.3); g.add(b); });
       }
     },

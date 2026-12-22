@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" style="color-scheme:dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transformer 3D</title>
+<meta name="theme-color" content="#070B16">
+<meta name="claude:search" content="Visualizador interativo de um Transformer (modelo de linguagem no estilo GPT-2) treinado no próprio navegador, em 3D e 2D, em português. Mapa do caminho da frase, camadas animadas, espaço dos vetores, atenção, Q, K e V, MLP, treino e um laboratório com tokenizador BPE, cabeças de atenção, lente de logits, temperatura, top-k, top-p e cache KV. Parecido com LLM Visualization e Transformer Explainer.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%222%22 width=%2212%22 height=%2212%22 rx=%223%22 fill=%22%2322D3EE%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,15 +25,16 @@ window.MathJax = {
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" onerror="var s=document.createElement('script');s.src='mathjax/tex-svg.js';document.head.appendChild(s)"></script>
 </head>
 <body data-scene="map">
-<canvas id="world"></canvas>
+<canvas id="world" role="img" aria-label="Cena 3D do Transformer. O conteúdo de cada etapa também está no texto ao lado e nas páginas 2D."></canvas>
 
-<div id="loading">
+<div id="loading" role="dialog" aria-modal="true" aria-labelledby="lh1">
   <div class="lbox">
     <div class="lk">Transformer 3D</div>
     <h1 id="lh1">Treinando um Transformer minúsculo no seu navegador</h1>
     <div id="lsub" class="mono lsub"></div>
     <div class="lbar"><i id="lbar"></i></div>
     <div id="lloss" class="mono">preparando…</div>
+    <button id="lcancel" class="sbtn" hidden>Cancelar e manter o modelo atual</button>
   </div>
 </div>
 
@@ -44,7 +47,8 @@ window.MathJax = {
 
     <div class="wtry">
       <div class="wtl">Experimente: o modelo completa a frase</div>
-      <div class="wtrow"><input id="wsent" value="o gato bebeu" spellcheck="false"><span class="warr">→</span><span id="wpred" class="mono">…</span></div>
+      <div class="wtrow"><input id="wsent" name="frase" aria-label="Frase para o modelo completar" autocomplete="off" value="o gato bebeu" spellcheck="false"><span class="warr" aria-hidden="true">→</span><span id="wpred" class="mono" aria-live="polite">…</span></div>
+      <div class="wtemp"><label for="wtk">temperatura</label><input id="wtk" type="range" min="0" max="2" step="0.1" value="0" aria-describedby="wtv"><span id="wtv" class="mono">0 · sempre a mais provável</span><span id="wcutw" class="wcut" hidden><label for="wcut">corte</label><select id="wcut" aria-label="corte antes do sorteio"><option value="">nenhum (todas as palavras)</option><option value="k1">top-k = 1</option><option value="k2">top-k = 2</option><option value="k3">top-k = 3</option><option value="p0.5">top-p = 0.5</option><option value="p0.9">top-p = 0.9</option></select></span></div>
       <div id="wbar" class="wbar"><i></i></div>
       <div id="wstat" class="wstat mono">preparando o treino…</div>
     </div>
@@ -57,9 +61,10 @@ window.MathJax = {
     <div class="wmodes">
       <button data-go="mapa" disabled><b>Mapa</b><span>o caminho completo, estação por estação, com as contas</span></button>
       <button data-go="espaco" disabled><b>Espaço dos vetores</b><span>o efeito de cada camada, como setas que se movem</span></button>
-      <button data-go="camadas" disabled><b>Camadas</b><span>a pilha de pesos vista de longe, como nos vídeos do 3Blue1Brown</span></button>
+      <button data-go="camadas" disabled><b>Camadas</b><span>as camadas em 2D, com as contas animadas como nos vídeos do 3Blue1Brown</span></button>
       <button data-go="treino" disabled><b>Como aprendeu</b><span>o treino que acabou de rodar, passo a passo</span></button>
-      <button data-go="faq" class="wide" disabled><b>Dúvidas comuns</b><span>o que exatamente é Q, K e V? o que é uma cabeça? por que √d<sub>k</sub>? e outras</span></button>
+      <button data-go="lab" disabled><b>Laboratório</b><span>desligue cabeças, sorteie palavras, volte no tempo do treino</span></button>
+      <button data-go="faq" disabled><b>Dúvidas comuns</b><span>o que exatamente é Q, K e V? o que é uma cabeça? por que √d<sub>k</sub>? e outras</span></button>
     </div>
 
     <div class="wfacts">
@@ -67,24 +72,24 @@ window.MathJax = {
       <div><b>Contas reais</b><span>Clique em qualquer cubo para ver a fórmula com os números de verdade.</span></div>
       <div><b>Receita do GPT-2</b><span>Mesma arquitetura, em miniatura. Troque o tamanho no botão “modelo”.</span></div>
     </div>
-    <p class="wfoot">Feito para o curso <b>Machine Learning na Prática</b>. Ideias de 3Blue1Brown, Transformer Explainer (Polo Club, Georgia Tech) e nn_vis (Adam Harley). Funciona offline, sem servidor.</p>
+    <p class="wfoot">Feito para o curso <b>Machine Learning na Prática</b>. Ideias de 3Blue1Brown, Transformer Explainer (Polo Club, Georgia Tech), LLM Visualization (Brendan Bycroft), BertViz, LM Transparency Tool, AnimatedLLM, LLM-MRI e nn_vis (Adam Harley). Roda inteiro no navegador, sem servidor (as bibliotecas three.js e MathJax vêm da internet).</p>
   </div>
 </section>
 
 <section id="story" hidden>
-  <nav id="schap"></nav>
+  <nav id="schap" aria-label="Passos da história"></nav>
   <svg id="ssvg" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid meet"></svg>
   <div class="sbottom">
     <div class="scap">
       <div class="sk"><span id="sk"></span><span class="skr"><span id="sfaq"></span><button id="sskip">pular para o mapa ▸</button></span></div>
       <h2 id="stitle"></h2>
-      <p id="stext"></p>
+      <p id="stext" aria-live="polite"></p>
       <div id="stex" class="stex"></div>
       <div id="sana" class="sana"><b>ANALOGIA</b> <span id="sanat"></span></div>
     </div>
     <div class="sctl">
       <button id="sprev2" class="sbtn">◂ Anterior</button>
-      <button id="splay2" class="sbtn round" title="tocar sozinho">▶</button>
+      <button id="splay2" aria-label="Tocar a história" class="sbtn round" title="tocar sozinho">▶</button>
       <button id="snext2" class="sbtn pri">Próximo ▸</button>
     </div>
   </div>
@@ -99,55 +104,81 @@ window.MathJax = {
     <header class="lvhead">
       <button id="lvback" class="fbackb">← voltar</button>
       <div class="lvtt"><div id="lvkick" class="lvkick"></div><h1 id="lvtitle"></h1></div>
-      <div class="lvnav"><button id="lvprev" class="lvbtn">◂</button><button id="lvnext" class="lvbtn"></button><button id="lv3d" class="lvbtn ghost" title="a versão 3D desta camada">ver em 3D</button></div>
+      <div class="lvnav"><button id="lvprev" class="lvbtn" aria-label="Camada anterior">◂</button><button id="lvnext" class="lvbtn"></button><button id="lvlab" class="lvbtn ghost" title="mexer nisto no Laboratório">no Laboratório</button><button id="lv3d" class="lvbtn ghost" title="a versão 3D desta camada">ver em 3D</button></div>
     </header>
     <div class="lvq"><span id="lvq"></span><details class="lvwhyd"><summary>por quê?</summary><p id="lvwhy"></p></details></div>
-    <div class="lvctl"><div class="fchips" id="lvtoks"></div><div class="fchips" id="lvheadsel"></div></div>
-    <div id="lvabl" class="lvabar"></div>
+    <div class="lvbar"><div class="lvctl"><div class="fchips" id="lvtoks"></div><div class="fchips" id="lvheadsel"></div></div>
+    <div id="lvabl" class="lvabar"></div></div>
     <div class="lvstage"><svg id="lvsvg" viewBox="0 0 1100 430" preserveAspectRatio="xMidYMid meet"></svg></div>
-    <div class="lvsrow" id="lvsrow"><button id="lvplay" class="lvbtn round" title="mostrar passo a passo">▶</button><span id="lvtl0" class="lvtl"></span><input id="lvslider" type="range" min="0" max="1000" value="0"><span id="lvtl1" class="lvtl"></span><b id="lvtlab"></b><div id="lvsteps" class="lvsteps"></div></div>
+    <div class="lvsrow" id="lvsrow"><button id="lvplay" aria-label="Mostrar passo a passo" class="lvbtn round" title="mostrar passo a passo">▶</button><span id="lvtl0" class="lvtl"></span><input id="lvslider" aria-label="Andamento da conta" type="range" min="0" max="1000" value="0"><span id="lvtl1" class="lvtl"></span><b id="lvtlab"></b><div id="lvsteps" class="lvsteps"></div></div>
     <div class="lvfoot"><p id="lvtext" class="lvtext"></p><div id="lvtex" class="lvtex" hidden></div></div>
     <div id="lvfaq" class="lvfaq"></div>
   </div>
 </section>
-<div class="hud tl">
-  <button id="home" class="brand" title="Início">Transformer <b>3D</b></button>
-  <button id="back" class="pillbtn dive-only">← voltar</button>
-  <span id="dtitle" class="dtitle dive-only"></span>
-  <input id="sent" value="o gato bebeu" spellcheck="false" title="Edite a frase e pressione Enter">
-  <div id="sentwarn" hidden></div>
-</div>
+<section id="labpage" hidden>
+  <div id="labmain">
+    <nav id="labtabs" class="seg" role="tablist" aria-label="Bancadas do Laboratório"></nav>
+    <p id="labq"></p>
+    <div class="labstage"><svg id="labsvg" data-audit="1" viewBox="0 0 1100 430" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <div id="labctl"></div>
+    <div id="labfoot"></div>
+  </div>
+</section>
+<header id="topbar" class="hud">
+  <div class="tbl">
+    <button id="home" class="brand" title="Início">Transformer <b>3D</b></button>
+    <button id="back" aria-label="Voltar" class="tbback dive-only" title="Voltar (Esc)">←</button>
+    <span id="dtitle" class="dtitle dive-only"></span>
+  </div>
+  <div class="tbc">
+    <label class="sentbox" title="Edite a frase e pressione Enter"><span>frase</span><input id="sent" name="frase" aria-label="Frase que o modelo lê. Enter aplica." autocomplete="off" enterkeyhint="go" value="o gato bebeu" spellcheck="false"></label>
+    <div id="sentwarn" role="status" hidden></div>
+  </div>
+  <div class="tbr">
+    <nav id="topnav" class="seg" aria-label="Modos">
+      <button id="bmap" data-nav="mapa" title="O caminho de uma frase pelo modelo">Mapa</button>
+      <button id="blayers" data-nav="camadas" title="Cada camada como uma conta animada">Camadas</button>
+      <button id="space" data-nav="espaco" title="O espaço dos vetores">Espaço</button>
+      <button id="btrain" data-nav="treino" title="Como o modelo aprendeu">Treino</button>
+      <button id="blab" data-nav="lab" title="Mexa no modelo e veja o que muda">Laboratório</button>
+      <button id="bfaq" data-nav="faq" title="Dúvidas comuns" data-faq="qkv">Dúvidas</button>
+    </nav>
+    <button id="info" aria-pressed="true" aria-label="Mostrar ou esconder as explicações" class="ic on" title="Mostrar/esconder explicações (i)">i</button>
+    <div class="menuwrap">
+      <button id="bmore" aria-label="Mais opções" class="ic" title="Mais opções" aria-haspopup="true" aria-expanded="false">⋯</button>
+      <div id="moremenu" class="moremenu" hidden>
+        <div class="mrow narrow"><span>Ir para</span><button class="pillbtn" data-go="space">Espaço</button><button class="pillbtn" data-go="btrain">Treino</button><button class="pillbtn" data-go="blab">Laboratório</button><button class="pillbtn" data-go="bfaq">Dúvidas</button></div>
+        <div class="mrow"><span>Tamanho do modelo</span><button id="bmodel" class="pillbtn" title="Qual Transformer é este? Trocar o tamanho">modelo: mini</button></div>
+        <div class="mrow map-only"><span>Números do mapa</span><button id="bnum" class="pillbtn" title="Mostrar cada cubo como cor ou com o número dentro">cubos: cores</button></div>
+        <div class="mrow"><span>Vista das etapas</span><button id="b2d" class="pillbtn mode2d" title="Ver as etapas em 2D (de frente, sem perspectiva)">3D</button></div>
+        <button id="bintro" class="mitem" title="Recomeçar a introdução">↺ Recomeçar a introdução</button>
+        <button id="full" class="mitem" title="Tela cheia (f)">⛶ Tela cheia</button>
+        <div class="mkeys touch"><b>No celular</b>um dedo arrastando gira a cena (no Camadas, move) · pinça com dois dedos aproxima e afasta · dois dedos arrastando deslocam · toque num bloco para abrir</div>
+        <div class="mkeys"><b>Navegar</b>W A S D ou ↑ ↓ voam · Q / E descem e sobem · Shift acelera · roda: zoom onde está o ponteiro · arrastar: girar · botão direito: deslocar · ← → etapas</div>
+        <div class="mkeys"><b>No modo Camadas (2D)</b>W A S D ou ↑ ↓ andam pelo plano · E / Q aproximam e afastam · arrastar: mover · roda: zoom no ponteiro</div>
+      </div>
+    </div>
+  </div>
+</header>
 <div id="chips" class="hud tc dive-only"></div>
-<div class="hud tr">
-  <button id="bintro" class="pillbtn" title="Recomeçar a introdução">começo</button>
-  <button id="bmap" class="pillbtn dive-only" title="Mapa do forward">mapa</button>
-  <button id="blayers" class="pillbtn" title="A pilha de camadas">camadas</button>
-  <button id="space" class="pillbtn" title="O espaço dos vetores">espaço dos vetores</button>
-  <button id="btrain" class="pillbtn" title="Como o modelo aprendeu">como aprendeu</button>
-  <button id="bfaq" class="pillbtn" title="Dúvidas comuns" data-faq="qkv">dúvidas</button>
-  <button id="bmodel" class="pillbtn" title="Qual Transformer é este? Trocar o tamanho">modelo: mini</button>
-  <button id="bnum" class="pillbtn map-only" title="Mostrar cada cubo como cor ou com o número dentro">cubos: cores</button>
-  <button id="b2d" class="pillbtn mode2d" title="Ver as etapas em 2D (de frente, sem perspectiva)">3D</button>
-  <button id="info" class="ic on" title="Mostrar/esconder explicações (i)">i</button>
-  <button id="full" class="ic" title="Tela cheia (f)">⛶</button>
-</div>
 
 <div class="hud bc map-only">
   <div id="dots"></div>
   <div class="nav">
-    <button id="prev" class="ic" title="Voltar (←)">‹</button>
-    <button id="play" class="ic big" title="Percorrer o forward (espaço)">▶</button>
-    <button id="next" class="ic" title="Próxima etapa (→)">›</button>
+    <button id="prev" aria-label="Etapa anterior" class="ic" title="Voltar (←)">‹</button>
+    <button id="play" aria-label="Percorrer o mapa" class="ic big" title="Percorrer o forward (espaço)">▶</button>
+    <button id="next" aria-label="Próxima etapa" class="ic" title="Próxima etapa (→)">›</button>
     <div class="stn"><span class="stcol"><small id="streg"></small><span id="stname">Visão geral</span><small id="stnext"></small></span><small id="stnum"></small></div>
-    <select id="speed" title="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <button class="ic recenter" aria-label="Enquadrar a cena de novo" title="Enquadrar a cena de novo">⌖</button>
+    <select id="speed" aria-label="Velocidade" title="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
   </div>
 </div>
 <aside id="card" class="map-only explain" hidden>
-  <button id="cclose" class="x" title="Esconder explicações (i)">×</button>
+  <button id="cclose" aria-label="Esconder as explicações" class="x" title="Esconder explicações (i)">×</button>
   <div id="ck" class="ck"></div>
   <h2 id="ct"></h2>
   <div id="cfaq"></div>
-  <p id="cx"></p>
+  <p id="cx" aria-live="polite"></p>
   <div id="cana" class="ana" hidden><b>Analogia</b> <span id="canat"></span></div>
   <div id="cf" class="formula"></div>
   <div class="cd">formato <span id="cd"></span></div>
@@ -157,10 +188,10 @@ window.MathJax = {
   <button id="center" class="enterbtn">Entrar nesta etapa ▸</button>
 </aside>
 
-<nav id="rail" class="hud" hidden></nav>
+<nav id="rail" aria-label="Onde estou no Transformer" class="hud" hidden></nav>
 <div id="narr" class="hud dive-only explain">
   <div class="nk" id="nk"></div>
-  <p id="ntxt"></p>
+  <p id="ntxt" aria-live="polite"></p>
   <div id="ntex" class="ntex"></div>
   <div id="nana" class="ana" hidden><b>Analogia</b> <span id="nanat"></span></div>
   <button id="nact" class="enterbtn" hidden></button>
@@ -168,36 +199,41 @@ window.MathJax = {
 </div>
 <div class="hud bc dive-only">
   <div class="nav">
-    <button id="sprev" class="ic" title="Passo anterior (←)">‹</button>
-    <button id="splay" class="ic big" title="Reproduzir os passos (espaço)">▶</button>
-    <button id="snext" class="ic" title="Próximo passo (→)">›</button>
+    <button id="sprev" aria-label="Passo anterior" class="ic" title="Passo anterior (←)">‹</button>
+    <button id="splay" aria-label="Tocar os passos" class="ic big" title="Reproduzir os passos (espaço)">▶</button>
+    <button id="snext" aria-label="Próximo passo" class="ic" title="Próximo passo (→)">›</button>
     <div id="sdots"></div>
-    <select id="sspeed" title="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <button class="ic recenter" aria-label="Enquadrar a cena de novo" title="Enquadrar a cena de novo">⌖</button>
+    <select id="sspeed" aria-label="Velocidade" title="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
   </div>
 </div>
 
 <div id="tip" hidden></div>
 <div id="badge" class="hud bl"></div>
-<section id="mpanel" class="hud" hidden>
-  <button id="mclose" class="x" title="fechar">×</button>
+<section id="mpanel" class="hud" role="dialog" aria-label="Qual Transformer é este?" hidden>
+  <button id="mclose" aria-label="Fechar" class="x" title="fechar">×</button>
   <div class="mk2">QUAL TRANSFORMER É ESTE?</div>
   <h2>Decoder-only, no estilo GPT-2</h2>
   <p>Só a parte “decodificadora” do Transformer original: lê a frase da esquerda para a direita, cada palavra só enxerga as anteriores (atenção causal) e o objetivo é prever a próxima palavra. É a mesma receita do GPT-2, em miniatura: normalização antes de cada sub-camada (Pre-LN), ativação GELU, posições aprendidas e a tabela de palavras reaproveitada na saída (embeddings amarrados).</p>
   <table id="mtable"></table>
   <div class="mk2">TAMANHO (treina de novo aqui, em poucos segundos)</div>
   <div id="msizes"></div>
-  <p class="mfine">Fontes dos números do GPT: Radford et al. 2019 (GPT-2) e Brown et al. 2020, tabela 2.1 (GPT-3). O vocabulário daqui tem só 30 palavras e o corpus, 16 frases: o modelo aprende pouco, mas toda conta que você vê é real.</p>
+  <p class="mfine">Fontes dos números do GPT: Radford et al. 2019 (GPT-2) e Brown et al. 2020, tabela 2.1 (GPT-3). Os 124 milhões do GPT-2 small vêm do model card que a OpenAI publicou com os pesos; a tabela do artigo de 2019 lista esse mesmo modelo como 117M. O vocabulário daqui tem só 30 palavras e o corpus, 16 frases: o modelo aprende pouco, mas toda conta que você vê é real.</p>
 </section>
-<div class="hud br hint">passe o mouse num cubo: de onde ele vem · clique: por dentro · ← → etapas · ↑ ↓ zoom · WASD andar · arrastar: girar</div>
-<div id="insetbox" class="map-only" hidden><div class="insethead"><b>espaço dos vetores</b><span id="insett"></span></div><small class="insetfoot">projeção 3D · clique para abrir</small><i id="insetgrip" title="arraste para mudar o tamanho"></i></div>
-<div id="legend" class="hud lg map-only"><i style="background:#F97316"></i>positivo <i style="background:#3B82F6"></i>negativo <span>· cada cubo = um número · cada coluna = uma palavra</span></div>
+<div class="hud br hint"><span class="h3d">W A S D / ↑ ↓ voar · Q E descer/subir · Shift rápido · roda: zoom no ponteiro · arrastar: girar · ← → etapas</span><span class="h2d">W A S D / ↑ ↓ andar · E Q aproximar/afastar · roda: zoom no ponteiro · arrastar: mover · ← → etapas</span></div>
+<div id="insetbox" class="map-only" role="button" tabindex="0" aria-label="Abrir o espaço dos vetores" hidden><div class="insethead"><b>espaço dos vetores</b><span id="insett"></span></div><small class="insetfoot">projeção 3D · clique para abrir</small><i id="insetgrip" title="arraste para mudar o tamanho"></i></div>
+<div id="dnote" class="hud dive-only" hidden></div>
+<div id="glmsg" role="status"><b class="m3">O 3D não abriu neste navegador (WebGL desligado).</b><span class="m3">As páginas 2D funcionam normalmente: abra uma etapa, o Laboratório ou as Dúvidas.</span><b class="ml">O navegador pausou o 3D.</b><span class="ml">Ele volta sozinho em instantes; se não voltar, recarregue a página.</span></div>
+<div id="legend" class="hud lg map-only"><i style="background:#F97316"></i>positivo <i style="background:#3B82F6"></i>negativo <span>· cubo = número · coluna = palavra</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>window.THREE || document.write('<script src="three.min.js"><\/script>')</script>
+<script src="logic.js"></script>
 <script src="engine.js"></script>
 <script src="autograd.js"></script>
 <script src="model.js"></script>
 <script src="core.js"></script>
+<script src="frame.js"></script>
 <script src="map.js"></script>
 <script src="dives.js"></script>
 <script src="extra.js"></script>
@@ -205,6 +241,7 @@ window.MathJax = {
 <script src="story.js"></script>
 <script src="faq.js"></script>
 <script src="lv.js"></script>
+<script src="lab.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>

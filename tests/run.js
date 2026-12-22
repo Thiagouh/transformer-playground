@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const E = require('../engine.js');
 const AG = require('../autograd.js');
 const M = require('../model.js');
+const UI = require('../logic.js');
 
 let pass = 0, fail = 0;
 function test(name, fn) { try { fn(); pass++; console.log('  ✓', name); } catch (e) { fail++; console.log('  ✗', name, '\n     ', e.message); } }
@@ -94,6 +95,45 @@ test('RoPE preserva norma e depende só da posição relativa', () => {
   close(E.norm(E.rope2(q, 3, th)), E.norm(q));
   close(E.dot(E.rope2(q, 5, th), E.rope2(k, 2, th)), E.dot(E.rope2(q, 7, th), E.rope2(k, 4, th)));
 });
+
+console.log('Laboratório');
+test('a última linha da lente de logits é a previsão do modelo', () => {
+  for (const size of ['mini', 'grande']) { const m = M.randomModel(3, size), tr = E.forward(m, M.encode('o gato bebeu').map(t => t.id), {}), L = E.logitLens(m, tr);
+    assert.equal(L.length, 1 + 2 * m.cfg.L); tr.probs.forEach((r, i) => r.forEach((p, j) => close(L[L.length - 1].probs[i][j], p, 1e-9))); }
+});
+test('subidas e quedas da lente somam zero e ignoram constantes', () => { const d = E.lensDelta([1, 2, 3], [6, 6, 9]); close(d.reduce((a, b) => a + b, 0), 0, 1e-9); E.lensDelta([1, 2, 3], [11, 12, 13]).forEach(x => close(x, 0, 1e-9)); });
+test('entropia: certeza = 0 bits, 8 opções iguais = 3 bits', () => { close(E.entropy([1, 0, 0]), 0, 1e-12); close(E.entropy(new Array(8).fill(1 / 8)), 3, 1e-12); });
+test('cache: K e V das palavras antigas não mudam quando a frase cresce', () => {
+  const m = M.randomModel(5), ids = M.encode('a menina viu o gato').map(t => t.id), a = E.forward(m, ids.slice(0, 3), {}), b = E.forward(m, ids, {});
+  a.layers.forEach((L, l) => L.heads.forEach((h, k) => ['K', 'V'].forEach(n => h[n].forEach((r, i) => r.forEach((x, j) => close(x, b.layers[l].heads[k][n][i][j], 1e-9))))));
+});
+test('top-k e top-p: só sobra quem passou no corte, e a soma volta a 1', () => {
+  const s = E.sample([3, 2, 1, 0], { temperature: 1, topK: 2 }, () => 0.99); assert.deepEqual(s.keep, [true, true, false, false]); close(s.renorm.reduce((a, b) => a + b, 0), 1, 1e-12); assert.equal(s.chosen, 1);
+  assert.equal(E.sample([5, 1, 0], { temperature: 1, topP: 0.9 }).keep.filter(Boolean).length, 1);
+});
+
+console.log('Interface (logic.js)');
+test('senha de vez: a ação nova invalida a anterior', () => { const v = UI.turn(), a = v.next(); assert.ok(v.valid(a)); const b = v.next(); assert.ok(!v.valid(a)); assert.ok(v.valid(b)); v.cancel(); assert.ok(!v.valid(b)); });
+test('trocar o tamanho no meio do treino: vale só o último pedido', () => { // era o defeito: a tela dizia “mini” e o modelo era o médio
+  const v = UI.turn(); let modelo = null; const treinar = nome => { const t = v.next(); return () => { if (v.valid(t)) modelo = nome; }; };
+  const fimMedio = treinar('medio'), fimMini = treinar('mini'); fimMini(); fimMedio(); assert.equal(modelo, 'mini');
+});
+test('frase vazia não derruba o modelo: fica a frase anterior', () => {
+  ['', '   ', '\n\t', null, undefined].forEach(s => assert.deepEqual(UI.sentence(s, 'o gato bebeu', M.encode), { text: 'o gato bebeu', empty: true }));
+});
+test('frases difíceis sempre viram uma entrada que o modelo aceita', () => {
+  const m = M.randomModel(2);
+  ['bebeu', '.', 'xyzabc qwerty', '😀 🎉', '<b>oi</b>', '  o   gato ', 'o cachorro da menina viu o gato do menino no parque da praça hoje de manhã'].forEach(s => {
+    const r = UI.sentence(s, 'o gato', M.encode), tr = E.forward(m, M.encode(r.text).map(t => t.id).slice(0, 8), {}); assert.equal(r.empty, false); assert.ok(tr.T >= 1); close(tr.probs[tr.T - 1].reduce((a, b) => a + b, 0), 1, 1e-9);
+  });
+  assert.equal(UI.sentence('  o   gato ', '', M.encode).text, 'o gato');
+});
+test('mapa em pé: cada bloco vira duas linhas, e nenhuma estação se perde', () => {
+  const nomes = ['Texto', 'Bloco 1 · Norm 1', 'Bloco 1 · Atenção', 'Bloco 1 · Norm 2', 'Bloco 1 · Residual 2', 'Bloco 2 · Norm 1', 'Bloco 2 · Norm 2', 'Logits'], st = nomes.map(name => ({ name })), reg = s => (/^Bloco/.test(s.name) ? s.name.slice(0, 7) : s.name);
+  const a = UI.mapRows(st, reg, false), b = UI.mapRows(st, reg, true); assert.equal(a.length, 4); assert.equal(b.length, 6);
+  [a, b].forEach(R => assert.deepEqual(R.flatMap(r => r.items), [...st.keys()]));
+});
+test('legenda quebrada em linhas não perde nem parte palavras', () => { const s = 'nenhuma informação passa de uma coluna para outra aqui', L = UI.wrapText(s, 20); assert.equal(L.join(' '), s); assert.ok(L.every(x => x.length <= 20)); });
 
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);
