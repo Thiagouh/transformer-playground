@@ -65,7 +65,7 @@
   function serif(text, size, color = '#FFFFFF') {
     const cv = document.createElement('canvas'), g = cv.getContext('2d'), fs = 72; g.font = `${fs}px ${SERIF}`;
     const w = Math.ceil(g.measureText(text).width) + 30; cv.width = w; cv.height = fs + 30; g.font = `${fs}px ${SERIF}`; g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 15, cv.height / 2 + 4);
-    const t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; const sp = new T3.Sprite(new T3.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(size * w / cv.height, size, 1); sp.renderOrder = 6; return sp;
+    const t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; const sp = new T3.Sprite(new T3.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(size * w / cv.height, size, 1); sp.userData.text = text; sp.renderOrder = 6; return sp;
   }
   function sym(parent, s, p, size = 0.8, color = '#EAF0FF') { const sp = serif(s, size, color); sp.position.set(...p); parent.add(sp); return sp; }
 

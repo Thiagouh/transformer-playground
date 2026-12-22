@@ -17,7 +17,16 @@
 
   /* ---------- cena ---------- */
   const canvas = $('#world');
-  const renderer = (W.renderer = new T3.WebGLRenderer({ canvas, antialias: true }));
+  // sem WebGL (placa bloqueada, navegador antigo) as páginas 2D continuam funcionando; só o 3D avisa que não abriu
+  let renderer;
+  try { renderer = new T3.WebGLRenderer({ canvas, antialias: true }); } catch (e) {
+    W.no3d = true; document.body.classList.add('no3d'); const nop = () => {};
+    renderer = { setPixelRatio: nop, setSize: nop, render: nop, setScissorTest: nop, setViewport: nop, setScissor: nop };
+  }
+  W.renderer = renderer;
+  // o navegador pode tomar a placa de vídeo de volta (muitas abas, celular em segundo plano): avisa e se recupera sozinho
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); document.body.classList.add('gllost'); });
+  canvas.addEventListener('webglcontextrestored', () => document.body.classList.remove('gllost'));
   // celular / tela de toque: menos pixels por quadro (o desenho fica um pouco menos nítido, mas bem mais leve)
   W.mobile = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width || 9999, screen.height || 9999) < 700;
   renderer.setPixelRatio(Math.min(W.mobile ? 1.5 : 2, window.devicePixelRatio || 1));
@@ -62,7 +71,9 @@
   W.isFlat = () => !!(W.cur && W.cur.kind === 'dive' && (W.cur.flat || (W.S.flat && !W.cur.no2d)));
   W.activeCam = () => (W.isFlat() ? ortho : camera);
   let flight = null;
+  // W.C.touched: a pessoa mexeu na câmera depois do último voo; nesse caso ninguém reenquadra sozinho
   W.fly = (to, dur = 1300) => {
+    C.touched = false; C.goal = to;
     const from = { t: C.t.clone(), r: C.r, th: C.th, ph: C.ph }, t0 = performance.now();
     let dth = to.th - from.th; while (dth > Math.PI) dth -= 2 * Math.PI; while (dth < -Math.PI) dth += 2 * Math.PI;
     flight = now => { let k = Math.min(1, (now - t0) / (dur / W.S.speed)); k = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
@@ -75,7 +86,7 @@
   const rectOf = () => { const r = canvas.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width || innerWidth, h: r.height || innerHeight }; };
   // zoom com o ponto (cx, cy) da tela parado; f < 1 aproxima
   function zoomAt(cx, cy, f) {
-    flight = null; const R = rectOf();
+    flight = null; C.touched = true; const R = rectOf();
     if (W.isFlat()) { // 2D: o ponto sob o ponteiro fica parado enquanto o zoom muda
       const nx = ((cx - R.l) / R.w) * 2 - 1, ny = -((cy - R.t) / R.h) * 2 + 1, a = R.w / R.h, nr = Math.max(1.5, Math.min(300, C.r * f));
       if (Number.isFinite(nx + ny)) { C.t.x += nx * (C.r - nr) * 0.5 * a; C.t.y += ny * (C.r - nr) * 0.5; } C.r = nr; return;
@@ -88,6 +99,7 @@
   }
   // desloca a vista acompanhando o dedo/ponteiro (dx, dy em pixels)
   function panBy(dx, dy) {
+    C.touched = true;
     if (W.isFlat()) { const k = C.r / rectOf().h; C.t.x -= dx * k; C.t.y += dy * k; return; }
     const k = C.r * 0.0016, right = new T3.Vector3().subVectors(camera.position, C.t).cross(camera.up).normalize(); C.t.addScaledVector(right, dx * k); C.t.y += dy * k;
   }
@@ -104,7 +116,7 @@
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
       if (drag.touch && drag.moved < 8) return; // um toque com o dedo tremendo ainda conta como clique
       if (W.isFlat() || drag.b === 2 || e.shiftKey) panBy(dx, dy);
-      else { C.th -= dx * 0.005; C.ph = Math.max(0.12, Math.min(1.55, C.ph - dy * 0.005)); }
+      else { C.touched = true; C.th -= dx * 0.005; C.ph = Math.max(0.12, Math.min(1.55, C.ph - dy * 0.005)); }
     } else if (!drag && e.pointerType !== 'touch') hover(e);
   });
   const lift = e => {
@@ -138,7 +150,7 @@
       if (keys.has('w') || keys.has('arrowup')) want.y += 1; if (keys.has('s') || keys.has('arrowdown')) want.y -= 1;
       if (keys.has('d')) want.x += 1; if (keys.has('a')) want.x -= 1;
       if (want.lengthSq() > 0) want.normalize().multiplyScalar(C.r * 0.75 * (keys.has('shift') ? 2.5 : 1));
-      const z = (keys.has('q') ? 1 : 0) - (keys.has('e') ? 1 : 0); if (z) { C.r = Math.max(1.5, Math.min(300, C.r * Math.exp(z * dt * 1.4 * (keys.has('shift') ? 2 : 1)))); flight = null; }
+      const z = (keys.has('q') ? 1 : 0) - (keys.has('e') ? 1 : 0); if (z) { C.r = Math.max(1.5, Math.min(300, C.r * Math.exp(z * dt * 1.4 * (keys.has('shift') ? 2 : 1)))); flight = null; C.touched = true; }
     }
     if (on && keys.size) {
       const fwd = new T3.Vector3().subVectors(C.t, camera.position).normalize(), flatF = fwd.clone(); flatF.y = 0; flatF.normalize();
@@ -150,7 +162,7 @@
     }
     vel.lerp(want, Math.min(1, dt * (want.lengthSq() ? 6 : 9)));
     if (vel.lengthSq() < 1e-4) { vel.set(0, 0, 0); return; }
-    C.t.addScaledVector(vel, dt); flight = null;
+    C.t.addScaledVector(vel, dt); flight = null; C.touched = true;
   }
   function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
   W.toggleFull = toggleFull;
@@ -164,7 +176,7 @@
     ctx.fillStyle = o.color || '#EAF0FF'; ctx.textBaseline = 'middle'; ctx.fillText(text, pad, cv.height / 2 + 2);
     const tex = new T3.CanvasTexture(cv); tex.colorSpace = T3.SRGBColorSpace; tex.anisotropy = 4;
     const sp = new T3.Sprite(new T3.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: o.depthTest !== false, fog: o.fog !== false }));
-    const h = o.size || 0.5; sp.scale.set(h * w / cv.height, h, 1); sp.renderOrder = 5;
+    const h = o.size || 0.5; sp.scale.set(h * w / cv.height, h, 1); sp.renderOrder = 5; sp.userData.text = text;
     if (o.at) sp.position.set(...o.at);
     return sp;
   };
@@ -276,11 +288,19 @@
     return W.S.tr;
   };
 
+  /* ---------- memória ---------- */
+  // Tirar um objeto da cena não libera a placa de vídeo: geometria, material e textura precisam de dispose().
+  // Descartar algo que ainda é usado em outro lugar não quebra nada: o three.js reenvia no próximo desenho.
+  W.clear = g => {
+    g.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
+    g.clear();
+  };
+
   /* ---------- gerenciador de cenas ---------- */
   W.cur = null;
   W.open = (name, opts = {}) => {
     if (W.cur && W.cur.leave) W.cur.leave();
-    W.clearAnims(); W.root.clear(); W.pickables = []; $('#tip').hidden = true; if ($('#faqref')) $('#faqref').hidden = true;
+    W.clearAnims(); W.clear(W.root); W.pickables = []; $('#tip').hidden = true; if ($('#faqref')) $('#faqref').hidden = true;
     const sc = W.scenes[name]; W.cur = sc; W.curName = name; W.curOpts = opts; W.curStep = null;
     document.body.dataset.scene = sc.kind || 'dive';
     sc.enter(opts);
@@ -295,9 +315,21 @@
 
   /* ---------- laço ---------- */
   let last = performance.now();
-  function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; walk(dt); if (flight) flight(now); runAnims(now); W.frameHooks.forEach(f => f(now, dt)); applyCam(); renderer.render(scene, W.activeCam());
-    if (IN.active) { const el = $('#insetbox'), r = el.getBoundingClientRect(); if (r.width > 10) { const x = r.left, y = innerHeight - r.bottom; IN.yaw += dt * 0.25; IN.camera.aspect = r.width / r.height; IN.camera.updateProjectionMatrix(); IN.camera.position.set(Math.sin(IN.yaw) * IN.r, IN.r * 0.45, Math.cos(IN.yaw) * IN.r); IN.camera.lookAt(0, 0, 0);
-      renderer.setScissorTest(true); renderer.setViewport(x, y, r.width, r.height); renderer.setScissor(x, y, r.width, r.height); renderer.render(IN.scene, IN.camera); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); } }
-    requestAnimationFrame(loop); }
+  const PAGE2D = new Set(['story', 'layer', 'faq', 'lab']); // páginas que cobrem a tela: não gasta GPU desenhando atrás delas
+  function loop(now) {
+    requestAnimationFrame(loop); // agenda antes: um erro num quadro não congela o site
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    walk(dt); if (flight) flight(now); runAnims(now); W.frameHooks.forEach(f => f(now, dt)); applyCam();
+    if (PAGE2D.has(document.body.dataset.scene)) return;
+    renderer.render(scene, W.activeCam());
+    if (!IN.active) return;
+    const r = $('#insetbox').getBoundingClientRect(); if (r.width <= 10) return;
+    const x = r.left, y = innerHeight - r.bottom; IN.yaw += dt * 0.25;
+    IN.camera.aspect = r.width / r.height; IN.camera.updateProjectionMatrix();
+    IN.camera.position.set(Math.sin(IN.yaw) * IN.r, IN.r * 0.45, Math.cos(IN.yaw) * IN.r); IN.camera.lookAt(0, 0, 0);
+    renderer.setScissorTest(true); renderer.setViewport(x, y, r.width, r.height); renderer.setScissor(x, y, r.width, r.height);
+    renderer.render(IN.scene, IN.camera);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  }
   requestAnimationFrame(loop);
 })();

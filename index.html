@@ -155,6 +155,7 @@ window.MathJax = {
     <button id="play" class="ic big" title="Percorrer o forward (espaço)">▶</button>
     <button id="next" class="ic" title="Próxima etapa (→)">›</button>
     <div class="stn"><span class="stcol"><small id="streg"></small><span id="stname">Visão geral</span><small id="stnext"></small></span><small id="stnum"></small></div>
+    <button class="ic recenter" title="Enquadrar a cena de novo">⌖</button>
     <select id="speed" title="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
   </div>
 </div>
@@ -188,6 +189,7 @@ window.MathJax = {
     <button id="splay" class="ic big" title="Reproduzir os passos (espaço)">▶</button>
     <button id="snext" class="ic" title="Próximo passo (→)">›</button>
     <div id="sdots"></div>
+    <button class="ic recenter" title="Enquadrar a cena de novo">⌖</button>
     <select id="sspeed" title="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
   </div>
 </div>
@@ -206,7 +208,9 @@ window.MathJax = {
 </section>
 <div class="hud br hint"><span class="h3d">W A S D / ↑ ↓ voar · Q E descer/subir · Shift rápido · roda: zoom no ponteiro · arrastar: girar · ← → etapas</span><span class="h2d">W A S D / ↑ ↓ andar · E Q aproximar/afastar · roda: zoom no ponteiro · arrastar: mover · ← → etapas</span></div>
 <div id="insetbox" class="map-only" hidden><div class="insethead"><b>espaço dos vetores</b><span id="insett"></span></div><small class="insetfoot">projeção 3D · clique para abrir</small><i id="insetgrip" title="arraste para mudar o tamanho"></i></div>
-<div id="legend" class="hud lg map-only"><i style="background:#F97316"></i>positivo <i style="background:#3B82F6"></i>negativo <span>· cada cubo = um número · cada coluna = uma palavra</span></div>
+<div id="dnote" class="hud dive-only" hidden></div>
+<div id="glmsg" role="status"><b class="m3">O 3D não abriu neste navegador (WebGL desligado).</b><span class="m3">As páginas 2D funcionam normalmente: abra uma etapa, o Laboratório ou as Dúvidas.</span><b class="ml">O navegador pausou o 3D.</b><span class="ml">Ele volta sozinho em instantes; se não voltar, recarregue a página.</span></div>
+<div id="legend" class="hud lg map-only"><i style="background:#F97316"></i>positivo <i style="background:#3B82F6"></i>negativo <span>· cubo = número · coluna = palavra</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>window.THREE || document.write('<script src="three.min.js"><\/script>')</script>
@@ -214,6 +218,7 @@ window.MathJax = {
 <script src="autograd.js"></script>
 <script src="model.js"></script>
 <script src="core.js"></script>
+<script src="frame.js"></script>
 <script src="map.js"></script>
 <script src="dives.js"></script>
 <script src="extra.js"></script>

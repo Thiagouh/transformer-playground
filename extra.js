@@ -256,8 +256,8 @@
           ['Camadas', 'a pilha de pesos, de longe', '#E2E8F0', () => W.push('camadas')],
           ['Como aprendeu', 'o treino que acabou de rodar', '#F87171', () => W.push('treino')]];
         P.forEach(([t, sub, col, fn], n) => { const x = (n - 1.5) * 5.2 + 0.5;
-          const card = W.box([x, 4.6, 0], [4.6, 3.6, 0.2], col, { op: 0.16 }); card.userData = { tip: `abrir: ${t}`, onClick: fn }; W.pickables.push(card); g.add(pop(card, fresh, n * 120));
-          const a = W.label(t + ' ▸', { size: 0.5, color: col, weight: 800, mono: false }); a.position.set(x, 5.4, 0.3); a.userData = { tip: `abrir: ${t}`, onClick: fn }; W.pickables.push(a); g.add(a);
+          const card = W.box([x, 4.6, 0], [4.6, 3.6, 0.2], col, { op: 0.16 }); Object.assign(card.userData, { tip: `abrir: ${t}`, onClick: fn }); W.pickables.push(card); g.add(pop(card, fresh, n * 120));
+          const a = W.label(t + ' ▸', { size: 0.5, color: col, weight: 800, mono: false }); a.position.set(x, 5.4, 0.3); Object.assign(a.userData, { tip: `abrir: ${t}`, onClick: fn }); W.pickables.push(a); g.add(a);
           const b = W.label(sub, { size: 0.26, color: '#C9D3F5', mono: false }); b.position.set(x, 4.3, 0.3); g.add(b); });
       }
     },

@@ -19,16 +19,15 @@
     if (room < rr.height) { rl.style.maxHeight = room + 'px'; rl.style.minHeight = '0'; const on = rl.querySelector('.ri.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
   }
   W.fitRail = fitRail;
-  // celular em pé: a tela é estreita, então centraliza a cena na largura e afasta a câmera até ela caber de lado a lado
-  function fitPortrait(v) {
-    if (!D || !D.g) return;
-    D.g.updateMatrixWorld(true); const bb = new T3.Box3().setFromObject(D.g); if (bb.isEmpty()) return;
-    const ct = bb.getCenter(new T3.Vector3()), sz = bb.getSize(new T3.Vector3()), cam = W.camera;
-    const hh = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.max(0.3, cam.aspect));
-    const need = (Math.max(sz.x, sz.z) / 2) / Math.tan(hh) * 1.08;
-    v.t.x = ct.x; v.t.z = ct.z; v.r = Math.min(Math.max(v.r, need), v.r * 2.2);
+  // enquadra o conteúdo da etapa na parte da tela que os painéis deixam livre (ver frame.js)
+  function frame(ms) {
+    if (!D || D.def.selfFrame || W.C.touched) return;
+    const a = D.def.view(ctxFull()), v = W.fitView(D.g, a.th, a.ph, { points: D.pts }), o = W.C.goal; if (!v) return;
+    const same = o && D.framed && Math.abs(o.r / v.r - 1) < 0.03 && o.t.distanceTo(v.t) < v.r * 0.03;
+    if (!same) W.fly(v, ms);
+    D.framed = true;
   }
-  { const n = document.getElementById('narr'); if (n && typeof ResizeObserver === 'function') new ResizeObserver(() => fitRail()).observe(n); }
+  { const n = document.getElementById('narr'); if (n && typeof ResizeObserver === 'function') new ResizeObserver(() => { fitRail(); if (D && D.framed) W.refit(500); }).observe(n); } // a fórmula chega depois do texto e muda a altura do quadro
   addEventListener('resize', () => requestAnimationFrame(fitRail));
   function dive(name, def) {
     W.scenes[name] = {
@@ -40,8 +39,8 @@
         D = { name, def, k: o.step || 0, ctx };
         W.curStep = () => (D ? D.k : 0);
         if (def.enter) def.enter(ctxFull());
-        render(true);
-        const v = def.view(ctxFull()); if (!def.selfFrame) { if (W.narrowPortrait) { fitPortrait(v); v.t.y -= v.r * 0.14; } else { if (!def.fitted) v.r *= 0.86; v.t.x -= v.r * 0.12; v.t.y -= v.r * 0.07; } } W.fly(v, 1500); // celular em pé: o texto fica embaixo, então a cena sobe
+        W.C.touched = false; render(true);
+        if (def.selfFrame) W.fly(def.view(ctxFull()), 1500);
       },
       leave() { stopPlay(); if (def.leave) def.leave(); if (def.beforeRender) def.beforeRender(); D = null; $('#rail').hidden = true; },
       key(e) {
@@ -52,7 +51,8 @@
         if (/^[1-8]$/.test(e.key) && def.tokens && +e.key <= W.S.words.length) { W.S.tok = +e.key - 1; render(false); return true; }
         return false;
       },
-      onExplain() { if (D && def.onExplain) def.onExplain(); },
+      onExplain() { if (D && def.onExplain) def.onExplain(); requestAnimationFrame(() => W.refit(500)); },
+      refit: ms => frame(ms),
     };
   }
   function stepsOf() { return typeof D.def.steps === 'function' ? D.def.steps(ctxFull()) : D.def.steps; }
@@ -63,9 +63,9 @@
   function stepTo(k) { if (!D) return; const n = stepsOf().length; if (k < 0 || k >= n) return; const fresh = k === D.k + 1; D.k = k; render(fresh); }
   function render(fresh) {
     if (D.def.beforeRender) D.def.beforeRender(); D.animMs = 0;
-    W.clearAnims(); W.root.clear(); W.pickables = [];
-    const c = ctxFull(), g = new T3.Group(); W.root.add(g); D.g = g;
-    D.def.build(g, D.k, fresh, c);
+    const draw = anim => { W.clearAnims(); W.clear(W.root); W.pickables = []; W.note(''); const g = new T3.Group(); W.root.add(g); D.g = g; D.def.build(g, D.k, anim, ctxFull()); };
+    const c = ctxFull(), measure = fresh && !D.def.selfFrame;
+    draw(fresh && !measure); // mede o desenho já pronto; a versão animada vem depois, com a câmera no lugar certo
     const steps = stepsOf(), st = steps[D.k];
     $('#dtitle').textContent = typeof D.def.title === 'function' ? D.def.title(c) : D.def.title;
     $('#nk').textContent = `${D.k + 1} / ${steps.length}`;
@@ -88,6 +88,9 @@
     if (D.def.layers) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); [...Array(W.S.model.cfg.L).keys()].forEach(l => { const b = document.createElement('button'); b.className = 'chip head' + (l === c.l ? ' on' : ''); b.textContent = `bloco ${l + 1}`; b.onclick = () => { D.ctx.l = l; render(false); }; ch.append(b); }); }
     $('#sprev').disabled = D.k === 0; $('#snext').disabled = D.k === steps.length - 1;
     requestAnimationFrame(fitRail);
+    if (!D.def.selfFrame) D.pts = W.pointsOf(D.g); // guardado: durante a animação as setas ainda estão curtas
+    fitRail(); frame(D.framed ? 900 : 1500);
+    if (measure) { if (D.def.beforeRender) D.def.beforeRender(); draw(true); }
     if (D.def.afterRender) D.def.afterRender(c, fresh);
   }
   $('#sprev').onclick = () => { stopPlay(); stepTo(D.k - 1); }; $('#snext').onclick = () => stepTo(D.k + 1);
@@ -122,11 +125,12 @@
     let m = 1e-9; fit.forEach(v => comps.forEach(c => { m = Math.max(m, Math.abs(E.dot(v, c))); }));
     const s = R / m; return { P: v => [E.dot(v, comps[0]) * s, E.dot(v, comps[1]) * s, E.dot(v, comps[2]) * s], s, explained: p.explained.reduce((a, b) => a + b, 0) };
   }
-  function axes3(parent, R = 5.5) { [[R, 0, 0], [0, R, 0], [0, 0, R]].forEach(a => parent.add(W.line([a.map(x => -x), a], '#3A4670', { op: 0.6, dash: 0.25 }))); }
+  function axes3(parent, R = 5.5) { [[R, 0, 0], [0, R, 0], [0, 0, R]].forEach(a => { const l = W.line([a.map(x => -x), a], '#3A4670', { op: 0.6, dash: 0.25 }); l.userData.nofit = true; parent.add(l); }); }
   const pm = (rows, d = 2) => '\\begin{pmatrix}' + rows.map(r => r.map(x => fmt(x, d)).join(' & ')).join(' \\\\ ') + '\\end{pmatrix}';
-  const vec = (v, d = 2) => '(' + v.map(x => fmt(x, d)).join(',\\ ') + ')';
+  // vetor comprido (modelos médio e grande): só o começo e o fim, para a fórmula não encolher até sumir
+  const vec = (v, d = 2) => '(' + (v.length > 6 ? v.slice(0, 3).map(x => fmt(x, d)).concat('\\dots', fmt(v[v.length - 1], d)) : v.map(x => fmt(x, d))).join(',\\ ') + ')';
   const wq = s => `\\text{“${s}”}`;
-  function plane2D(parent, center, size, color, name) { const pl = W.plane(size, color, { div: 8 }); pl.position.set(...center); parent.add(pl); if (name) txt(parent, name, [center[0] - size / 2 + 1.0, center[1] + size / 2 + 0.4, center[2]], { color, size: 0.42, mono: false, weight: 700 }); return pl; }
+  function plane2D(parent, center, size, color, name) { const pl = W.plane(size, color, { div: 8 }); pl.position.set(...center); parent.add(pl); if (name) txt(parent, name, [center[0] - size / 2 + 1.0, center[1] + size / 2 + 0.4, center[2]], { color, size: 0.5, mono: false, weight: 700 }); return pl; }
   function hull(P) { const pts = P.map(p => p.slice()).sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (pts.length < 3) return pts; const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; pts.forEach(p => { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); pts.slice().reverse().forEach(p => { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }); return lo.slice(0, -1).concat(up.slice(0, -1)); }
   function polygon(parent, pts, color, op = 0.14) { if (pts.length < 3) return; const sh = new T3.Shape(pts.map(p => new T3.Vector2(p[0], p[1]))); const m = new T3.Mesh(new T3.ShapeGeometry(sh), new T3.MeshBasicMaterial({ color, transparent: true, opacity: op, side: T3.DoubleSide, depthWrite: false })); m.position.z = 0.01; parent.add(m); parent.add(W.line(pts.concat([pts[0]]).map(p => [p[0], p[1], 0.02]), color, { op: 0.6, dash: 0.15 })); }
 
@@ -166,7 +170,7 @@
         .concat([{ txt: 'Experimento, fora da sequência do Transformer: a mesma palavra “banco” em duas frases. As duas viagens começam no mesmo ponto de E e terminam em lugares diferentes, porque o contexto entrou pela atenção.', tex: () => { const r = banco(); return `\\cos(\\text{banco}_{\\text{praça}},\\ \\text{banco}_{\\text{dinheiro}}):\\quad 1 \\;\\to\\; ${fmt(r.cos1, 2)}`; }, ana: 'Mesma palavra, viagens diferentes: o contexto decide o destino.' }]);
     },
     build(g, k, fresh, c) {
-      const tr = c.tr, S = stageList(tr), Em = W.S.model.E;
+      const tr = c.tr, S = stageList(tr), Em = W.S.model.E; let zoomTxt = '';
       const fit = Em.slice(1).concat(...S.map(s => s.M));
       const pr0 = linProj(fit, 5.2), base = new T3.Group(); base.position.y = 4.6; g.add(base); axes3(base, 6);
       const km = E.kmeans(Em.slice(1), 4, E.mulberry32(5)), cur = new Set(c.ids), stageK = k - 1, st = S[stageK];
@@ -178,26 +182,26 @@
       // vocabulário: nítido no passo 0, fundo nos outros
       Em.forEach((e, w) => {
         if (!w) return; const p = prV.P(e), bg = k > 0, inSent = cur.has(w);
-        const col = W.tokColor(km.assign[w - 1] + 4), s = W.sphere(p, bg ? 0.07 : 0.13, col, { op: bg ? 0.3 : 1, tip: `“${V[w]}”` }); base.add(k === 0 ? pop(s, fresh, w * 25) : s);
-        if (!bg || (stageK === S.length - 1 && w === tr.logits[tr.T - 1].indexOf(Math.max(...tr.logits[tr.T - 1])))) txt(base, V[w], [p[0] + 0.15, p[1] + 0.3, p[2]], { size: bg ? 0.42 : 0.32, color: bg ? '#FDE68A' : '#C9D3F5' });
+        const col = W.tokColor(km.assign[w - 1] + 4), s = W.sphere(p, bg ? 0.07 : 0.13, col, { op: bg ? 0.3 : 1, tip: `“${V[w]}”` }); s.userData.nofit = bg && !finalStage; base.add(k === 0 ? pop(s, fresh, w * 25) : s);
+        if (!bg || (stageK === S.length - 1 && w === tr.logits[tr.T - 1].indexOf(Math.max(...tr.logits[tr.T - 1])))) txt(base, V[w], [p[0] + 0.15, p[1] + 0.3, p[2]], { size: bg ? 0.5 : 0.42, color: bg ? '#FDE68A' : '#C9D3F5' });
         else if (bg && inSent && stageK <= 0) txt(base, V[w], [p[0] + 0.15, p[1] + 0.3, p[2]], { size: 0.26, color: '#5A6488' });
       });
       if (st) {
         c.words.forEach((w, i) => {
           const strong = i === c.i, col = W.tokColor(i), to = pr.P(st.M[i]), from = st.prev ? pr.P(st.prev[i]) : [0, 0, 0];
           if (st.prev) base.add(W.arrow([0, 0, 0], from, col, { r: 0.022, op: 0.22 })); // fantasma do estágio anterior
-          const ar = AR([0, 0, 0], st.prev ? from : to.map(x => x * 0.001), col, { r: strong ? 0.06 : 0.035, op: strong ? 1 : 0.7, label: `${w}`, lsize: strong ? 0.42 : 0.32, glow: strong ? 0.6 : 0.35, tip: `“${w}” · ${st.name} · clique para ver por dentro`, onClick: () => W.inspect(stageRecipe(stageK, i, c)) });
+          const ar = AR([0, 0, 0], st.prev ? from : to.map(x => x * 0.001), col, { r: strong ? 0.06 : 0.035, op: strong ? 1 : 0.7, label: `${w}`, lsize: strong ? 0.6 : 0.48, glow: strong ? 0.6 : 0.35, tip: `“${w}” · ${st.name} · clique para ver por dentro`, onClick: () => W.inspect(stageRecipe(stageK, i, c)) });
           base.add(ar);
           if (fresh) W.anim(1100, t => { const e = W.ease(t), s0 = st.prev ? from : [0, 0, 0]; ar.userData.set([0, 0, 0], s0.map((x, j) => x + (to[j] - x) * e)); }, null, 150 + i * 90); else ar.userData.set([0, 0, 0], to);
-          if (st.prev) { const dl = AR(from, fresh ? from.map((x, j) => x + (to[j] - x) * 0.001) : to, '#FDE68A', { r: strong ? 0.035 : 0.02, op: strong ? 1 : 0.6, glow: 0.8, label: strong ? st.dname : null, lsize: 0.3, lcol: '#FDE68A' }); base.add(dl); if (fresh) W.anim(1100, t => { const e = W.ease(t); dl.userData.set(from, from.map((x, j) => x + (to[j] - x) * Math.max(0.001, e))); }, null, 150 + i * 90); }
+          if (st.prev) { const dl = AR(from, fresh ? from.map((x, j) => x + (to[j] - x) * 0.001) : to, '#FDE68A', { r: strong ? 0.035 : 0.02, op: strong ? 1 : 0.6, glow: 0.8, label: strong ? st.dname : null, lsize: 0.45, lcol: '#FDE68A' }); base.add(dl); if (fresh) W.anim(1100, t => { const e = W.ease(t); dl.userData.set(from, from.map((x, j) => x + (to[j] - x) * Math.max(0.001, e))); }, null, 150 + i * 90); }
         });
         // trilha percorrida até aqui (do token selecionado)
         const path = S.slice(0, stageK + 1).map(s => pr.P(s.M[c.i])); if (path.length > 1) { base.add(W.line(path, W.tokColor(c.i), { op: 0.5, dash: 0.12 })); path.forEach(p => base.add(W.sphere(p, 0.05, W.tokColor(c.i), { op: 0.6 }))); }
         // régua de estágios
-        txt(g, `zoom ×${fmt(f / (5.2 / Math.max(...fit.map(nrm))), 1)}${finalStage ? ' · vocabulário mostrado só pela direção' : ''}`, [0, -0.2, 6.5], { size: 0.26, color: '#5A6488', mono: false });
+        zoomTxt = `zoom ×${fmt(f / (5.2 / Math.max(...fit.map(nrm))), 1)}${finalStage ? ' · vocabulário mostrado só pela direção' : ''} · `;
       }
       if (k === S.length + 1) { const r = banco(), all = [Em[M.ID.banco]].concat(r.a, r.b), fb = 5.2 / Math.max(...all.map(nrm)), pb = { P: v => pr0.P(v).map(x => x * fb) }; trail(base, pb, [Em[M.ID.banco]].concat(r.a), COL.q, fresh, true, 'banco (praça)'); trail(base, pb, [Em[M.ID.banco]].concat(r.b), COL.k, fresh, true, 'banco (dinheiro)'); }
-      txt(g, `direções fixas (PCA, ${fmt(pr0.explained * 100, 0)}% da variância) · o zoom se ajusta a cada passo`, [0, -0.7, 6.5], { size: 0.28, color: '#5A6488', mono: false });
+      W.note(`${zoomTxt}direções fixas (PCA, ${fmt(pr0.explained * 100, 0)}% da variância) · o zoom se ajusta a cada passo`);
     },
   });
   function stageRecipe(sk, i, c) {
@@ -213,7 +217,7 @@
   function trail(parent, pr, pts, col, fresh, strong, name) {
     const P = pts.map(pr.P); parent.add(W.line(P, col, { op: strong ? 0.95 : 0.45 }));
     P.forEach((p, k) => { parent.add(pop(W.sphere(p, k === P.length - 1 ? 0.15 : 0.08, col, { op: strong ? 1 : 0.6 }), fresh, k * 180)); });
-    if (name) txt(parent, name, [P[P.length - 1][0] + 0.2, P[P.length - 1][1] + 0.4, P[P.length - 1][2]], { color: col, size: 0.36 });
+    if (name) txt(parent, name, [P[P.length - 1][0] + 0.2, P[P.length - 1][1] + 0.4, P[P.length - 1][2]], { color: col, size: 0.5 });
   }
   function banco() {
     const run = s => { const t = M.encode(s); const tr = E.forward(W.S.model, t.map(x => x.id), W.FLAGS); return stagesOf(tr, t.findIndex(x => x.word === 'banco')); };
@@ -233,25 +237,25 @@
       { txt: c => `O ID diz qual linha ler. A linha é copiada e “${c.words[c.i]}” passa a ser um vetor de 4 números.`, tex: c => `X_0[${c.i}] = E[${c.ids[c.i]}] = ${vec(W.S.model.E[c.ids[c.i]])}` },
     ],
     build(g, k, fresh, c) {
-      const Em = W.S.model.E, rng = W.maxAbs(Em), rowY = w => 12.6 - w * 0.42, sx = j => -0.9 + j * 0.62;
+      const Em = W.S.model.E, rng = W.maxAbs(Em), dE = Em[0].length, half = Math.ceil(Em.length / 2), cw = Math.min(0.72, 5 / dE), blk = w => Math.floor(w / half), rowY = w => 12.2 - (w % half) * 0.78, sx = (j, w = 0) => -0.4 + j * cw + blk(w) * (dE * cw + 3), xR = sx(dE - 1, half) + 1.8;
       c.words.forEach((w, i) => {
-        const y = 10 - i * 1.3, l = txt(g, w, [-8, y, 0], { size: 0.62, bg: '#18213FDD', color: i === c.i ? '#FFFFFF' : '#C9D3F5' }); pop(l, fresh && k === 0, i * 150);
+        const y = 10 - i * Math.min(1.6, 11 / c.T), l = txt(g, w, [-8.4, y, 0], { size: 0.62, bg: '#18213FDD', color: i === c.i ? '#FFFFFF' : '#C9D3F5' }); pop(l, fresh && k === 0, i * 150);
         if (k >= 1) { const idl = txt(g, `ID ${c.ids[i]}`, [-5.6, y, 0], { size: 0.45, color: W.tokColor(i) }); pop(idl, fresh && k === 1, i * 150); }
-        if (k >= 2) { const y2 = rowY(c.ids[i]), pts = []; for (let s2 = 0; s2 <= 24; s2++) { const u = s2 / 24, e = u * u * (3 - 2 * u); pts.push([-4.6 + (-3.75 + 4.6) * u, y + (y2 - y) * e, 0]); } g.add(W.line(pts, W.tokColor(i), { op: i === c.i ? 1 : 0.5 })); }
+        if (k >= 2) { const w0 = c.ids[i], y2 = rowY(w0), xe = sx(0, w0) - 2.4, pts = []; for (let s2 = 0; s2 <= 24; s2++) { const u = s2 / 24, e = u * u * (3 - 2 * u); pts.push([-4.6 + (xe + 4.6) * u, y + (y2 - y) * e, 0]); } g.add(W.line(pts, W.tokColor(i), { op: i === c.i ? 1 : 0.5 })); }
       });
       if (k >= 2) Em.forEach((row, w) => {
         const used = c.ids.includes(w), sel = w === c.ids[c.i];
-        const ui = c.ids.indexOf(w); txt(g, V[w], [-2.55, rowY(w), 0], { size: used ? 0.36 : 0.3, color: sel ? '#FFFFFF' : used ? W.tokColor(ui) : '#5A6488', mono: true });
-        row.forEach((v, j) => { const b = W.box([sx(j), rowY(w), 0], [0.55, 0.36, 0.5], W.valColor(v, rng), { op: k === 3 && !used ? 0.25 : 1, tip: `E[${w} “${V[w]}”][d${j}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.param(`Linha de “${V[w]}” na tabela E, coordenada ${j + 1}: ${fmt(v, 3)}`, v, 'É um dos 120 números da tabela de embeddings, ajustado durante o treino.')) }); g.add(pop(b, fresh && k === 2, w * 18)); });
-        if (sel && k === 3) g.add(W.box([sx(1.5), rowY(w), 0], [2.7, 0.46, 0.62], '#FFFFFF', { op: 0.12 }));
+        const ui = c.ids.indexOf(w); txt(g, V[w], [sx(0, w) - 1.25, rowY(w), 0], { size: used ? 0.52 : 0.42, color: sel ? '#FFFFFF' : used ? W.tokColor(ui) : '#5A6488', mono: true });
+        row.forEach((v, j) => { const b = W.box([sx(j, w), rowY(w), 0], [cw * 0.88, 0.66, 0.5], W.valColor(v, rng), { op: k === 3 && !used ? 0.25 : 1, tip: `E[${w} “${V[w]}”][d${j}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.param(`Linha de “${V[w]}” na tabela E, coordenada ${j + 1}: ${fmt(v, 3)}`, v, 'É um dos 120 números da tabela de embeddings, ajustado durante o treino.')) }); g.add(pop(b, fresh && k === 2, w * 18)); });
+        if (sel && k === 3) g.add(W.box([sx((dE - 1) / 2, w), rowY(w), 0], [dE * cw + 0.2, 0.78, 0.62], '#FFFFFF', { op: 0.12 }));
       });
-      if (k >= 2) { txt(g, 'tabela E', [sx(1.5), 14.2, 0], { size: 0.62, color: COL.param, mono: false, weight: 700 }); txt(g, `${Em.length} linhas (palavras) × ${Em[0].length} colunas (números)`, [sx(1.5), 13.55, 0], { size: 0.3, color: '#8A94B8', mono: false }); Em[0].forEach((_, j) => txt(g, 'd' + (j + 1), [sx(j), 13.0, 0], { size: 0.26, color: '#6B7699' })); }
+      if (k >= 2) { txt(g, 'tabela E', [(sx(0) + sx(dE - 1, half)) / 2, 14.5, 0], { size: 0.8, color: COL.param, mono: false, weight: 700 }); txt(g, `${Em.length} linhas (palavras) × ${Em[0].length} colunas (números)`, [(sx(0) + sx(dE - 1, half)) / 2, 13.75, 0], { size: 0.46, color: '#8A94B8', mono: false }); [0, half].forEach(w => Em[0].forEach((_, j) => txt(g, 'd' + (j + 1), [sx(j, w), 12.95, 0], { size: Math.min(0.36, cw * 0.6), color: '#6B7699' }))); }
       if (k === 3) c.ids.forEach((id, i) => Em[id].forEach((v, j) => {
-        const to = [sx(Em[0].length - 1) + 2.6 + i * 1.0, 3 + j * Math.min(0.75, 7 / Em[0].length), 0], from = [sx(j), rowY(id), 0], b = W.box(from, [0.62, 0.62, 0.62], W.valColor(v, rng), { tip: `X₀[“${c.words[i]}”][d${j}] = E[${id}][${j}] = ${fmt(v, 3)}`, op: i === c.i ? 1 : 0.65 }); g.add(b);
+        const to = [xR + 0.4 + i * 1.3, 4 + j * Math.min(0.95, 7.5 / dE), 0], from = [sx(j, id), rowY(id), 0], b = W.box(from, [0.8, Math.min(0.8, 6.4 / dE), 0.62], W.valColor(v, rng), { tip: `X₀[“${c.words[i]}”][d${j}] = E[${id}][${j}] = ${fmt(v, 3)}`, op: i === c.i ? 1 : 0.65 }); g.add(b);
         if (fresh) W.anim(900, t => { const e = W.ease(t); b.position.set(from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e + Math.sin(Math.PI * e) * 1.5, 0); }, null, i * 200 + j * 60); else b.position.set(...to);
-        if (j === 0) txt(g, c.words[i], [to[0], 2.2, 0], { size: 0.34, color: W.tokColor(i) });
+        if (j === 0) txt(g, c.words[i], [to[0], 3.1, 0], { size: 0.46, color: W.tokColor(i) });
       }));
-      if (k === 3) txt(g, 'X₀: um vetor por token', [sx(Em[0].length - 1) + 2.6 + (c.T - 1) * 0.5, 3 + Em[0].length * Math.min(0.75, 7 / Em[0].length) + 0.4, 0], { size: 0.42, color: COL.act, mono: false });
+      if (k === 3) txt(g, 'X₀: um vetor por token', [xR + 0.4 + (c.T - 1) * 0.65, 4 + dE * Math.min(0.95, 7.5 / dE) + 0.5, 0], { size: 0.56, color: COL.act, mono: false });
     },
   });
 
@@ -276,7 +280,7 @@
         if (k >= 2) grow(base, [0, 0, 0], x, '#FFFFFF', { r: strong ? 0.055 : 0.035, op, label: strong ? `X ${c.words[i]}` : null, glow: 0.6 }, fresh && k === 2, 900 + i * 100);
       });
       if (k === 3) { const e = tr.X0[c.i]; for (let p = 0; p < M.CFG.T; p++) { const q = pr.P(E.vadd(e, P8[p])); base.add(pop(W.sphere(q, 0.12, p === c.i ? '#FFFFFF' : COL.pos, { tip: `“${c.words[c.i]}” na posição ${p}` }), fresh, p * 120)); txt(base, `${p}`, [q[0] + 0.18, q[1] + 0.25, q[2]], { size: 0.3, color: COL.pos }); } }
-      txt(g, 'projeção linear 4D → 3D', [0, -0.6, 5.5], { size: 0.3, color: '#5A6488', mono: false });
+      W.note(`projeção linear ${W.S.model.cfg.d}D → 3D`);
     },
   });
 
@@ -295,18 +299,18 @@
         txt: 'Se o vetor de entrada fosse 3× maior (fantasmas), o resultado seria o mesmo: a normalização ignora a escala. Isso mantém as ativações estáveis camada após camada.', tex: '\\mathrm{LN}(c\\,x) = \\mathrm{LN}(x)\\quad (c > 0)' },
     ],
     build(g, k, fresh, c) {
-      const { x, r } = nx(c), S = 1.4, xs = j => -2.4 + j * 1.6;
+      const { x, r } = nx(c), S = 1.4, n = x.length, sp = Math.min(1.6, 13 / n), xs = j => (j - (n - 1) / 2) * sp, hw = (n * sp) / 2 + 0.3;
       const vals = [x, x, r.centered, r.xhat, r.y, r.y][k], prev = [x, x, x, r.centered, r.xhat, r.y][k];
-      g.add(W.line([[-3.5, 0, 0], [3.5, 0, 0]], '#5A6488', { op: 0.8 }));
-      for (let j = 0; j < 4; j++) {
-        const b = W.bar(xs(j), 0, vals[j] * S, vals[j] >= 0 ? '#F97316' : '#3B82F6', { w: 0.9, d: 0.9, tip: `coordenada d${j} = ${fmt(vals[j], 3)}` }); g.add(b);
+      g.add(W.line([[-hw, 0, 0], [hw, 0, 0]], '#5A6488', { op: 0.8 }));
+      for (let j = 0; j < n; j++) {
+        const b = W.bar(xs(j), 0, vals[j] * S, vals[j] >= 0 ? '#F97316' : '#3B82F6', { w: sp * 0.56, d: 0.9, tip: `coordenada d${j} = ${fmt(vals[j], 3)}` }); g.add(b);
         if (fresh && k >= 2 && k <= 4) W.anim(900, t => { const v = prev[j] + (vals[j] - prev[j]) * W.ease(t), hh = Math.max(0.02, Math.abs(v * S)); b.scale.y = hh; b.position.y = v >= 0 ? hh / 2 : -hh / 2; b.material.color.set(v >= 0 ? '#F97316' : '#3B82F6'); });
         txt(g, `d${j}`, [xs(j), -0.45 + Math.min(0, vals[j] * S), 0.6], { size: 0.32, color: '#8A94B8' });
         txt(g, fmt(vals[j], 2), [xs(j), Math.max(0, vals[j] * S) + 0.4, 0], { size: 0.36 });
-        if (k === 5) { const gh = W.bar(xs(j) - 0.55, 0, x[j] * 3 * S * 0.5, '#94A3B8', { w: 0.3, d: 0.3, op: 0.35 }); g.add(gh); }
+        if (k === 5) { const gh = W.bar(xs(j) - sp * 0.36, 0, x[j] * 3 * S * 0.5, '#94A3B8', { w: sp * 0.19, d: 0.3, op: 0.35 }); g.add(gh); }
       }
-      if (k === 1 || k === 2) { const y = k === 1 ? r.mean * S : 0, pl = W.box([0, y, 0], [7, 0.03, 1.6], COL.pos, { op: 0.5, glow: 0.8 }); g.add(pl); if (fresh && k === 2) W.anim(900, t => { pl.position.y = r.mean * S * (1 - W.ease(t)); }); txt(g, 'μ', [3.9, y, 0], { color: COL.pos, size: 0.5 }); }
-      if (k >= 3) [1, -1].forEach(s => { g.add(W.line([[-3.5, s * S, 0], [3.5, s * S, 0]], COL.norm, { dash: 0.15 })); txt(g, s > 0 ? '+1' : '−1', [3.9, s * S, 0], { color: COL.norm, size: 0.36 }); });
+      if (k === 1 || k === 2) { const y = k === 1 ? r.mean * S : 0, pl = W.box([0, y, 0], [hw * 2, 0.03, 1.6], COL.pos, { op: 0.5, glow: 0.8 }); g.add(pl); if (fresh && k === 2) W.anim(900, t => { pl.position.y = r.mean * S * (1 - W.ease(t)); }); txt(g, 'μ', [hw + 0.5, y, 0], { color: COL.pos, size: 0.5 }); }
+      if (k >= 3) [1, -1].forEach(s => { g.add(W.line([[-hw, s * S, 0], [hw, s * S, 0]], COL.norm, { dash: 0.15 })); txt(g, s > 0 ? '+1' : '−1', [hw + 0.5, s * S, 0], { color: COL.norm, size: 0.36 }); });
     },
   });
   function nx(c) {
@@ -329,19 +333,19 @@
       { txt: 'Query e Key vivem no mesmo tipo de plano e serão comparadas lá. A próxima cena mostra essa comparação (Q·K).', tex: '\\text{score}_{ij} = \\cy{q_i} \\cdot \\am{k_j}' },
     ],
     build(g, k, fresh, c) {
-      const hd = c.L.heads[c.h], Wm = c.blk.heads[c.h], x = c.L.attnIn[c.i], rx = W.maxAbs([x]);
+      const hd = c.L.heads[c.h], Wm = c.blk.heads[c.h], x = c.L.attnIn[c.i], rx = W.maxAbs([x]), n0 = x.length, xs = Math.min(0.9, 9 / n0), ws = Math.min(0.62, 2.7 / n0), xy = j => 4.75 + (j - (n0 - 1) / 2) * xs, xt = xy(n0 - 1);
       const rows = [['Q', 'Wq', COL.q, 9.2], ['K', 'Wk', COL.k, 5.2], ['V', 'Wv', COL.v, 1.2]];
-      x.forEach((v, j) => { const b = W.box([-8, 3.4 + j * 0.9, 0], [0.75, 0.75, 0.75], W.valColor(v, rx), { tip: `x[d${j}] = ${fmt(v, 3)}` }); g.add(pop(b, fresh && k === 0, j * 90)); txt(g, fmt(v, 2), [-9.1, 3.4 + j * 0.9, 0], { size: 0.3 }); });
-      txt(g, `x · ${c.words[c.i]}`, [-8, 7.4, 0], { color: W.tokColor(c.i), size: 0.45 });
+      x.forEach((v, j) => { const b = W.box([-8, xy(j), 0], [xs * 0.83, xs * 0.83, xs * 0.83], W.valColor(v, rx), { tip: `x[d${j}] = ${fmt(v, 3)}` }); g.add(pop(b, fresh && k === 0, j * 90)); txt(g, fmt(v, 2), [-9.1, xy(j), 0], { size: Math.min(0.42, xs * 0.6) }); });
+      txt(g, `x · ${c.words[c.i]}`, [-8, xt + 0.95, 0], { color: W.tokColor(c.i), size: 0.55 });
       const allR = Math.max(...['Q', 'K', 'V'].map(n => W.maxAbs(hd[n]))), sc = 1.7 / allR;
       rows.forEach(([n, wn, col, y], r) => {
-        if (k >= 1) { const M2 = Wm[wn], rw = W.maxAbs(M2); M2.forEach((row, a) => row.forEach((v, b) => g.add(pop(W.box([-3.4 + b * 0.62, y - 0.95 + a * 0.62, 0], [0.55, 0.55, 0.3], W.valColor(v, rw), { tip: `W_${n}[${a}][${b}] = ${fmt(v, 3)}` }), fresh && k === 1, r * 200 + (a * 2 + b) * 40)))); txt(g, `W_${n}`, [-3.1, y + 1.85, 0], { color: col, size: 0.45, mono: false, weight: 700 }); }
+        if (k >= 1) { const M2 = Wm[wn], rw = W.maxAbs(M2); M2.forEach((row, a) => row.forEach((v, b) => g.add(pop(W.box([-3.4 + b * 0.62, y + (a - (n0 - 1) / 2) * ws, 0], [0.55, ws * 0.88, 0.3], W.valColor(v, rw), { tip: `W_${n}[${a}][${b}] = ${fmt(v, 3)}` }), fresh && k === 1, r * 200 + (a * 2 + b) * 40)))); txt(g, `W_${n}`, [-3.1, y + ws * n0 / 2 + 0.4, 0], { color: col, size: 0.5, mono: false, weight: 700 }); }
         if (k >= 2) {
           const pl = new T3.Group(), cy = k === 4 && n === 'K' ? rows[0][3] : y; pl.position.set(4, cy, 0); g.add(pl);
           if (!(k === 4 && n === 'K')) plane2D(g, [4, cy, 0], 4, col, n === 'Q' ? 'plano Q' : n === 'K' ? 'plano K' : 'plano V');
           if (fresh && k === 4 && n === 'K') W.anim(1100, t => { pl.position.y = y + (cy - y) * W.ease(t); });
-          const M2 = hd[n]; M2.forEach((v, i) => { if (k === 2 && i !== c.i) return; const strong = i === c.i; grow(pl, [0, 0, 0], [v[0] * sc, v[1] * sc, 0], k === 4 ? col : (k === 2 ? col : W.tokColor(i)), { r: strong ? 0.05 : 0.03, op: strong ? 1 : 0.6, label: k >= 3 ? `${n.toLowerCase()} ${c.words[i]}` : n.toLowerCase(), lsize: 0.32, tip: `${n}[“${c.words[i]}”] = (${fmt(v[0], 3)}, ${fmt(v[1], 3)}) · clique para ver a conta`, onClick: () => W.inspect(W.R.qkv(c.l, c.h, n, i, 0)) }, fresh && (k === 2 || k === 3), 300 + i * 80 + rows.findIndex(rr => rr[0] === n) * 250); });
-          if (k === 2) g.add(W.line([[-7.5, 5, 0], [-3.7, y, 0], [2, y, 0]], col, { dash: 0.2, op: 0.7 }));
+          const M2 = hd[n]; M2.forEach((v, i) => { if (k === 2 && i !== c.i) return; const strong = i === c.i; grow(pl, [0, 0, 0], [v[0] * sc, v[1] * sc, 0], k === 4 ? col : (k === 2 ? col : W.tokColor(i)), { r: strong ? 0.05 : 0.03, op: strong ? 1 : 0.6, label: k >= 3 ? `${n.toLowerCase()} ${c.words[i]}` : n.toLowerCase(), lsize: 0.42, tip: `${n}[“${c.words[i]}”] = (${fmt(v[0], 3)}, ${fmt(v[1], 3)}) · clique para ver a conta`, onClick: () => W.inspect(W.R.qkv(c.l, c.h, n, i, 0)) }, fresh && (k === 2 || k === 3), 300 + i * 80 + rows.findIndex(rr => rr[0] === n) * 250); });
+          if (k === 2) g.add(W.line([[-7.4, 4.75, 0], [-4, y, 0], [2, y, 0]], col, { dash: 0.2, op: 0.7 }));
         }
       });
     },
@@ -368,25 +372,25 @@
       const hd = c.L.heads[c.h], q = hd.Q[c.i], sc = 3.1 / Math.max(W.maxAbs(hd.Q), W.maxAbs(hd.K)), C0 = [-3, 3.6, 0];
       const pl = new T3.Group(); pl.position.set(...C0); g.add(pl); plane2D(g, C0, 8, COL.att, `espaço da cabeça ${c.h + 1}`);
       const fut = j => W.FLAGS.causal && j > c.i;
-      if (k >= 1) hd.K.forEach((kv, j) => { const red = k >= 5 && fut(j); grow(pl, [0, 0, 0], [kv[0] * sc, kv[1] * sc, 0], red ? COL.neg : COL.k, { r: 0.035, op: red ? 0.35 : 1, label: `k ${c.words[j]}`, lsize: 0.32, tip: `k[“${c.words[j]}”] · clique para ver a nota`, onClick: () => W.inspect(W.R.score(c.l, c.h, c.i, j)) }, fresh && k === 1, j * 120); });
-      if (k >= 2) grow(pl, [0, 0, 0], [q[0] * sc, q[1] * sc, 0], COL.q, { r: 0.06, label: `q ${c.words[c.i]}`, lsize: 0.38, glow: 0.6 }, fresh && k === 2);
+      if (k >= 1) hd.K.forEach((kv, j) => { const red = k >= 5 && fut(j); grow(pl, [0, 0, 0], [kv[0] * sc, kv[1] * sc, 0], red ? COL.neg : COL.k, { r: 0.035, op: red ? 0.35 : 1, label: `k ${c.words[j]}`, lsize: 0.5, tip: `k[“${c.words[j]}”] · clique para ver a nota`, onClick: () => W.inspect(W.R.score(c.l, c.h, c.i, j)) }, fresh && k === 1, j * 120); });
+      if (k >= 2) grow(pl, [0, 0, 0], [q[0] * sc, q[1] * sc, 0], COL.q, { r: 0.06, label: `q ${c.words[c.i]}`, lsize: 0.56, glow: 0.6 }, fresh && k === 2);
       if (k === 3) { const qn = E.norm(q), u = [q[0] / qn, q[1] / qn]; hd.K.forEach((kv, j) => { const t = kv[0] * u[0] + kv[1] * u[1], foot = [u[0] * t * sc, u[1] * t * sc, 0.02], tip = [kv[0] * sc, kv[1] * sc, 0.02]; pl.add(W.line([tip, foot], '#FDE68A', { dash: 0.12, op: 0.8 })); pl.add(W.line([[0, 0, 0.03], foot], W.tokColor(j), { op: 0.9 })); pl.add(W.sphere(foot, 0.08, W.tokColor(j))); }); }
       // barras
       if (k >= 3 && k <= 7) {
-        const bx = j => 4 + j * 1.0, base = 3.6, rows = [null, null, null, hd.S[c.i], hd.Ss[c.i], hd.Sm[c.i], hd.Sm[c.i].map(x => (x === -Infinity ? 0 : Math.exp(x))), hd.A[c.i]];
+        const bx = j => 3.6 + j * 1.35, base = 3.6, rows = [null, null, null, hd.S[c.i], hd.Ss[c.i], hd.Sm[c.i], hd.Sm[c.i].map(x => (x === -Infinity ? 0 : Math.exp(x))), hd.A[c.i]];
         const vals = rows[k], prevV = rows[k - 1] || vals.map(() => 0), mx = k === 6 ? Math.max(...vals) : k === 7 ? 1 : Math.max(1e-9, ...hd.S[c.i].map(Math.abs)), H = k === 7 ? 4 : 3;
         g.add(W.line([[bx(0) - 0.7, base, 0], [bx(c.T - 1) + 0.7, base, 0]], '#5A6488'));
         vals.forEach((v, j) => {
           const ninf = v === -Infinity, col = ninf ? COL.neg : k === 7 ? COL.att : k === 6 ? '#F9A8D4' : v >= 0 ? COL.k : '#3B82F6';
-          const hgt = ninf ? -3.2 : (v / mx) * H, b = W.bar(bx(j), 0, hgt, col, { base, w: 0.62, d: 0.62, op: ninf ? 0.5 : 1, tip: `${c.words[j]}: ${fmt(v, 3)} · clique para ver por dentro`, onClick: () => W.inspect(k <= 4 && !ninf ? W.R.score(c.l, c.h, c.i, j) : W.R.attn(c.l, c.h, c.i, j)) }); g.add(b);
+          const hgt = ninf ? -3.2 : (v / mx) * H, b = W.bar(bx(j), 0, hgt, col, { base, w: 0.85, d: 0.85, op: ninf ? 0.5 : 1, tip: `${c.words[j]}: ${fmt(v, 3)} · clique para ver por dentro`, onClick: () => W.inspect(k <= 4 && !ninf ? W.R.score(c.l, c.h, c.i, j) : W.R.attn(c.l, c.h, c.i, j)) }); g.add(b);
           if (fresh && k >= 4 && prevV) { const pv = prevV[j] === -Infinity ? -3.2 : k === 7 ? (hd.Sm[c.i][j] === -Infinity ? 0 : Math.exp(hd.Sm[c.i][j]) / Math.max(...rows[6]) * 3) : (prevV[j] / (k === 6 ? Math.max(1e-9, ...hd.S[c.i].map(Math.abs)) : mx)) * 3; W.anim(900, t => { const hh = pv + (hgt - pv) * W.ease(t), aa = Math.max(0.02, Math.abs(hh)); b.scale.y = aa; b.position.y = base + (hh >= 0 ? aa / 2 : -aa / 2); }); } else if (fresh && k === 3) pop(b, true, j * 120);
-          txt(g, c.words[j], [bx(j), base - 0.5 + Math.min(0, hgt), 0.5], { size: 0.3, color: W.tokColor(j) });
-          txt(g, ninf ? '−∞' : fmt(v, 2), [bx(j), base + Math.max(0, hgt) + 0.35, 0], { size: 0.32, color: ninf ? COL.neg : '#EAF0FF' });
+          txt(g, c.words[j], [bx(j), base - 0.5 + Math.min(0, hgt), 0.5], { size: 0.48, color: W.tokColor(j) });
+          txt(g, ninf ? '−∞' : fmt(v, 2), [bx(j), base + Math.max(0, hgt) + 0.4, 0], { size: 0.48, color: ninf ? COL.neg : '#EAF0FF' });
         });
         if (k === 7) { let y = base; hd.A[c.i].forEach((a, j) => { if (a <= 0) return; g.add(W.box([bx(c.T) + 0.8, y + a * 2, 0], [0.6, Math.max(0.01, a * 4 - 0.03), 0.6], W.tokColor(j), { tip: `${c.words[j]}: ${fmt(a * 100, 1)}%` })); y += a * 4; }); txt(g, 'Σ = 1', [bx(c.T) + 0.8, y + 0.4, 0], { size: 0.4, color: COL.att }); }
       }
-      if (k === 8) { const ox = 6.5; hd.A.forEach((row, qi) => row.forEach((a, kj) => { const masked = hd.Sm[qi][kj] === -Infinity, hgt = masked ? 0.04 : 0.06 + a * 3; const b = W.box([ox + kj * 0.85, 0.5 + hgt / 2 - 1.2, (qi - (c.T - 1) / 2) * 0.85], [0.7, hgt, 0.7], masked ? '#4C1D24' : W.DARK.clone().lerp(new T3.Color(COL.att), 0.25 + 0.75 * a), { op: qi === c.i ? 1 : 0.55, tip: masked ? `${c.words[qi]} não vê ${c.words[kj]}` : `${c.words[qi]} → ${c.words[kj]}: ${fmt(a, 3)}`, onClick: () => W.inspect(W.R.attn(c.l, c.h, qi, kj)) }); g.add(pop(b, fresh, (qi * c.T + kj) * 30)); }));
-        c.words.forEach((w, j) => { txt(g, w, [ox + j * 0.85, -1, (c.T - 1) / 2 * 0.85 + 0.9], { size: 0.28, color: W.tokColor(j) }); txt(g, w, [ox - 1.2, -0.9, (j - (c.T - 1) / 2) * 0.85], { size: 0.28, color: W.tokColor(j) }); }); }
+      if (k === 8) { const ox = 4.4, A8 = 1.25; hd.A.forEach((row, qi) => row.forEach((a, kj) => { const masked = hd.Sm[qi][kj] === -Infinity, hgt = masked ? 0.04 : 0.06 + a * 3; const b = W.box([ox + kj * A8, 0.5 + hgt / 2 - 1.2, (qi - (c.T - 1) / 2) * A8], [1.05, hgt, 1.05], masked ? '#4C1D24' : W.DARK.clone().lerp(new T3.Color(COL.att), 0.25 + 0.75 * a), { op: qi === c.i ? 1 : 0.55, tip: masked ? `${c.words[qi]} não vê ${c.words[kj]}` : `${c.words[qi]} → ${c.words[kj]}: ${fmt(a, 3)}`, onClick: () => W.inspect(W.R.attn(c.l, c.h, qi, kj)) }); g.add(pop(b, fresh, (qi * c.T + kj) * 30)); }));
+        c.words.forEach((w, j) => { txt(g, w, [ox + j * A8, -1, (c.T - 1) / 2 * A8 + 1.2], { size: 0.46, color: W.tokColor(j) }); txt(g, w, [ox - 1.6, -0.9, (j - (c.T - 1) / 2) * A8], { size: 0.46, color: W.tokColor(j) }); }); }
     },
   });
   function bestK(c) { const r = c.L.heads[c.h].S[c.i]; let b = 0; r.forEach((v, j) => { if ((!W.FLAGS.causal || j <= c.i) && v > r[b]) b = j; }); return b; }
@@ -406,20 +410,20 @@
         txt: 'Isto não escolhe o próximo token. O resultado é um AJUSTE (ΔE) que será somado ao vetor do token: ele empurra “bebeu” na direção de “o que eu sei sobre quem bebeu”. Como “torre” que, perto de “Eiffel”, é empurrada para “Torre Eiffel”. As duas cabeças propõem ajustes em paralelo, juntados por W_O.', tex: '\\mathrm{Atn} = [\\,O_1 \\mid O_2\\,]\\,W_O + b_O \\in \\mathbb{R}^{T\\times 4}' },
     ],
     build(g, k, fresh, c) {
-      const hd = c.L.heads[c.h], a = hd.A[c.i], Vv = hd.V, sc = 2.9 / W.maxAbs(Vv), C0 = [-1.5, 3.6, 0];
+      const hd = c.L.heads[c.h], a = hd.A[c.i], Vv = hd.V, sc = 3.5 / W.maxAbs(Vv), C0 = [-1.5, 3.6, 0];
       const pl = new T3.Group(); pl.position.set(...C0); g.add(pl); plane2D(g, C0, 8, COL.v, `plano V · cabeça ${c.h + 1}`);
       const vis = j => !W.FLAGS.causal || j <= c.i, P = v => [v[0] * sc, v[1] * sc, 0];
       if (k >= 4) polygon(pl, hull(Vv.filter((_, j) => vis(j)).map(P)), COL.v);
       Vv.forEach((v, j) => {
         const op = vis(j) ? (k >= 2 ? 0.25 : 1) : 0.15;
-        grow(pl, [0, 0, 0], P(v), COL.v, { r: 0.035, op, label: k < 2 ? `v ${c.words[j]}` : null, lsize: 0.32, tip: `v[“${c.words[j]}”] = (${fmt(v[0], 3)}, ${fmt(v[1], 3)})` }, fresh && k === 0, j * 120);
-        if (k === 1 && vis(j)) txt(pl, `×${fmt(a[j], 2)}`, [P(v)[0], P(v)[1] - 0.45, 0.1], { size: 0.4, color: COL.att });
+        grow(pl, [0, 0, 0], P(v), COL.v, { r: 0.035, op, label: k < 2 ? `v ${c.words[j]}` : null, lsize: 0.5, tip: `v[“${c.words[j]}”] = (${fmt(v[0], 3)}, ${fmt(v[1], 3)})` }, fresh && k === 0, j * 120);
+        if (k === 1 && vis(j)) txt(pl, `×${fmt(a[j], 2)}`, [P(v)[0], P(v)[1] - 0.45, 0.1], { size: 0.52, color: COL.att });
       });
-      if (k === 2) Vv.forEach((v, j) => { if (!vis(j)) return; const ar = AR([0, 0, 0], P(v), W.tokColor(j), { r: 0.045, label: `${fmt(a[j], 2)}·v`, lsize: 0.3 }); pl.add(ar); if (fresh) moveArrow(ar, [[0, 0, 0], P(v)], [[0, 0, 0], P(E.vscale(v, a[j]))], j * 120); else ar.userData.set([0, 0, 0], P(E.vscale(v, a[j]))); });
+      if (k === 2) Vv.forEach((v, j) => { if (!vis(j)) return; const ar = AR([0, 0, 0], P(v), W.tokColor(j), { r: 0.045, label: a[j] > 0.02 ? `${fmt(a[j], 2)}·v` : null, lsize: 0.5 }); pl.add(ar); if (fresh) moveArrow(ar, [[0, 0, 0], P(v)], [[0, 0, 0], P(E.vscale(v, a[j]))], j * 120); else ar.userData.set([0, 0, 0], P(E.vscale(v, a[j]))); });
       if (k >= 3) { let acc = [0, 0]; Vv.forEach((v, j) => { if (!vis(j) || a[j] < 1e-6) return; const from = acc.slice(), to = E.vadd(acc, E.vscale(v, a[j])); const ar = AR(P(from), P(from).map((x, d) => x + 1e-3 * d), W.tokColor(j), { r: 0.045 }); pl.add(ar); if (fresh && k === 3) moveArrow(ar, [[0, 0, 0], P(E.vscale(v, a[j]))], [P(from), P(to)], j * 350); else ar.userData.set(P(from), P(to)); acc = to; }); }
-      if (k >= 4) grow(pl, [0, 0, 0], P(hd.O[c.i]), COL.att, { r: 0.07, label: `O ${c.words[c.i]}`, lsize: 0.4, glow: 0.7, tip: 'clique para ver a conta', onClick: () => W.inspect(W.R.mix(c.l, c.h, c.i, 0)) }, fresh && k === 4);
-      if (k === 5) { const L = c.L, xs = 5.2; L.concat[c.i].forEach((v, d) => g.add(pop(W.box([xs, 2.2 + d * 0.8, 0], [0.65, 0.65, 0.65], W.valColor(v, W.maxAbs(L.concat)), { tip: `[O₁|O₂][${d}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.mix(c.l, d < 2 ? 0 : 1, c.i, d % 2)) }), fresh, d * 100))); txt(g, '[O₁ | O₂]', [xs, 5.8, 0], { size: 0.36, color: COL.v });
-        L.attnOut[c.i].forEach((v, d) => g.add(pop(W.box([xs + 2.6, 2.2 + d * 0.8, 0], [0.65, 0.65, 0.65], W.valColor(v, W.maxAbs(L.attnOut)), { tip: `Atn[${d}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.wo(c.l, c.i, d)) }), fresh, 500 + d * 100))); txt(g, '· W_O →', [xs + 1.3, 3.4, 0], { size: 0.4, color: COL.param }); txt(g, 'Atn(x)', [xs + 2.6, 5.8, 0], { size: 0.36, color: COL.act }); }
+      if (k >= 4) grow(pl, [0, 0, 0], P(hd.O[c.i]), COL.att, { r: 0.07, label: `O ${c.words[c.i]}`, lsize: 0.56, glow: 0.7, tip: 'clique para ver a conta', onClick: () => W.inspect(W.R.mix(c.l, c.h, c.i, 0)) }, fresh && k === 4);
+      if (k === 5) { const L = c.L, xs = 5.2, dh = L.heads[0].O[0].length, n1 = L.concat[c.i].length, st = Math.min(0.8, 6 / n1), cy = d => 3.6 + (d - (n1 - 1) / 2) * st, yt = cy(n1 - 1) + 0.85, hn = L.heads.length > 2 ? `[O₁ | … | O${'₀₁₂₃₄₅₆₇₈₉'[L.heads.length]}]` : '[O₁ | O₂]'; L.concat[c.i].forEach((v, d) => g.add(pop(W.box([xs, cy(d), 0], [0.65, st * 0.82, 0.65], W.valColor(v, W.maxAbs(L.concat)), { tip: `cabeça ${Math.floor(d / dh) + 1}, número ${d % dh + 1}: [${d}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.mix(c.l, Math.floor(d / dh), c.i, d % dh)) }), fresh, d * 100))); txt(g, hn, [xs, yt, 0], { size: 0.4, color: COL.v });
+        L.attnOut[c.i].forEach((v, d) => g.add(pop(W.box([xs + 2.9, cy(d), 0], [0.65, st * 0.82, 0.65], W.valColor(v, W.maxAbs(L.attnOut)), { tip: `Atn[${d}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.wo(c.l, c.i, d)) }), fresh, 500 + d * 100))); txt(g, '· W_O →', [xs + 1.45, 3.6, 0], { size: 0.4, color: COL.param }); txt(g, 'Atn(x)', [xs + 2.9, yt, 0], { size: 0.4, color: COL.act }); }
     },
   });
 
@@ -448,7 +452,7 @@
         tr.layers.forEach((L, l) => { const a = pr.P(L.res1[i]), b = pr.P(L.out[i]); grow(base, cur, a, COL.att, { r: 0.04, label: `Atn${l + 1}`, lsize: 0.3 }, fresh, 400 + l * 900); grow(base, a, b, COL.mlp, { r: 0.04, label: `MLP${l + 1}`, lsize: 0.3 }, fresh, 850 + l * 900); cur = b; });
         grow(base, [0, 0, 0], cur, COL.res, { r: 0.065, label: 'x⁽ᴸ⁾', glow: 0.7 }, fresh, 2400);
       }
-      txt(g, 'projeção linear 4D → 3D', [0, -0.6, 5.5], { size: 0.3, color: '#5A6488', mono: false });
+      W.note(`projeção linear ${W.S.model.cfg.d}D → 3D`);
     },
   });
 
@@ -509,10 +513,10 @@
       const p = E.softmax(z.map(v => v / tau)).probs, gx = (r - 1) * 7.6 + 2, zz = 0;
       txt(g, `τ = ${String(tau).replace('.', ',')}${tau < 1 ? ' (frio)' : tau > 1 ? ' (quente)' : ''}`, [gx, 6.4, 0], { size: 0.5, mono: false, weight: 700, color: ['#60A5FA', '#EAF0FF', '#FB923C'][r] });
       g.add(W.line([[gx - 3.3, 0.2, 0], [gx + 3.3, 0.2, 0]], '#5A6488'));
-      order.forEach((j, t) => { const x = gx + (t - 3.5) * 0.82, b = W.bar(x, zz, Math.max(0.03, p[j] * 5), t === 0 ? '#FFFFFF' : COL.prob, { base: 0.2, w: 0.6, d: 0.6, tip: `${V[j]}: ${fmt(p[j] * 100, 1)}%` }); g.add(pop(b, fresh, r * 250 + t * 50)); if (p[j] > 0.03) txt(g, `${fmt(p[j] * 100, 0)}%`, [x, 0.2 + p[j] * 5 + 0.35, 0], { size: 0.28 }); txt(g, V[j], [x, -0.25, 0.5], { size: 0.24, color: '#C9D3F5' }); });
+      order.forEach((j, t) => { const x = gx + (t - 3.5) * 0.82, b = W.bar(x, zz, Math.max(0.03, p[j] * 5), t === 0 ? '#FFFFFF' : COL.prob, { base: 0.2, w: 0.6, d: 0.6, tip: `${V[j]}: ${fmt(p[j] * 100, 1)}%` }); g.add(pop(b, fresh, r * 250 + t * 50)); if (p[j] > 0.03) txt(g, `${fmt(p[j] * 100, 0)}%`, [x, 0.2 + p[j] * 5 + 0.35, 0], { size: 0.42 }); if (t < 3) txt(g, V[j], [x, -0.3, 0.5], { size: 0.4, color: '#C9D3F5' }); });
     });
     if (k === 6) {
-      const gen = generate(), n0 = c.words.length, all = gen.words, X = i => (i - (all.length - 1) / 2) * 2.1;
+      const gen = generate(), n0 = c.words.length, all = gen.words, X = i => (i - (all.length - 1) / 2) * 2.7;
       all.forEach((w, i) => { const isNew = i >= n0, l = txt(g, w, [X(i), 5.2, 0], { size: 0.6, bg: isNew ? '#F472B6' : '#18213FDD', color: isNew ? '#0B1020' : '#EAF0FF' }); if (isNew && fresh) pop(l, true, (i - n0) * 700 + 300);
         if (isNew) { const s = gen.steps[i - n0], b = W.bar(X(i), 0, Math.max(0.05, s.p * 3.5), COL.prob, { base: 0.6, w: 0.8, d: 0.8 }); g.add(fresh ? pop(b, true, (i - n0) * 700 + 300) : b); txt(g, `${fmt(s.p * 100, 0)}%`, [X(i), 0.6 + s.p * 3.5 + 0.4, 0], { size: 0.32 }); g.add(W.line([[X(i - 1) + 0.6, 6, 0], [X(i) - 0.6, 6, 0]], '#F9A8D4', { dash: 0.15 })); } });
       txt(g, 'chance da palavra escolhida em cada rodada', [0, -0.3, 0], { size: 0.3, mono: false, color: '#8A94B8' });
@@ -531,7 +535,7 @@
         txt: 'Logit de cada palavra = produto escalar entre h e o vetor dela. Barras para cima: alinhadas com h; para baixo: opostas. Logits não são probabilidades.', tex: c => { const z = c.tr.logits[c.T - 1], b = z.indexOf(Math.max(...z)); return `z_{${wq(V[b])}} = h \\cdot e_{${wq(V[b])}} + b = ${fmt(z[b], 3)}`; } },
       { txt: 'Softmax transforma os 30 logits em probabilidades que somam 1. Pequenas diferenças de logit viram grandes diferenças de probabilidade.', tex: c => { const z = c.tr.logits[c.T - 1], p = c.tr.probs[c.T - 1], b = z.indexOf(Math.max(...z)); return `p_{${wq(V[b])}} = \\frac{e^{z_{${wq(V[b])}}}}{\\sum_j e^{z_j}} = ${fmt(p[b] * 100, 1)}\\%`; } },
       { txt: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)); return `A palavra mais provável é “${V[b]}”. Clique no rótulo para acrescentá-la à frase e rodar o Transformer de novo.`; }, tex: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)); return `\\arg\\max_k\\ p_k = \\text{“${V[b]}”}`; } },
-      { txt: 'Temperatura: antes do softmax, as notas são divididas por τ. Frio (τ < 1) deixa a roleta viciada no favorito; quente (τ > 1) deixa a roleta mais justa e o texto mais criativo (e mais errático).', tex: 'p_k = \\frac{e^{z_k/\\tau}}{\\sum_j e^{z_j/\\tau}}', ana: 'Um termostato da ousadia: gelado, o modelo sempre escolhe o óbvio; quente, arrisca palavras improváveis.' },
+      { txt: 'Temperatura: antes do softmax, as notas são divididas por τ. Frio (τ < 1) deixa a roleta viciada no favorito; quente (τ > 1) deixa a roleta mais justa e o texto mais variado (e mais errático).', tex: 'p_k = \\frac{e^{z_k/\\tau}}{\\sum_j e^{z_j/\\tau}}', ana: 'Um termostato da ousadia: gelado, o modelo sempre escolhe o óbvio; quente, arrisca palavras improváveis.' },
       { txt: 'Prever, escolher, repetir: a palavra escolhida entra na frase e o Transformer inteiro roda de novo para escolher a seguinte. É assim que um texto inteiro é gerado, uma palavra por vez.', tex: '\\text{frase} \\to \\text{próxima} \\to \\text{frase} + \\text{próxima} \\to \\cdots', ana: 'Como o corretor do celular, se você aceitasse a sugestão do meio várias vezes seguidas.', act: () => ({ label: 'Usar a frase gerada ▸', fn: () => { const gen = generate(); W.S.text = gen.words.join(' '); $('#sent').value = W.S.text; W.compute(); W.S.tok = W.S.words.length - 1; W.H.D.k = 0; W.H.rerender(); } }) },
     ],
     build(g, k, fresh, c) {
@@ -539,19 +543,19 @@
       const Em = W.S.model.E, last = c.T - 1, h = c.tr.H[last], z = c.tr.logits[last], p = c.tr.probs[last], best = p.indexOf(Math.max(...p));
       const pr = linProj(Em.slice(1), 5), base = new T3.Group(); base.position.y = 4.8; g.add(base); axes3(base, 6);
       let ph = pr.P(h), shrink = 1; const ln = Math.hypot(...ph); if (ln > 6.5) { shrink = ln / 6.5; ph = ph.map(x => x / shrink); }
-      grow(base, [0, 0, 0], ph, '#FFFFFF', { r: 0.07, label: shrink > 1 ? `h (desenhada ${fmt(shrink, 1)}× menor)` : 'h', glow: 0.8 }, fresh && k === 0);
+      grow(base, [0, 0, 0], ph, '#FFFFFF', { r: 0.07, label: 'h', lsize: 0.7, glow: 0.8 }, fresh && k === 0);
       if (k >= 1) Em.forEach((e, w) => {
         if (!w) return; const pt = pr.P(e), top = z.map((_, kk) => kk).sort((a, b) => z[b] - z[a]).slice(0, 5).includes(w);
         base.add(pop(W.sphere(pt, 0.1, '#8FA3D6', { op: k >= 2 && !top ? 0.4 : 1, tip: `“${V[w]}”: logit ${fmt(z[w], 2)} · p ${fmt(p[w] * 100, 1)}% · clique para ver a conta`, onClick: () => W.inspect(W.R.logit(w)) }), fresh && k === 1, w * 20));
-        if (k === 1 || top) txt(base, V[w], [pt[0] + 0.15, pt[1] - 0.3, pt[2]], { size: 0.3, color: top && k >= 2 ? '#F5D0FE' : '#8A94B8' });
+        if (k === 1 || top) txt(base, V[w], [pt[0] + 0.15, pt[1] - 0.35, pt[2]], { size: 0.46, color: top && k >= 2 ? '#F5D0FE' : '#8A94B8' });
         if (k >= 2 && k <= 3) {
           const zm = W.maxAbs([z]), hgt = k === 2 ? z[w] / zm * 2.5 : p[w] * 6, col = k === 2 ? (z[w] >= 0 ? COL.logit : '#6D3A7A') : (w === best ? '#FFFFFF' : COL.prob);
           const b = W.box([pt[0], pt[1] + hgt / 2, pt[2]], [0.18, Math.max(0.02, Math.abs(hgt)), 0.18], col, { op: 0.9, tip: `“${V[w]}”: ${k === 2 ? 'logit ' + fmt(z[w], 3) : 'p ' + fmt(p[w] * 100, 2) + '%'}`, onClick: () => W.inspect(k === 2 ? W.R.logit(w) : W.R.probs(w)) }); base.add(b);
           if (fresh) { const h0 = k === 3 ? z[w] / zm * 2.5 : 0; W.anim(900, t => { const hh = h0 + (hgt - h0) * W.ease(t), aa = Math.max(0.02, Math.abs(hh)); b.scale.y = aa; b.position.y = pt[1] + hh / 2; }, null, w * 15); }
         }
       });
-      if (k === 4) { const pt = pr.P(Em[best]); base.add(W.sphere(pt, 0.22, '#FFFFFF', { glow: 1 })); const l = LB(`+ ${V[best]}   ${fmt(p[best] * 100, 0)}%`, { size: 0.75, mono: true, color: '#0B1020', bg: COL.prob, weight: 700 }); l.position.set(pt[0], pt[1] + 1.3, pt[2]); l.userData = { tip: `acrescentar “${V[best]}”`, onClick: () => { let w = M.encode(W.S.text).map(t => t.word).concat(V[best]); if (w.length > M.CFG.T) w = w.slice(w.length - M.CFG.T); W.S.text = w.join(' '); $('#sent').value = W.S.text; W.compute(); W.S.tok = W.S.words.length - 1; D.k = 0; render(true); }, enter: true }; W.pickables.push(l); base.add(pop(l, fresh)); }
-      txt(g, 'projeção linear 4D → 3D · os produtos escalares são calculados em 4D', [0, -0.6, 6.5], { size: 0.28, color: '#5A6488', mono: false });
+      if (k === 4) { const pt = pr.P(Em[best]); base.add(W.sphere(pt, 0.22, '#FFFFFF', { glow: 1 })); const l = LB(`+ ${V[best]}   ${fmt(p[best] * 100, 0)}%`, { size: 0.75, mono: true, color: '#0B1020', bg: COL.prob, weight: 700 }); l.position.set(pt[0], pt[1] + 1.3, pt[2]); Object.assign(l.userData, { pri: 2, tip: `acrescentar “${V[best]}”`, onClick: () => { let w = M.encode(W.S.text).map(t => t.word).concat(V[best]); if (w.length > M.CFG.T) w = w.slice(w.length - M.CFG.T); W.S.text = w.join(' '); $('#sent').value = W.S.text; W.compute(); W.S.tok = W.S.words.length - 1; D.k = 0; render(true); }, enter: true }); W.pickables.push(l); base.add(pop(l, fresh)); }
+      W.note(`${shrink > 1 ? `h desenhada ${fmt(shrink, 1)}× menor · ` : ''}projeção linear ${h.length}D → 3D · os produtos escalares são calculados em ${h.length}D`);
     },
   });
   W.dive = dive; W.H = { grow, moveArrow, pop, txt, linProj, axes3, pm, vec, wq, plane2D, hull, polygon, stepTo, rerender: () => D && render(false), replay: () => D && render(true), get D() { return D; } };

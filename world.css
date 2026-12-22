@@ -612,3 +612,19 @@ html.mobile #topbar #sent,html.mobile #sent{font-size:16px} /* evita o zoom auto
 .wcut{display:inline-flex;align-items:center;gap:6px}.wcut[hidden]{display:none}
 .wcut select{font:500 12px/1.2 "JetBrains Mono",monospace;color:#E0E7FF;background:#0F1530;border:1px solid #3B4470;border-radius:8px;padding:3px 6px;max-width:100%}
 @media (pointer:coarse){.wcut select{padding:7px 8px;font-size:13px}}
+
+/* ===== rodapé sem sobreposição: legenda à esquerda, treino à direita, controles no meio; atalhos só em tela larga (e sempre no menu ⋯) ===== */
+#legend,#badge,#dnote{position:fixed;bottom:14px;top:auto;max-width:calc(50vw - 330px);font-size:11.5px;line-height:1.4;color:#7C88AE;display:block}
+#legend{left:18px}#legend i{margin-right:3px}
+#badge{left:auto;right:18px;text-align:right}
+#dnote{left:18px}#dnote[hidden]{display:none}
+.hud.br.hint{display:none}
+@media (min-width:1700px){.hud.br.hint{display:block;bottom:40px;max-width:calc(50vw - 330px);text-align:right;font-size:11.5px;color:#5A6488}}
+@media (max-width:1100px){#legend,#badge,#dnote{display:none}}
+#insetbox{width:min(300px,30vw);height:min(236px,33vh)}
+@media (min-width:1700px){#insetbox{width:360px;height:300px}}
+.recenter{font-size:20px}
+#glmsg{display:none;position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(440px,86vw);background:#0B1124F2;border:1px solid #2A3560;border-radius:16px;padding:18px 22px;text-align:center;color:#C9D3F5}
+#glmsg b{display:block;font:700 18px "Space Grotesk",sans-serif;color:#EAF0FF;margin-bottom:6px}
+body.gllost[data-scene=map]:not(.welcome) #glmsg,body.gllost[data-scene=dive]:not(.welcome) #glmsg,body.no3d[data-scene=map]:not(.welcome) #glmsg,body.no3d[data-scene=dive]:not(.welcome) #glmsg{display:block}
+body.gllost #glmsg .m3,body.no3d #glmsg .ml{display:none}

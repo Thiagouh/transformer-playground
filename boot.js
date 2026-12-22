@@ -158,7 +158,7 @@
       if (on) { W.C.th += 0.0010; if (innerWidth > 820) { cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight); off = true; } }
       else if (off) { cam.clearViewOffset(); off = false; } }; W.frameHooks.add(orbit); }
   }
-  function bgView() { const st = W.mapState && W.mapState.stations, q = st && st.find(s => s.lanes); if (q) setTimeout(() => { if (document.body.classList.contains('welcome')) W.fly({ t: new THREE.Vector3(q.x + 6, 2.2, 0), r: 30, th: -0.9, ph: 1.08 }, 1400); }, 300); }
+  function bgView() { const st = W.mapState && W.mapState.stations, q = st && st.find(s => s.lanes); if (q) setTimeout(() => { if (document.body.classList.contains('welcome')) W.fly({ t: new THREE.Vector3(q.group.position.x + 6, 2.2, q.group.position.z), r: 30, th: -0.9, ph: 1.08 }, 1400); }, 300); }
   function showWelcome() { document.body.classList.add('welcome'); $('#welcome').classList.remove('gone'); $('#wsent').value = W.S.text || 'o gato bebeu'; predict(); if (W.S.model) { W.hist = []; W.open('mapa', {}); bgView(); } }
   function leave(go) {
     const s = ($('#wsent').value || '').trim(); if (s && s !== W.S.text) { W.S.text = s; $('#sent').value = s; W.compute(); }
