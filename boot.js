@@ -13,6 +13,7 @@
   $('#b2d').onclick = () => { W.S.flat = !W.S.flat; try { localStorage.setItem('t3-flat', W.S.flat ? '1' : '0'); } catch (e) { /* ok */ } set2d(); document.body.classList.toggle('flat', W.isFlat()); };
   set2d();
   $('#blab').onclick = () => { if (W.curName !== 'lab') W.push('lab'); };
+  $('#badv').onclick = () => { if (W.curName !== 'avancado') W.push('avancado'); };
   $('#bintro').onclick = () => { W.hist = []; W.open('intro'); };
   $('#bmap').onclick = () => { if (W.curName === 'mapa') return; W.hist = []; W.open('mapa'); };
   // menu ⋯ da barra de cima
@@ -24,7 +25,7 @@
   menu.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { setMenu(false); $('#' + b.dataset.go).click(); }; });
   ['#bintro', '#full', '#bmodel'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
   // aba ativa: o modo em que a pessoa está
-  const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', faq: 'faq' };
+  const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', avancado: 'avancado', tradutor3d: 'avancado', faq: 'faq' };
   W.updateNav = () => { const n = W.curName, from = [...W.hist].reverse().find(h => NAV[h.name]), key = NAV[n] || (from ? NAV[from.name] : null);
     document.querySelectorAll('#topnav [data-nav]').forEach(b => { b.classList.toggle('on', b.dataset.nav === key); if (b.dataset.nav === key) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     menu.querySelectorAll('.mrow.narrow [data-go]').forEach(b => b.classList.toggle('on', $('#' + b.dataset.go).classList.contains('on'))); };

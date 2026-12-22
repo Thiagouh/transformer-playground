@@ -254,15 +254,21 @@
     { id: 'gpt', q: 'O ChatGPT funciona assim mesmo?', body: () => simple(
       `<p>A arquitetura é a mesma família: Transformer só com decodificador, atenção causal, blocos de atenção + MLP, e prever a próxima palavra. As diferenças são de escala e de treino:</p>
        <ul><li>vetores com milhares de números, dezenas a centenas de blocos e bilhões de parâmetros;</li><li>o texto é cortado em pedaços de palavra (tokens), não em palavras inteiras;</li><li>treino com uma quantidade enorme de texto e, depois, ajustes para seguir instruções e conversar.</li></ul>
-       <p class="fnote">Este modelo tem 30 palavras e 16 frases de treino: ele aprende pouco, mas cada conta mostrada aqui é do mesmo tipo que roda nos grandes.</p>`, '', null) },
+       <p class="fnote">Este modelo tem 30 palavras e 16 frases de treino: ele aprende pouco, mas cada conta mostrada aqui é do mesmo tipo que roda nos grandes.</p>`, '', 'avancado', null, 'assistente') },
+    { id: 'encdec', q: 'Encoder e decoder: qual a diferença?', body: () => simple(
+      `<p>O <b>encoder</b> lê: cada palavra olha para todas as outras, antes e depois. O <b>decoder</b> escreve: cada palavra só olha para as que já saíram, porque as próximas ainda não existem.</p>
+       <p>O Transformer de 2017 tinha os dois, para traduzir. O BERT ficou só com o encoder. O GPT, o Llama e o modelo deste site ficaram só com o decoder.</p>`, 'O encoder é quem lê a carta inteira antes de responder. O decoder é quem escreve a resposta, uma palavra depois da outra.', 'avancado', null, 'familia') },
+    { id: 'cruzada', q: 'O que é atenção cruzada?', body: () => simple(
+      `<p>É a mesma conta de atenção, mas entre <b>dois textos</b>. Quem escreve faz a pergunta (<span class="tq">Q</span>). Quem leu entrega as etiquetas e o conteúdo (<span class="tk">K</span> e <span class="tv">V</span>).</p>
+       <p>Na tradução, é ela que diz para qual palavra em português olhar ao escrever cada palavra em inglês.</p>`, '', 'avancado', '\\text{softmax}\\left(\\frac{Q_{\\text{decoder}}\\,K_{\\text{encoder}}^{\\top}}{\\sqrt{d_k}}\\right)V_{\\text{encoder}}', 'tradutor') },
   ];
   QA.forEach(x => { TITLES[x.id] = x.q; });
 
-  function simple(html, ana, goScene, tex) {
+  function simple(html, ana, goScene, tex, tab) { // tab: tema do Avançado
     const d = document.createElement('div'); d.className = 'fbody';
-    d.innerHTML = html + (tex ? '<div class="ftex"></div>' : '') + (ana ? `<div class="fana"><b>ANALOGIA</b> ${esc(ana)}</div>` : '') + (goScene ? `<button class="fgo" data-go="${goScene}">ver isso no modelo ▸</button>` : '');
+    d.innerHTML = html + (tex ? '<div class="ftex"></div>' : '') + (ana ? `<div class="fana"><b>ANALOGIA</b> ${esc(ana)}</div>` : '') + (goScene ? `<button class="fgo" data-go="${goScene}">${tab ? 'ver no Avançado' : 'ver isso no modelo'} ▸</button>` : '');
     if (tex) W.tex(d.querySelector('.ftex'), tex);
-    const g = d.querySelector('.fgo'); if (g) g.onclick = () => W.push(g.dataset.go, { layer: 0 });
+    const g = d.querySelector('.fgo'); if (g) g.onclick = () => W.push(g.dataset.go, tab ? { tab } : { layer: 0 });
     return d;
   }
 

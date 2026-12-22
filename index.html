@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transformer 3D</title>
 <meta name="theme-color" content="#070B16">
-<meta name="claude:search" content="Visualizador interativo de um Transformer (modelo de linguagem no estilo GPT-2) treinado no próprio navegador, em 3D e 2D, em português. Mapa do caminho da frase, camadas animadas, espaço dos vetores, atenção, Q, K e V, MLP, treino e um laboratório com tokenizador BPE, cabeças de atenção, lente de logits, temperatura, top-k, top-p e cache KV. Parecido com LLM Visualization e Transformer Explainer.">
+<meta name="claude:search" content="Visualizador interativo de um Transformer (modelo de linguagem no estilo GPT-2) treinado no próprio navegador, em 3D e 2D, em português. Mapa do caminho da frase, camadas animadas, espaço dos vetores, atenção, Q, K e V, MLP, treino e um laboratório com tokenizador BPE, cabeças de atenção, lente de logits, temperatura, top-k, top-p e cache KV. Modo Avançado: encoder e decoder, tradutor, BERT, imagens, RoPE, especialistas, backpropagation, assistente, LoRA e quantização. Parecido com LLM Visualization e Transformer Explainer.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%222%22 width=%2212%22 height=%2212%22 rx=%223%22 fill=%22%2322D3EE%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,6 +64,7 @@ window.MathJax = {
       <button data-go="camadas" disabled><b>Camadas</b><span>as camadas em 2D, com as contas animadas como nos vídeos do 3Blue1Brown</span></button>
       <button data-go="treino" disabled><b>Como aprendeu</b><span>o treino que acabou de rodar, passo a passo</span></button>
       <button data-go="lab" disabled><b>Laboratório</b><span>desligue cabeças, sorteie palavras, volte no tempo do treino</span></button>
+      <button data-go="avancado" disabled><b>Avançado</b><span>tradutor, BERT, imagens, RoPE, backpropagation, como nasce um assistente</span></button>
       <button data-go="faq" disabled><b>Dúvidas comuns</b><span>o que exatamente é Q, K e V? o que é uma cabeça? por que √d<sub>k</sub>? e outras</span></button>
     </div>
 
@@ -104,7 +105,7 @@ window.MathJax = {
     <header class="lvhead">
       <button id="lvback" class="fbackb">← voltar</button>
       <div class="lvtt"><div id="lvkick" class="lvkick"></div><h1 id="lvtitle"></h1></div>
-      <div class="lvnav"><button id="lvprev" class="lvbtn" aria-label="Camada anterior">◂</button><button id="lvnext" class="lvbtn"></button><button id="lvlab" class="lvbtn ghost" title="mexer nisto no Laboratório">no Laboratório</button><button id="lv3d" class="lvbtn ghost" title="a versão 3D desta camada">ver em 3D</button></div>
+      <div class="lvnav"><button id="lvprev" class="lvbtn" aria-label="Camada anterior">◂</button><button id="lvnext" class="lvbtn"></button><button id="lvlab" class="lvbtn ghost" title="mexer nisto no Laboratório">no Laboratório</button><button id="lvalem" class="lvbtn ghost"></button><button id="lv3d" class="lvbtn ghost" title="a versão 3D desta camada">ver em 3D</button></div>
     </header>
     <div class="lvq"><span id="lvq"></span><details class="lvwhyd"><summary>por quê?</summary><p id="lvwhy"></p></details></div>
     <div class="lvbar"><div class="lvctl"><div class="fchips" id="lvtoks"></div><div class="fchips" id="lvheadsel"></div></div>
@@ -117,6 +118,7 @@ window.MathJax = {
 </section>
 <section id="labpage" hidden>
   <div id="labmain">
+    <nav id="labgroups" class="seg" aria-label="Grupos do Avançado" hidden></nav>
     <nav id="labtabs" class="seg" role="tablist" aria-label="Bancadas do Laboratório"></nav>
     <p id="labq"></p>
     <div class="labstage"><svg id="labsvg" data-audit="1" viewBox="0 0 1100 430" preserveAspectRatio="xMidYMid meet"></svg></div>
@@ -141,13 +143,14 @@ window.MathJax = {
       <button id="space" data-nav="espaco" title="O espaço dos vetores">Espaço</button>
       <button id="btrain" data-nav="treino" title="Como o modelo aprendeu">Treino</button>
       <button id="blab" data-nav="lab" title="Mexa no modelo e veja o que muda">Laboratório</button>
+      <button id="badv" data-nav="avancado" title="Encoder e decoder, BERT, imagens, RoPE, treino a fundo e mais">Avançado</button>
       <button id="bfaq" data-nav="faq" title="Dúvidas comuns" data-faq="qkv">Dúvidas</button>
     </nav>
     <button id="info" aria-pressed="true" aria-label="Mostrar ou esconder as explicações" class="ic on" title="Mostrar/esconder explicações (i)">i</button>
     <div class="menuwrap">
       <button id="bmore" aria-label="Mais opções" class="ic" title="Mais opções" aria-haspopup="true" aria-expanded="false">⋯</button>
       <div id="moremenu" class="moremenu" hidden>
-        <div class="mrow narrow"><span>Ir para</span><button class="pillbtn" data-go="space">Espaço</button><button class="pillbtn" data-go="btrain">Treino</button><button class="pillbtn" data-go="blab">Laboratório</button><button class="pillbtn" data-go="bfaq">Dúvidas</button></div>
+        <div class="mrow narrow"><span>Ir para</span><button class="pillbtn" data-go="space">Espaço</button><button class="pillbtn" data-go="btrain">Treino</button><button class="pillbtn" data-go="blab">Laboratório</button><button class="pillbtn" data-go="badv">Avançado</button><button class="pillbtn" data-go="bfaq">Dúvidas</button></div>
         <div class="mrow"><span>Tamanho do modelo</span><button id="bmodel" class="pillbtn" title="Qual Transformer é este? Trocar o tamanho">modelo: mini</button></div>
         <div class="mrow map-only"><span>Números do mapa</span><button id="bnum" class="pillbtn" title="Mostrar cada cubo como cor ou com o número dentro">cubos: cores</button></div>
         <div class="mrow"><span>Vista das etapas</span><button id="b2d" class="pillbtn mode2d" title="Ver as etapas em 2D (de frente, sem perspectiva)">3D</button></div>
@@ -232,6 +235,7 @@ window.MathJax = {
 <script src="engine.js"></script>
 <script src="autograd.js"></script>
 <script src="model.js"></script>
+<script src="nets.js"></script>
 <script src="core.js"></script>
 <script src="frame.js"></script>
 <script src="map.js"></script>
@@ -242,6 +246,7 @@ window.MathJax = {
 <script src="faq.js"></script>
 <script src="lv.js"></script>
 <script src="lab.js"></script>
+<script src="avancado.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>

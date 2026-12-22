@@ -6,7 +6,8 @@
    node tests/visual.js                                        (tudo, 1366×768, modelo mini)
    node tests/visual.js --tela 390x844 --celular --so camadas,lab
    node tests/visual.js --tamanho grande --frase "a menina viu o gato no parque ."
-   Grupos: welcome intro mapa camada_ camadas lab faq espaco lookup posicao norm qkv qk values residual mlp lmhead treino */
+   node tests/visual.js --so avancado --estados [--tema rope,lora]
+   Grupos: welcome intro mapa camada_ camadas lab avancado tradutor3d faq espaco lookup posicao norm qkv qk values residual mlp lmhead treino */
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -99,8 +100,20 @@ const audit = p => p.evaluate(() => {
     await go('lab', { tab: t }, 300); await snap('lab_' + t);
     if (await p.$('#labplay')) { await p.evaluate(() => { const i = [...document.querySelectorAll('#labctl input[type=range]')].pop(); i.value = (+i.min + +i.max) / 2; i.oninput(); }); await settle(p, 100); await snap(`lab_${t}_meio`); }
   }
+  if (want('avancado')) { // cada tema como abre; com --estados, também com os controles no máximo e no mínimo
+    const temas = arg('tema', ''), pronto = async () => { await p.waitForFunction(() => !/treinando agora/.test(document.querySelector('#labsvg').textContent), null, { timeout: 60000, polling: 100 }); await settle(p, 200); };
+    for (const t of await p.evaluate(() => W.kit.sets.avancado.groups.flatMap(g => g.keys))) {
+      if (temas && !temas.split(',').includes(t)) continue;
+      await go('avancado', { tab: t }, 200); await pronto(); await snap('avancado_' + t);
+      if (process.argv.includes('--estados')) for (const m of ['max', 'min']) {
+        const n = await p.evaluate(m => { const c = document.querySelector('#labctl'), R = [...c.querySelectorAll('input[type=range]')], S = [...c.querySelectorAll('.labseg')]; R.forEach(i => { i.value = i[m]; i.oninput(); }); S.forEach(d => { const b = d.querySelectorAll('button'); b[m === 'max' ? b.length - 1 : 0].click(); }); return R.length + S.length; }, m);
+        if (n) { await pronto(); await snap(`avancado_${t}_${m}`); }
+      }
+    }
+  }
+  if (want('tradutor3d')) for (let k = 0, n = 1; k < n; k++) { await go('tradutor3d', { step: k }, 9000); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length); await snap('tradutor3d_' + two(k)); }
   if (want('faq')) { await go('faq'); const n = await p.evaluate(() => document.querySelectorAll('#fqlist button').length); for (let k = 0; k < n; k++) { await p.evaluate(k => document.querySelectorAll('#fqlist button')[k].click(), k); await settle(p, 2500, 200); await snap('faq_' + k); } }
-  const cenas = (await p.evaluate(() => Object.keys(W.scenes))).filter(s => !['intro', 'mapa', 'camada', 'faq', 'lab', 'dentro'].includes(s)); // "dentro" só abre a partir de um número clicado
+  const cenas = (await p.evaluate(() => Object.keys(W.scenes))).filter(s => !['intro', 'mapa', 'camada', 'faq', 'lab', 'avancado', 'tradutor3d', 'dentro'].includes(s)); // "dentro" só abre a partir de um número clicado
   for (const s of cenas) if (want(s)) for (let k = 0, n = 1; k < n; k++) { await go(s, { step: k }, 9000); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length) || 1; await snap(`${s}_${two(k)}`); }
 
   await b.close();

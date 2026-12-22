@@ -241,7 +241,8 @@
           ['espaco', 'Espaço dos vetores', 'As colunas viram setas: veja cada camada empurrar o significado das palavras.', '#60A5FA'],
           ['camadas', 'Camadas', 'As camadas em 2D, com as contas animadas no estilo dos vídeos do 3Blue1Brown.', '#E2E8F0'],
           ['treino', 'Como aprendeu', 'O treino que rodou no seu navegador: o erro caindo passo a passo.', '#F87171'],
-          ['lab', 'Laboratório', 'Desligue cabeças, sorteie palavras, veja o palpite nascer camada por camada.', '#34D399']];
+          ['lab', 'Laboratório', 'Desligue cabeças, sorteie palavras, veja o palpite nascer camada por camada.', '#34D399'],
+          ['avancado', 'Avançado', 'Tradutor, BERT, imagens, treino a fundo e as peças dos modelos de hoje.', '#C4B5FD']];
         fo.innerHTML = `<div xmlns="http://www.w3.org/1999/xhtml" class="sexplore${t2 ? ' tall' : ''}">${P.map(([k, t, s, col], n) => `<button data-go="${k}" style="--c:${col};animation-delay:${n * 110}ms"><b>${t} ▸</b><span>${s}</span></button>`).join('')}</div>`;
         fo.querySelectorAll('button').forEach(b => { b.onclick = () => go(b.dataset.go); });
       },

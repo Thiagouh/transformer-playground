@@ -12,7 +12,7 @@
     anim: ['AnimatedLLM', 'https://arxiv.org/abs/2601.04213'], bby: ['LLM Visualization', 'https://bbycroft.net/llm'],
   };
   let tab = 'tokens', SW = 1100, F = 1, timer = null, anim = null;
-  const narrow = () => innerWidth <= 760;
+  const narrow = () => innerWidth <= 760 || (set === 'avancado' && innerWidth <= 900 && innerHeight > innerWidth);
   const tx = (g, s, x, y, o = {}) => W.svg.tx(g, s, x, y, Object.assign({}, o, { size: (o.size || 13) * F }));
   const box = (g, x, y, w, h, o = {}) => el('rect', Object.assign({ x, y, width: Math.max(0, w), height: Math.max(0, h), rx: o.rx == null ? 6 : o.rx }, o), g);
   const click = (g, f, tip) => { W.press(g, tip || g.textContent, f); if (tip) el('title', {}, g).textContent = tip; return g; };
@@ -22,6 +22,9 @@
   const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 
   const T = {};
+  // a mesma página serve a dois modos: o Laboratório (estas sete bancadas) e o Avançado (avancado.js), que tem grupos
+  const SETS = { lab: { T, tab: 'tokens', name: 'Bancadas do Laboratório' }, avancado: { T: {}, tab: 'familia', groups: [], name: 'Temas do Avançado' } };
+  let set = 'lab'; const cur = () => SETS[set].T;
 
   /* ===== 1. TOKENS: BPE treinado nas frases daqui ===== */
   const PIECE = ['#22D3EE', '#F59E0B', '#34D399', '#F472B6', '#A78BFA', '#FB923C', '#60A5FA', '#FACC15'];
@@ -265,36 +268,44 @@
 
   /* ---------- página ---------- */
   function draw() {
-    const t = T[tab], svg = $('#labsvg'); SW = narrow() ? 520 : 1100; F = narrow() ? 1.22 : 1;
+    const t = cur()[tab], svg = $('#labsvg'); SW = narrow() ? 520 : 1100; F = narrow() ? 1.22 : 1;
     svg.replaceChildren(); W.svg.arrowDefs(svg); const g = el('g', {}, svg); t.draw(g);
     try { const b = g.getBBox(); svg.setAttribute('viewBox', `0 0 ${SW} ${Math.ceil(Math.max(200, tab === 'escala' ? (narrow() ? 690 : 430) : b.y + b.height + 14))}`); } catch (e) { /* ok */ }
   }
   function render() {
-    stop(); const t = T[tab], c = $('#labctl'); syncs = [];
+    stop(); const S = SETS[set], t = cur()[tab], c = $('#labctl'), G = S.groups && S.groups.find(x => x.keys.includes(tab)); syncs = []; S.tab = tab;
+    const go = k => { tab = k; W.curOpts = Object.assign({}, W.curOpts, { tab }); render(); };
+    $('#labgroups').hidden = !G;
+    if (G) { $('#labgroups').innerHTML = S.groups.map((x, n) => `<button aria-pressed="${x === G}" class="${x === G ? 'on' : ''}" data-n="${n}">${x.name}</button>`).join(''); $('#labgroups').querySelectorAll('button').forEach(b => { b.onclick = () => { const had = document.activeElement === b, n = b.dataset.n; go(S.groups[n].last || S.groups[n].keys[0]); if (had) $(`#labgroups [data-n="${n}"]`).focus(); }; }); G.last = tab; const on = $('#labgroups .on'); if (on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+    $('#labtabs').setAttribute('aria-label', S.name);
     $('#labpage').style.setProperty('--lc', t.col);
-    $('#labtabs').innerHTML = Object.entries(T).map(([k, x]) => `<button role="tab" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${x.name}</button>`).join('');
-    $('#labtabs').querySelectorAll('button').forEach(b => { b.onclick = () => { tab = b.dataset.tab; W.curOpts = Object.assign({}, W.curOpts, { tab }); render(); }; });
+    $('#labtabs').innerHTML = (G ? G.keys : Object.keys(cur())).map(k => [k, cur()[k]]).map(([k, x]) => `<button role="tab" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${x.name}</button>`).join('');
+    $('#labtabs').querySelectorAll('button').forEach(b => { b.onclick = () => go(b.dataset.tab); });
     const on = $('#labtabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     $('#labq').textContent = t.q; c.replaceChildren();
     if (t.play) { const b = document.createElement('button'); b.id = 'labplay'; b.className = 'lvbtn round'; W.playIcon(b, false); b.title = 'passo a passo (espaço)'; b.onclick = toggle; c.append(b); }
     t.ctl(c);
-    const s = SRC[t.src]; $('#labfoot').innerHTML = `<span>${esc(t.foot)}</span>${s ? `<a href="${s[1]}" target="_blank" rel="noopener">ideia do ${s[0]} ↗</a>` : ''}`;
+    const s = SRC[t.src]; $('#labfoot').innerHTML = `<span>${esc(t.foot)}</span>${s ? `<a href="${s[1]}" target="_blank" rel="noopener">ideia do ${s[0]} ↗</a>` : ''}${(t.refs || []).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join('')}`;
     draw();
   }
-  function toggle() { if (timer) { stop(); return; } if (T[tab].play) T[tab].play(); }
-  let rz = null; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (W.curName === 'lab') draw(); }, 150); });
+  function toggle() { if (timer) { stop(); return; } if (cur()[tab].play) cur()[tab].play(); }
+  let rz = null; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (document.body.dataset.scene === 'lab') draw(); }, 150); });
   W.LAB = { lookup: 'tokens', attn: 'cabecas', qkv: 'cache', logits: 'sorteio', residual: 'lente' }; // da página de cada camada para a bancada que combina com ela
-  W.scenes.lab = {
+  const page = name => ({
     kind: 'lab',
-    enter(o = {}) { if (o.tab && T[o.tab]) tab = o.tab; resetDraws(); W.curStep = () => 0; $('#labpage').hidden = false; render(); $('#labmain').scrollTop = 0; },
-    leave() { stop(); $('#labpage').hidden = true; },
+    enter(o = {}) { set = name; tab = o.tab && cur()[o.tab] ? o.tab : SETS[name].tab; if (name === 'lab') resetDraws(); W.curStep = () => 0; $('#labpage').hidden = false; render(); $('#labmain').scrollTop = 0; },
+    leave() { stop(); if (cur()[tab].leave) cur()[tab].leave(); $('#labpage').hidden = true; },
     key(e) {
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return false;
       if (e.key === 'Escape') { W.back(); return true; }
       if (e.key === ' ') { toggle(); return true; }
-      const ks = Object.keys(T), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (d) { const had = document.activeElement && document.activeElement.closest('#labtabs'); tab = ks[(ks.indexOf(tab) + d + ks.length) % ks.length]; render(); if (had) $('#labtabs .on').focus(); return true; }
+      const S = SETS[name], ks = S.groups ? S.groups.flatMap(g => g.keys) : Object.keys(cur()), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { const had = document.activeElement && document.activeElement.closest('#labtabs'); tab = ks[(ks.indexOf(tab) + d + ks.length) % ks.length]; W.curOpts = Object.assign({}, W.curOpts, { tab }); render(); if (had) $('#labtabs .on').focus(); return true; }
       return false;
     },
-  };
+  });
+  W.scenes.lab = page('lab'); W.scenes.avancado = page('avancado');
+  // o que o Avançado usa daqui: mesmos controles, mesmo desenho, mesma letra
+  W.kit = { tx, box, click, plural, best, slider, btn, run, stop, sync, draw, render, narrow, words, PIECE, SW: () => SW, F: () => F, tab: () => (document.body.dataset.scene === 'lab' && set === 'avancado' ? tab : null),
+    add(group, name, col, benches) { SETS.avancado.groups.push({ name: group, keys: Object.keys(benches) }); Object.assign(SETS.avancado.T, benches); Object.values(benches).forEach(b => { b.col = b.col || col; }); }, sets: SETS };
 })();
