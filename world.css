@@ -554,7 +554,6 @@ html.mobile #topbar #sent,html.mobile #sent{font-size:16px} /* evita o zoom auto
   #story{padding-top:62px}
   #faqpage,#lvpage{padding-top:60px}
   .sscroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-  body.portrait .sscroll #ssvg{min-width:680px}
   .scap{max-height:38dvh;overflow:auto;min-height:0;padding:10px 13px}
   .scap h2{font-size:18px}.scap p{font-size:14px;line-height:1.5}
   .sbtn{padding:10px 14px}
@@ -638,9 +637,7 @@ body.gllost #glmsg .m3,body.no3d #glmsg .ml{display:none}
 @media (max-width:760px){.lvsrow{flex-wrap:wrap}.lvsteps{width:100%;flex-wrap:wrap}}
 .brand{white-space:nowrap;flex:none}
 /* Camadas: painel de texto mais estreito, para sobrar palco */
-body[data-name=camadas] #narr{width:min(400px,calc(100vw - 36px))}
-body[data-name=camadas] #narr p{font-size:15px;line-height:1.45}
-@media (max-width:760px){body[data-name=camadas] #narr{width:auto}}
+@media (min-width:761px){body[data-name=camadas] #narr{width:min(400px,calc(100vw - 36px))}body[data-name=camadas] #narr p{font-size:15px;line-height:1.45}}
 
 /* ---------- Laboratório ---------- */
 body[data-scene=lab] .map-only,body[data-scene=lab] .dive-only,body[data-scene=lab] #chips,body[data-scene=lab] #card,body[data-scene=lab] #narr,body[data-scene=lab] #insetbox,body[data-scene=lab] #legend,body[data-scene=lab] #rail,body[data-scene=lab] #dtitle,body[data-scene=lab] #badge,body[data-scene=lab] .hud.br,body[data-scene=lab] #faqref{display:none!important}
@@ -672,3 +669,10 @@ body[data-scene=lab] .map-only,body[data-scene=lab] .dive-only,body[data-scene=l
 @media (min-width:901px) and (max-width:1500px){.seg button{padding:6px 10px;font-size:13px}body[data-scene=lab] #topbar #sent{min-width:120px;max-width:18vw}}
 @media (max-width:640px){#labpage{padding-top:102px}}
 @media (min-width:1600px) and (min-height:900px){#labmain,#lvmain{max-width:1560px}}
+.sexplore.tall{grid-template-columns:1fr;gap:8px}
+@media (max-width:760px){
+  .lvfoot{flex-direction:column;align-items:stretch}.lvfoot .lvtext{flex:none}.lvtex{overflow-x:auto}
+  .lvnav{flex-wrap:wrap}.lvnav .lvbtn{padding:8px 10px;font-size:12.5px}
+  .lvsrow::before{content:"↔ arraste o desenho para o lado";width:100%;font-size:12px;color:#8A94B8}
+}
+.sexplore.tall button{padding:8px 14px}.sexplore.tall b{font-size:17px;margin:0}.sexplore.tall span{display:none}

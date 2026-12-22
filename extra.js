@@ -69,13 +69,12 @@
   }
 
   W.dive('dentro', {
-    title: c => (c.recipe ? `Por dentro · ${c.recipe.where || ''}` : 'Por dentro'), color: '#FDE68A',
+    title: c => (c.recipe ? `Por dentro · ${c.recipe.title}` : 'Por dentro'), color: '#FDE68A',
     view: c => { const r = c.recipe, n = r.kind === 'dot' ? r.terms.length : r.kind === 'softmax' ? Math.min(10, r.scores.length) : 3; return W.view([1.5, 3.2, 0], 12 + n * 0.9, -0.12, 1.32); },
     steps: c => stepsFor(c.recipe),
     ana: c => c.recipe.ana,
     build(g, k, fresh, c) {
       const r = c.recipe, steps = stepsFor(r), ids = steps.slice(0, k + 1).map(s => s.id), has = id => ids.includes(id), cur = steps[k].id;
-      txt(g, r.title, [1.5, 8.6, 0], { size: 0.5, mono: false, weight: 700, color: '#FDE68A' });
       if (r.kind === 'dot') buildDot(g, r, has, cur, fresh);
       else if (r.kind === 'softmax') buildSoft(g, r, has, cur, fresh);
       else if (r.kind === 'sum') buildSum(g, r, has, cur, fresh);
@@ -88,7 +87,7 @@
     let cum = 0; const partial = [0]; c.p.forEach(p => { cum += p; partial.push(cum); });
     const hs = 2.3 / Math.max(1e-9, ...c.p.map(Math.abs), ...partial.map(Math.abs), Math.abs(c.z2), Math.abs(c.out));
     const rangeA = W.maxAbs(r.terms.map(t => t.a)), rangeW = W.maxAbs(r.terms.map(t => t.w));
-    const resPos = [xEnd + (r.act ? 7.2 : 4.4), 3.4, 0];
+    const resPos = [xEnd + (r.act ? 6.6 : 3.8), 3.4, 0];
     // resultado (sempre visível)
     const rc = W.box(resPos, [1.3, 1.3, 1.3], W.valColor(c.out, Math.max(Math.abs(c.out), rangeA)), { glow: has('out') ? 0.8 : 0.3 }); g.add(cur === 'res' ? pop(rc, fresh) : rc);
     txt(g, has('out') || cur === 'res' ? fmt(c.out, 3) : '?', [resPos[0], resPos[1] + 1.2, 0], { size: 0.55 });

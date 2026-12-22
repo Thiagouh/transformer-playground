@@ -244,7 +244,7 @@
         const u = s / Math.ceil(Math.sqrt(n)); if (u > 2.5) { const pt = el('pattern', { id: 'labdots', x: x0, y: base - s, width: u, height: u, patternUnits: 'userSpaceOnUse' }, z); el('circle', { cx: u / 2, cy: u / 2, r: u * 0.32, fill: col }, pt); box(z, x0, base - s, s, s, { fill: 'url(#labdots)', rx: 0 }); } });
       const s0 = side(me); if (s0 < 5) { el('path', { d: `M ${x0 - 14} ${base + 20} L ${x0} ${base + 3}`, stroke: '#22D3EE', 'stroke-width': 2 }, g); }
       tx(g, s0 < 0.02 ? 'este modelo está ali no canto, invisível' : s0 < 5 ? 'este modelo está ali no canto' : 'este modelo', x0, base + 26, { anchor: 'start', size: 13, weight: 700, fill: '#22D3EE' });
-      Ms.slice(1).forEach(([nm, n, col], k) => { const s = side(n); if (s < 46 * F || s > SW * 1.6) return; if (s < 100 * F) return; tx(z, nm, x0 + Math.min(s, SW - x0) - 12, base - Math.min(s, H) + 20, { anchor: 'end', size: Math.min(15, s / 8), weight: 700, fill: col }); });
+      Ms.slice(1).forEach(([nm, n, col], k) => { const s = side(n); if (s < 46 * F || s > SW * 1.6) return; if (s < 100 * F) return; tx(z, nm, x0 + Math.min(s, SW - x0 - (narrow() ? 0 : 400)) - 12, base - Math.min(s, H) + 20, { anchor: 'end', size: Math.min(15, s / 8), weight: 700, fill: col }); });
       // placar
       const lx = narrow() ? 20 : SW - 380, ly = narrow() ? base + 54 : 40;
       if (!narrow()) box(g, lx - 20, 14, 384, 196, { fill: '#070B16E6', stroke: '#1A2347', rx: 12 });

@@ -55,7 +55,7 @@
     mv.left = () => grp.position.x - wW / 2; mv.right = () => grp.position.x + wW / 2; mv.top = () => grp.position.y + hW / 2; mv.bottom = () => grp.position.y - hW / 2;
     mv.reveal = (i, j) => { mv.shown[i][j] = 1; mv.redraw(); };
     mv.showAll = () => { mv.shown = mv.vals.map(r => r.map(() => 1)); mv.redraw(); };
-    if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + (o.colRot ? 0.7 + o.colSize * 0.66 * Math.max(...o.colLabels.map(w => w.length)) : o.colLabels ? 0.95 : 0.5), 0); grp.add(t); mv.titleSp = t; }
+    if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + (o.colRot ? 0.7 + o.colSize * 0.66 * Math.max(...o.colLabels.map(w => w.length)) : o.colLabels ? 0.95 : 0.5), 0); grp.add(t); mv.titleSp = t; if (o.colRot) mv.head = t.position.y - hW / 2 - 0.5; }
     mv.labL = 0;
     if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * cs - i * cs, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
     if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const l = W.label(w, { size: o.colSize || Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12, 0); if (o.colRot) { l.material.rotation = Math.PI / 2; l.center.set(0, 0.5); } grp.add(l); });
@@ -139,10 +139,10 @@
   function freeRects() {
     const Wd = innerWidth || 1280, Hd = innerHeight || 720;
     const R = sel => { const el = document.querySelector(sel); if (!el || el.hidden) return null; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; };
-    const tb = R('#topbar'), ch = R('#chips'), rail = R('#rail'), narr = R('#narr'), bar = R('.hud.bc.dive-only');
+    const fq = R('#faqref'), tb = R('#topbar'), ch = R('#chips'), rail = R('#rail'), narr = R('#narr'), bar = R('.hud.bc.dive-only');
     const top = Math.max(tb ? tb.bottom : 58, ch ? ch.bottom : 0) + 14, bottom = (bar ? bar.top : Hd - 86) - 14, right = Wd - 22, left0 = (rail ? rail.right : 0) + 20;
     const out = [{ l: Math.max(left0, narr ? narr.right + 20 : 0), t: top, r: right, b: bottom }];
-    if (narr) out.push({ l: left0, t: top, r: right, b: Math.min(bottom, narr.top - 14) });
+    if (narr) out.push({ l: left0, t: top, r: right, b: Math.min(bottom, narr.top - 14, fq && fq.top > Hd / 3 ? fq.top - 8 : Hd) });
     const ok = out.filter(q => q.r - q.l > 160 && q.b - q.t > 140);
     return ok.length ? ok : [{ l: 20, t: 70, r: Wd - 20, b: Hd - 100 }];
   }
@@ -224,27 +224,28 @@
       const gy = 1.2, rowW = mats.reduce((a2, m) => a2 + m.w + m.labL, 0) + gapX * signs.length, rowH = Math.max(...mats.map(m => m.h));
       const colW = Math.max(...mats.map(m => m.w)), colH = mats.reduce((a2, m) => a2 + m.h + 0.6, 0) + gy * signs.length, asp = freeAspect();
       if (Math.abs(Math.log(rowW / rowH / asp)) <= Math.abs(Math.log(colW / colH / asp))) return eqRow(mats, signs);
-      let y = 0; mats.forEach((mv, n) => { mv.grp.position.set(0, y - mv.h / 2, 0); y -= mv.h + 0.6; if (signs[n]) { sym(g, signs[n] === '→' ? '↓' : signs[n], [-colW / 2 - 0.5, y - gy / 2 + 0.3, 0.05], 0.9); y -= gy; } });
+      let y = 0; mats.forEach((mv, n) => { mv.grp.position.set(0, y - mv.h / 2, 0); y -= mv.h + 0.6; if (signs[n]) { sym(g, signs[n] === '→' ? '↓' : signs[n], [-Math.max(colW / 2 + 0.5, ...mats.slice(n + 1, n + 2).map(q => (q.titleSp ? q.titleSp.scale.x / 2 + 0.5 : 0))), y - gy / 2 + 0.3, 0.05], 0.9); y -= gy; } });
     };
     // A·B = C no arranjo clássico: B fica em cima de C (colunas alinhadas) e A à esquerda de C (linhas alinhadas)
     // No celular em pé, se couber melhor, A vai para cima e os pares (B sobre C) ficam embaixo: a cena fica mais alta que larga
-    const mulLayout = (A, Bs, Cs, gap = 1.3) => {
-      const lab = B => (B.colLab ? 0.3 : 0), pairW = Bs.reduce((a2, B, n) => a2 + Math.max(B.w, Cs[n].w), 0) + gap * 1.6 * (Bs.length - 1);
+    const mulLayout = (A, Bs, Cs, gap0 = 1.3) => {
+      const gap = gap0 + Math.max(0, ...Cs.map(C => C.head || 0)); // rótulos girados em cima da saída precisam de mais espaço
+      const lab = B => (B.colLab ? 0.3 : 0), pairW = Bs.reduce((a2, B, n) => a2 + Math.max(B.w, Cs[n].w), 0) + gap0 * 1.6 * (Bs.length - 1);
       const pairH = Math.max(...Bs.map((B, n) => B.h + lab(B) + gap + Cs[n].h)) + 1;
       let stack = false;
       if (W.narrowPortrait) {
         const fr = freeRects(), fit = (w, h) => Math.max(...fr.map(q => Math.min((q.r - q.l) / w, (q.b - q.t) / h)));
-        stack = fit(Math.max(A.w, pairW) + 1.5, A.h + 1 + gap * 1.4 + pairH) > fit(A.w + gap * 1.3 + pairW + 1.5, Math.max(A.h + 1, pairH));
+        stack = fit(Math.max(A.w, pairW) + 1.5, A.h + 1 + gap0 * 1.4 + pairH) > fit(A.w + gap0 * 1.3 + pairW + 1.5, Math.max(A.h + 1, pairH));
       }
       if (!stack) {
-        A.grp.position.set(0, 0, 0); let x = A.w / 2 + gap * 1.3;
-        Bs.forEach((B, n) => { const C = Cs[n]; C.grp.position.set(x + C.w / 2, 0, 0); B.grp.position.set(x + C.w / 2, C.top() + gap + B.h / 2 + lab(B), 0); x += C.w + gap * 1.6; });
+        A.grp.position.set(0, 0, 0); let x = A.w / 2 + gap0 * 1.3;
+        Bs.forEach((B, n) => { const C = Cs[n]; C.grp.position.set(x + C.w / 2, 0, 0); B.grp.position.set(x + C.w / 2, C.top() + gap + B.h / 2 + lab(B), 0); x += C.w + gap0 * 1.6; });
         return;
       }
       A.grp.position.set(0, 0, 0); let x = -pairW / 2;
       Bs.forEach((B, n) => {
-        const C = Cs[n], wPair = Math.max(B.w, C.w), yB = -A.h / 2 - gap * 1.4 - lab(B) - B.h / 2;
-        B.grp.position.set(x + wPair / 2, yB, 0); C.grp.position.set(x + wPair / 2, yB - B.h / 2 - gap - C.h / 2, 0); x += wPair + gap * 1.6;
+        const C = Cs[n], wPair = Math.max(B.w, C.w), yB = -A.h / 2 - gap0 * 1.4 - lab(B) - B.h / 2;
+        B.grp.position.set(x + wPair / 2, yB, 0); C.grp.position.set(x + wPair / 2, yB - B.h / 2 - gap - C.h / 2, 0); x += wPair + gap0 * 1.6;
       });
     };
     switch (id) {
@@ -368,7 +369,6 @@
         const Wt = matView(g, tr.Wout.map(r => top.map(j => r[j])), { title: `Eᵀ · ${top.length} das ${V.length} palavras`, cell: cs, dig: 1, tcol: '#E879F9' });
         const Z = matView(g, [top.map(j => tr.logits[i][j])], { title: 'notas z', colLabels: ws, colSize: 0.32, colRot: true, cell: cs, dig: 1, hidden: true, tcol: '#E879F9' }); Z.colLab = 1;
         mulLayout(Hr, [Wt], [Z]);
-        Z.grp.position.y -= 2.4; Hr.grp.position.y -= 2.4;
         ms = animMatmul(g, Hr, Wt, Z, { rowMs: 3600 }); break;
       }
       case 'prob': {

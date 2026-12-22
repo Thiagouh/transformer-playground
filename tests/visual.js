@@ -1,0 +1,106 @@
+/* Teste visual: abre o site num navegador de verdade, passa pelas telas e procura o que costuma quebrar:
+   texto cortado ou sobreposto, painel em cima de painel, rótulo 3D fora da tela ou atrás de um painel, fórmula com erro,
+   objeto com coordenada inválida (NaN) e erro no console. Guarda uma imagem de cada tela.
+
+   npm i -D playwright && npx playwright install chromium      (só na primeira vez)
+   node tests/visual.js                                        (tudo, 1366×768, modelo mini)
+   node tests/visual.js --tela 390x844 --celular --so camadas,lab
+   node tests/visual.js --tamanho grande --frase "a menina viu o gato no parque ."
+   Grupos: welcome intro mapa camada_ camadas lab faq espaco lookup posicao norm qkv qk values residual mlp lmhead treino */
+'use strict';
+const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
+const [w, h] = arg('tela', '1366x768').split('x').map(Number), size = arg('tamanho', 'mini'), only = arg('so', ''), mobile = process.argv.includes('--celular');
+const root = path.join(__dirname, '..'), out = path.resolve(arg('saida', path.join(root, 'tests', 'telas'))), frase = arg('frase', '');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+
+/* O relógio da página é nosso: as animações andam em passos fixos e só o último quadro é desenhado. Fica rápido e dá sempre o mesmo resultado. */
+async function open(b) {
+  const cx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: 1 }), p = await cx.newPage(); p.errs = [];
+  p.on('pageerror', e => p.errs.push('erro na página: ' + e.message));
+  p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|ERR_|build.three/.test(m.text())) p.errs.push(m.type() + ' ' + m.text().slice(0, 200)); });
+  await p.route('http://app.test/**', r => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname).replace(/^\/$/, '/index.html')); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
+  await p.addInitScript(({ size, num }) => {
+    try { localStorage.setItem('t3-size', size); if (num) localStorage.setItem('t3-num', '1'); } catch (e) {}
+    let t = 1000, q = new Map(), id = 0, noDraw = false; window.__vt = true;
+    performance.now = () => t; window.requestAnimationFrame = f => { q.set(++id, f); return id; }; window.cancelAnimationFrame = i => q.delete(i);
+    const st0 = window.setTimeout; 
+    for (const P of [WebGL2RenderingContext.prototype]) for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = P[n]; P[n] = function (...a) { if (!noDraw) return f.apply(this, a); }; }
+    const g0 = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, a) { return g0.call(this, k, /webgl/.test(k) ? Object.assign({}, a, { preserveDrawingBuffer: true }) : a); };
+    window.__step = (ms, dt = 40) => { const n = Math.ceil(ms / dt); for (let i = 0; i < n; i++) { noDraw = i < n - 1; t += dt; const c = [...q.values()]; q.clear(); c.forEach(f => f(t)); } noDraw = false; };
+  }, { size, num: false });
+  await p.goto('http://app.test/', { waitUntil: 'load' });
+  await p.waitForFunction(() => !document.querySelector('#wstart').disabled, null, { timeout: 240000 });
+  await p.evaluate(() => document.fonts.ready); await p.evaluate(() => __step(800));
+  if (frase) await p.evaluate(t => { W.S.text = t; W.compute(); }, frase);
+  return p;
+}
+const settle = async (p, ms = 3000, real = 60) => { await p.evaluate(m => __step(m), ms); await p.waitForTimeout(real); await p.evaluate(() => __step(120)); };
+
+/* Roda dentro da página e devolve a lista de problemas da tela atual. */
+const audit = p => p.evaluate(() => {
+  const out = [], vis = e => { if (!e || e.hidden) return false; const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
+  const deepVis = e => { for (let x = e; x && x !== document.body; x = x.parentElement) { if (x.hidden) return false; const s = getComputedStyle(x); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; } const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
+  const ov = (a, b) => { const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); return w > 0 && h > 0 ? w * h / Math.min(a.width * a.height, b.width * b.height) : 0; };
+  const HUD = ['#topbar', '#card', '#narr', '#rail', '#chips', '.hud.bc.map-only', '.hud.bc.dive-only', '#insetbox', '#legend', '#badge', '.hint', '#faqref', '#mpanel', '#sentwarn'];
+  const H = HUD.map(s => [s, document.querySelector(s)]).filter(x => x[1] && deepVis(x[1])).map(x => [x[0], x[1].getBoundingClientRect()]);
+  for (let i = 0; i < H.length; i++) { const r = H[i][1]; if (r.left < -2 || r.right > innerWidth + 2 || r.top < -2 || r.bottom > innerHeight + 2) out.push(`HUD fora da tela ${H[i][0]} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); for (let j = i + 1; j < H.length; j++) if (ov(r, H[j][1]) > 0.02 && !/sentwarn|mpanel/.test(H[i][0] + H[j][0])) out.push(`HUD sobreposto ${H[i][0]} × ${H[j][0]} ${ov(r, H[j][1]).toFixed(2)}`); }
+  document.querySelectorAll('button,span,b,h1,h2,p,small,label,td,select').forEach(e => { if (!e.textContent.trim() || !deepVis(e)) return; const s = getComputedStyle(e); if (/hidden|clip/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 2) out.push(`texto cortado <${e.tagName}#${e.id}.${e.className}> "${e.textContent.trim().slice(0, 40)}"`); });
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('página rola para o lado');
+  document.querySelectorAll('svg').forEach(svg => { if (!/ssvg|lvsvg|xsvg/.test(svg.id) && !svg.dataset.audit || !deepVis(svg)) return; const box = svg.getBoundingClientRect();
+    const T = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && !t.closest('defs')).map(t => { let o = 1; for (let x = t; x && x !== svg; x = x.parentElement) o *= +getComputedStyle(x).opacity * (x.getAttribute('opacity') != null ? 1 : 1); return [t.textContent.trim(), t.getBoundingClientRect(), o]; }).filter(x => x[2] > 0.2 && x[1].width > 1);
+    T.forEach(([s, r]) => { if (r.left < box.left - 2 || r.right > box.right + 2 || r.top < box.top - 2 || r.bottom > box.bottom + 2) out.push(`svg texto fora "${s.slice(0, 40)}"`); });
+    const small = T.filter(x => x[1].height < 9); if (small.length) out.push(`svg texto minúsculo x${small.length} ex "${small[0][0].slice(0, 20)}" ${small[0][1].height.toFixed(1)}px`);
+    for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i][1], b = T[j][1], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 2 && h > 0.3 * Math.min(a.height, b.height)) out.push(`svg textos sobrepostos "${T[i][0].slice(0, 30)}" × "${T[j][0].slice(0, 30)}"`); } });
+  if (['map', 'dive'].includes(document.body.dataset.scene) && !document.body.classList.contains('welcome')) { const cam = W.activeCam(); cam.updateMatrixWorld(true); W.root.updateMatrixWorld(true); const L = []; let nan = 0, n = 0;
+    W.root.traverse(o => { if (o.isMesh || o.isLine || o.isSprite) { n++; const e = o.matrixWorld.elements; if (e.some(x => !Number.isFinite(x))) nan++; }
+      if (!o.isSprite) return; for (let x = o; x; x = x.parent) if (!x.visible) return; if (o.material.opacity < 0.15 || o.material.visible === false) return;
+      const v = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), d = v.clone().applyMatrix4(cam.matrixWorldInverse).z; if (d > -0.1) return; const s = o.scale, k = cam.isPerspectiveCamera ? innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360) * -d) : innerHeight / (cam.top - cam.bottom); v.project(cam);
+      let w = s.x * k, h = s.y * k; if (Math.abs(o.material.rotation) > 1) [w, h] = [h, w]; const cx = (v.x + 1) / 2 * innerWidth + (0.5 - o.center.x) * w, cy = (1 - v.y) / 2 * innerHeight - (0.5 - o.center.y) * h + (Math.abs(o.material.rotation) > 1 ? h / 2 : 0);
+      L.push({ t: o.userData.text || '?', left: cx - w / 2, right: cx + w / 2, top: cy - h * 0.32, bottom: cy + h * 0.32, width: w, height: h * 0.64, d }); });
+    if (nan) out.push(`3D ${nan} objetos NaN`);
+    const on = L.filter(l => l.right > 0 && l.left < innerWidth && l.bottom > 0 && l.top < innerHeight && l.height > 5);
+    let c = 0; for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) { const o = ov(on[i], on[j]); if (o > 0.25 && Math.max(on[i].height, on[j].height) > 8) { if (c++ < 6) out.push(`3D rótulos sobrepostos "${on[i].t}" × "${on[j].t}" ${o.toFixed(2)}`); } } if (c > 6) out.push(`3D ... +${c - 6} pares`);
+    on.forEach(l => { H.forEach(([s, r]) => { if (document.body.dataset.scene === 'dive' && ov(l, r) > 0.4) out.push(`3D rótulo "${l.t}" atrás de ${s}`); }); if (document.body.dataset.scene === 'dive' && (l.left < -4 || l.right > innerWidth + 4)) out.push(`3D rótulo cortado na borda "${l.t}"`); });
+    if (document.body.dataset.scene === 'dive') L.filter(l => !on.includes(l) && l.height > 5).slice(0, 4).forEach(l => out.push(`3D rótulo fora da tela "${l.t}"`)); }
+  document.querySelectorAll('[data-mml-node="merror"]').forEach(e => { if (deepVis(e)) out.push('fórmula com erro (aparece como uma tarja)'); });
+  return [...new Set(out)];
+});
+
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await open(b);
+  let telas = 0, ruins = 0;
+  const want = s => !only || only.split(',').some(x => s === x || s.startsWith(x) && x.endsWith('_'));
+  const snap = async n => { const a = (await audit(p)).concat(p.errs.splice(0)); telas++; if (a.length) { ruins++; console.log(`✗ ${n}\n    ${a.join('\n    ')}`); } await p.screenshot({ path: path.join(out, n + '.jpg'), type: 'jpeg', quality: 70 }); };
+  const go = async (s, o = {}, ms = 4000) => { await p.evaluate(([s, o]) => { document.body.classList.remove('welcome'); document.querySelector('#welcome').style.display = 'none'; W.hist = []; W.open(s, o); }, [s, o]); await settle(p, ms, 80); };
+  const two = k => String(k).padStart(2, '0');
+
+  if (want('welcome')) { await settle(p, 1500, 400); await snap('welcome'); }
+  if (want('intro')) for (let k = 0; k < 9; k++) { await go('intro', { step: k }); await p.waitForTimeout(1500); await settle(p, 1500); await snap('intro_' + k); }
+  if (want('mapa')) {
+    await go('mapa'); await snap('mapa_geral');
+    const n = await p.evaluate(() => W.mapState.stations.length);
+    for (let k = 0; k < n; k++) { await p.evaluate(k => document.querySelectorAll('#dots .dot')[k].click(), k); await settle(p, 4000); await snap('mapa_' + two(k)); }
+  }
+  if (want('camada_')) {
+    await go('mapa', {}, 200); const n = await p.evaluate(() => W.mapState.stations.length);
+    for (let k = 0; k < n; k++) {
+      await p.evaluate(k => { const st = W.mapState.stations[k]; W.open('camada', Object.assign({ layer: st.block || 0, st: k }, W.layerOf(st))); }, k); await p.waitForTimeout(560);
+      for (let r = 0; r < 4; r++) await settle(p, 2000, 10);
+      await p.evaluate(() => { const s = document.querySelector('#lvslider'); if (!document.querySelector('#lvplay').hidden) { s.value = 1000; s.oninput(); } }); await settle(p, 100); await snap('camada_' + two(k));
+    }
+  }
+  if (want('lab')) for (const t of ['tokens', 'cabecas', 'lente', 'sorteio', 'cache', 'treino', 'escala']) {
+    await go('lab', { tab: t }, 300); await snap('lab_' + t);
+    if (await p.$('#labplay')) { await p.evaluate(() => { const i = [...document.querySelectorAll('#labctl input[type=range]')].pop(); i.value = (+i.min + +i.max) / 2; i.oninput(); }); await settle(p, 100); await snap(`lab_${t}_meio`); }
+  }
+  if (want('faq')) { await go('faq'); const n = await p.evaluate(() => document.querySelectorAll('#fqlist button').length); for (let k = 0; k < n; k++) { await p.evaluate(k => document.querySelectorAll('#fqlist button')[k].click(), k); await settle(p, 2500, 200); await snap('faq_' + k); } }
+  const cenas = (await p.evaluate(() => Object.keys(W.scenes))).filter(s => !['intro', 'mapa', 'camada', 'faq', 'lab', 'dentro'].includes(s)); // "dentro" só abre a partir de um número clicado
+  for (const s of cenas) if (want(s)) for (let k = 0, n = 1; k < n; k++) { await go(s, { step: k }, 9000); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length) || 1; await snap(`${s}_${two(k)}`); }
+
+  await b.close();
+  console.log(`\n${telas} telas, ${ruins} com problema. Imagens em ${path.relative(process.cwd(), out) || out}`);
+  process.exit(ruins ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

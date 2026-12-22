@@ -353,7 +353,7 @@
     if (on === rowsOn && ms) return; rowsOn = on;
     straight.forEach(o => { o.visible = !on; });
     S.stations.forEach(st => { st.group.scale.z = !on ? 1 : st.wide ? 0.5 : st.lanes ? rowW() / S.spanZ : 1; }); // a tabela e as notas têm 30 fileiras: encolhem para caber na linha
-    S.stations.forEach((st, k) => { const [x, z] = homeOf(st, k), p = st.group.position, a = [p.x, p.z]; st.home = [x, z]; if (!ms) p.set(x, 0, z); else anims.push({ t0: performance.now(), dur: ms, step: t => { const e = W.ease(t); p.set(a[0] + (x - a[0]) * e, 0, a[1] + (z - a[1]) * e); } }); });
+    S.stations.forEach((st, k) => { const [x, z] = homeOf(st, k), p = st.group.position, a = [p.x, p.z]; st.home = [x, z]; if (!ms) p.set(x, 0, z); else anims.push({ t0: performance.now(), dur: ms, step: t => { const e = W.ease(t); p.set(a[0] + (x - a[0]) * e, 0, a[1] + (z - a[1]) * e); }, done: () => p.set(x, 0, z) }); }); // done também roda se outra animação interromper esta: ninguém fica parado no meio do caminho
   }
   const atHome = f => { const now = S.stations.map(st => st.group.position.clone()); S.stations.forEach(st => { if (st.home) st.group.position.set(st.home[0], 0, st.home[1]); }); const v = f(); S.stations.forEach((st, k) => st.group.position.copy(now[k])); return v; };
   function addShort() {
@@ -477,7 +477,7 @@
   }
   const setNum = () => { $('#bnum').textContent = W.S.num ? 'cubos: números' : 'cubos: cores'; $('#bnum').classList.toggle('on', !!W.S.num); };
   try { W.S.num = localStorage.getItem('t3-num') === '1'; } catch (e) {}
-  $('#bnum').onclick = () => { W.S.num = !W.S.num; try { localStorage.setItem('t3-num', W.S.num ? '1' : '0'); } catch (e) {} setNum(); if (W.curName !== 'mapa') return; const k = S.cur; build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); }); S.cur = k; setVisibility(); if (k >= 0) W.fly(viewOf(S.stations[k]), 600); renderHud(); };
+  $('#bnum').onclick = () => { W.S.num = !W.S.num; try { localStorage.setItem('t3-num', W.S.num ? '1' : '0'); } catch (e) {} setNum(); if (W.curName !== 'mapa') return; const k = S.cur; build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); }); S.cur = k; setRows(k === -1, 0); setVisibility(); W.fly(k >= 0 ? viewOf(S.stations[k]) : overview(), 600); renderHud(); };
   setNum();
   $('#prev').onclick = () => go(S.cur - 1, false); $('#next').onclick = () => go(S.cur + 1, true); $('#play').onclick = togglePlay;
   $('#cclose').onclick = () => { if (W.S.explain) W.toggleExplain(); };

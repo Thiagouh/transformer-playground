@@ -95,5 +95,21 @@ test('RoPE preserva norma e depende só da posição relativa', () => {
   close(E.dot(E.rope2(q, 5, th), E.rope2(k, 2, th)), E.dot(E.rope2(q, 7, th), E.rope2(k, 4, th)));
 });
 
+console.log('Laboratório');
+test('a última linha da lente de logits é a previsão do modelo', () => {
+  for (const size of ['mini', 'grande']) { const m = M.randomModel(3, size), tr = E.forward(m, M.encode('o gato bebeu').map(t => t.id), {}), L = E.logitLens(m, tr);
+    assert.equal(L.length, 1 + 2 * m.cfg.L); tr.probs.forEach((r, i) => r.forEach((p, j) => close(L[L.length - 1].probs[i][j], p, 1e-9))); }
+});
+test('subidas e quedas da lente somam zero e ignoram constantes', () => { const d = E.lensDelta([1, 2, 3], [6, 6, 9]); close(d.reduce((a, b) => a + b, 0), 0, 1e-9); E.lensDelta([1, 2, 3], [11, 12, 13]).forEach(x => close(x, 0, 1e-9)); });
+test('entropia: certeza = 0 bits, 8 opções iguais = 3 bits', () => { close(E.entropy([1, 0, 0]), 0, 1e-12); close(E.entropy(new Array(8).fill(1 / 8)), 3, 1e-12); });
+test('cache: K e V das palavras antigas não mudam quando a frase cresce', () => {
+  const m = M.randomModel(5), ids = M.encode('a menina viu o gato').map(t => t.id), a = E.forward(m, ids.slice(0, 3), {}), b = E.forward(m, ids, {});
+  a.layers.forEach((L, l) => L.heads.forEach((h, k) => ['K', 'V'].forEach(n => h[n].forEach((r, i) => r.forEach((x, j) => close(x, b.layers[l].heads[k][n][i][j], 1e-9))))));
+});
+test('top-k e top-p: só sobra quem passou no corte, e a soma volta a 1', () => {
+  const s = E.sample([3, 2, 1, 0], { temperature: 1, topK: 2 }, () => 0.99); assert.deepEqual(s.keep, [true, true, false, false]); close(s.renorm.reduce((a, b) => a + b, 0), 1, 1e-12); assert.equal(s.chosen, 1);
+  assert.equal(E.sample([5, 1, 0], { temperature: 1, topP: 0.9 }).keep.filter(Boolean).length, 1);
+});
+
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

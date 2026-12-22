@@ -226,12 +226,13 @@
       text: () => 'Essa foi a visão geral. Cada modo acima abre uma parte por dentro, com todas as contas de verdade, clicáveis.',
       ana: '',
       draw(g) {
-        const fo = el('foreignObject', { x: 100, y: 120, width: 1000, height: 340 }, g);
+        const tall = document.body.classList.contains('portrait'), fo = el('foreignObject', tall ? { x: 0, y: 0, width: 370, height: 300 } : { x: 100, y: 100, width: 1000, height: 380 }, g);
         const P = [['mapa', 'Mapa', 'O caminho completo, estação por estação. Passe o mouse num número para ver de onde ele vem.', '#22D3EE'],
           ['espaco', 'Espaço dos vetores', 'As colunas viram setas: veja cada camada empurrar o significado das palavras.', '#60A5FA'],
           ['camadas', 'Camadas', 'A pilha de pesos vista de longe, no estilo dos vídeos do 3Blue1Brown.', '#E2E8F0'],
-          ['treino', 'Como aprendeu', 'O treino que rodou no seu navegador: o erro caindo passo a passo.', '#F87171']];
-        fo.innerHTML = `<div xmlns="http://www.w3.org/1999/xhtml" class="sexplore">${P.map(([k, t, s, col], n) => `<button data-go="${k}" style="--c:${col};animation-delay:${n * 110}ms"><b>${t} ▸</b><span>${s}</span></button>`).join('')}</div>`;
+          ['treino', 'Como aprendeu', 'O treino que rodou no seu navegador: o erro caindo passo a passo.', '#F87171'],
+          ['lab', 'Laboratório', 'Desligue cabeças, sorteie palavras, veja o palpite nascer camada por camada.', '#34D399']];
+        fo.innerHTML = `<div xmlns="http://www.w3.org/1999/xhtml" class="sexplore${tall ? ' tall' : ''}">${P.map(([k, t, s, col], n) => `<button data-go="${k}" style="--c:${col};animation-delay:${n * 110}ms"><b>${t} ▸</b><span>${s}</span></button>`).join('')}</div>`;
         fo.querySelectorAll('button').forEach(b => { b.onclick = () => go(b.dataset.go); });
       },
     },
@@ -247,6 +248,9 @@
     // no celular em pé o desenho fica numa faixa que rola para o lado (senão o texto do SVG fica minúsculo)
     if (!svg.parentElement.classList.contains('sscroll')) { const wrap = document.createElement('div'); wrap.className = 'sscroll'; svg.before(wrap); wrap.append(svg); }
     st.draw(g, c);
+    // em pé, a janela do desenho é só o que foi desenhado: com 3 palavras cabe tudo e nada fica cortado nas bordas
+    if (document.body.classList.contains('portrait')) { const b = g.getBBox(), pad = STEPS[K].title === 'Agora é com você' ? 0 : 28, w = b.width + 2 * pad; svg.setAttribute('viewBox', `${b.x - pad} ${b.y - pad} ${w} ${b.height + 2 * pad}`); svg.style.minWidth = Math.round(w * 0.5) + 'px'; }
+    else { svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`); svg.style.minWidth = ''; }
     { const wrap = svg.parentElement; requestAnimationFrame(() => { wrap.scrollLeft = Math.max(0, (wrap.scrollWidth - wrap.clientWidth) / 2); }); }
     $('#sk').textContent = `${K + 1} / ${STEPS.length}`; $('#sfaq').innerHTML = st.faq && W.faqPill ? W.faqPill(st.faq) : '';
     $('#stitle').textContent = st.title;
