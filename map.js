@@ -289,12 +289,24 @@
     const bb = new T3.Box3(); st.cubes.forEach(c => bb.expandByObject(c)); if (bb.isEmpty()) bb.setFromCenterAndSize(new T3.Vector3(st.x, 1, 0), new T3.Vector3(2, 3, 4));
     const sz = bb.getSize(new T3.Vector3()), top = (st.titleY != null ? st.titleY + 1.4 : bb.max.y + 2), lo = Math.min(bb.min.y, -1.2), hgt = top - lo;
     const th = st.lanes ? -1.05 : -0.78, ph = st.lanes ? 1.02 : 1.12, fov = W.camera.fov * Math.PI / 360, asp = Math.max(0.6, W.camera.aspect * (W.S.explain ? 0.7 : 0.95));
-    const wz = sz.z * Math.abs(Math.cos(th)) + sz.x * Math.abs(Math.sin(th)), r = Math.max(11, 1.5 * Math.max((hgt / 2) / Math.tan(fov), (wz / 2) / (Math.tan(fov) * asp)) + sz.x * 0.4);
+    const wz = sz.z * Math.abs(Math.cos(th)) + sz.x * Math.abs(Math.sin(th)), r = Math.max(7.5, 1.12 * Math.max((hgt / 2) / Math.tan(fov), (wz / 2) / (Math.tan(fov) * asp)) + sz.x * 0.3);
     const t = new T3.Vector3(st.x, lo + hgt / 2, (bb.min.z + bb.max.z) / 2);
+    if (W.narrowPortrait) { // celular em pé: a estação fica na faixa livre entre a barra de cima e o cartão de baixo
+      const Hh = innerHeight || 800, top = 110, bot = W.S.explain ? Hh - 70 - Math.min(0.42 * Hh, Hh - 250) : Hh - 70;
+      const fh = Math.max(0.25, (bot - top) / Hh), ndc = (Hh / 2 - (top + bot) / 2) / (Hh / 2), tf = Math.tan(fov);
+      const rp = Math.max(7.5, 1.1 * Math.max((hgt / 2) / (tf * fh), (wz / 2) / (tf * W.camera.aspect)) + sz.x * 0.15);
+      t.y -= ndc * rp * tf / Math.max(0.6, Math.sin(ph));
+      return { t, r: rp * S.zoom, th, ph };
+    }
     if (W.S.explain) { const right = new T3.Vector3(Math.cos(th), 0, -Math.sin(th)); t.addScaledVector(right, r * Math.tan(fov) * W.camera.aspect * 0.22); }
     return { t, r: r * S.zoom, th, ph };
   }
-  function overview() { const L = S.length || 100; return { t: new T3.Vector3(L * 0.5 - 4, 0, 0), r: L * 0.62 + 10, th: -0.05, ph: 1.0 }; }
+  function overview() {
+    const L = S.length || 100;
+    // celular em pé: olha ao longo do caminho, que então sobe pela tela de baixo para cima
+    if (W.narrowPortrait) return { t: new T3.Vector3(L * 0.4, 0, 0), r: L * 0.8 + 6, th: -1.32, ph: 0.9 };
+    return { t: new T3.Vector3(L * 0.5 - 4, 0, 0), r: L * 0.62 + 10, th: -0.05, ph: 1.0 };
+  }
   let playTimer = null;
   function go(k, animate = true) {
     if (!S.stations.length) return;
@@ -554,7 +566,7 @@
     if (/Mistura/.test(n)) { const hd = L.heads[0]; return { kind: '2d', title: 'cabeça 1: Values (verde) e a média ponderada (rosa)', items: hd.V.map((v, i) => ({ v, col: COL.v, label: 'v ' + words[i], op: 0.5 })).concat([{ v: hd.O[last], col: COL.att, label: 'O ' + words[last], strong: true }]) }; }
     if (/W_O/.test(n)) return { kind: '4d', title: 'ajustes ΔE propostos pela atenção', items: toks(L.attnOut, COL.att) };
     if (/Residual 1/.test(n)) return delta(L.in, L.res1, 'x + ΔE(atenção): o contexto empurra cada palavra');
-    if (/MLP \(expansão\)/.test(n)) return { kind: 'own', title: '8 neurônios por token (projeção de 8D)', items: toks(L.hidden) };
+    if (/MLP \(expansão\)/.test(n)) return { kind: 'own', title: `${L.hidden[0].length} neurônios por token (projeção de ${L.hidden[0].length}D)`, items: toks(L.hidden) };
     if (/MLP \(projeção\)/.test(n)) return { kind: '4d', title: 'ajustes ΔE propostos pela MLP', items: toks(L.mlpOut, COL.mlp) };
     if (/Residual 2/.test(n)) return delta(L.mid, L.out, 'x + ΔE(MLP)');
     return { kind: 'final', title: 'o vetor final aponta para a próxima palavra' };
@@ -609,7 +621,7 @@
     rebuild() { build(); addPortals(); addRegions(); addRoad(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); }); S.cur = -1; go(-1); },
     key(e) {
       if (e.key === 'ArrowRight') { go(S.cur + 1, true); return true; } if (e.key === 'ArrowLeft') { go(S.cur - 1, true); return true; }
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { S.zoom = Math.max(0.35, Math.min(3, S.zoom * (e.key === 'ArrowUp' ? 0.8 : 1.25))); if (S.cur >= 0) W.fly(viewOf(S.stations[S.cur]), 350); else W.fly(Object.assign(overview(), { r: overview().r * S.zoom }), 350); return true; }
+      if (e.key === '+' || e.key === '-') { S.zoom = Math.max(0.35, Math.min(3, S.zoom * (e.key === '+' ? 0.8 : 1.25))); if (S.cur >= 0) W.fly(viewOf(S.stations[S.cur]), 350); else W.fly(Object.assign(overview(), { r: overview().r * S.zoom }), 350); return true; }
       if (e.key === ' ') { togglePlay(); return true; } if (e.key === 'Enter' && S.cur >= 0) { enter(S.stations[S.cur]); return true; }
       if (e.key === 'Escape') { if (W.S.explain) W.toggleExplain(); return true; } return false;
     },

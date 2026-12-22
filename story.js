@@ -244,7 +244,10 @@
     clearT();
     const c = ctx(); if (focus == null || focus >= c.T) focus = c.T - 1;
     const st = STEPS[K], svg = $('#ssvg'); svg.replaceChildren(); const g = el('g', {}, svg);
+    // no celular em pé o desenho fica numa faixa que rola para o lado (senão o texto do SVG fica minúsculo)
+    if (!svg.parentElement.classList.contains('sscroll')) { const wrap = document.createElement('div'); wrap.className = 'sscroll'; svg.before(wrap); wrap.append(svg); }
     st.draw(g, c);
+    { const wrap = svg.parentElement; requestAnimationFrame(() => { wrap.scrollLeft = Math.max(0, (wrap.scrollWidth - wrap.clientWidth) / 2); }); }
     $('#sk').textContent = `${K + 1} / ${STEPS.length}`; $('#sfaq').innerHTML = st.faq && W.faqPill ? W.faqPill(st.faq) : '';
     $('#stitle').textContent = st.title;
     $('#stext').textContent = st.text(c);

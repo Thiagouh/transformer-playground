@@ -8,9 +8,31 @@
 
   /* ================= estrutura comum ================= */
   let D = null; // cena atual: { def, k, ctx, g }
+  // a lista lateral (rail) termina antes do quadro de texto, que cresce de baixo para cima; sem espaço, ela some (os pontinhos embaixo também navegam)
+  function fitRail() {
+    const rl = $('#rail'); if (!rl || rl.hidden) return;
+    rl.style.maxHeight = ''; rl.style.minHeight = ''; rl.classList.remove('cramped');
+    const n = $('#narr'), nr = n && !n.hidden ? n.getBoundingClientRect() : null, rr = rl.getBoundingClientRect();
+    if (!nr || nr.height < 2 || rr.width < 2 || nr.left > rr.right || nr.bottom < rr.top) return;
+    const room = Math.floor(nr.top - rr.top - 12);
+    if (room < 110) { rl.classList.add('cramped'); return; }
+    if (room < rr.height) { rl.style.maxHeight = room + 'px'; rl.style.minHeight = '0'; const on = rl.querySelector('.ri.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
+  }
+  W.fitRail = fitRail;
+  // celular em pé: a tela é estreita, então centraliza a cena na largura e afasta a câmera até ela caber de lado a lado
+  function fitPortrait(v) {
+    if (!D || !D.g) return;
+    D.g.updateMatrixWorld(true); const bb = new T3.Box3().setFromObject(D.g); if (bb.isEmpty()) return;
+    const ct = bb.getCenter(new T3.Vector3()), sz = bb.getSize(new T3.Vector3()), cam = W.camera;
+    const hh = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.max(0.3, cam.aspect));
+    const need = (Math.max(sz.x, sz.z) / 2) / Math.tan(hh) * 1.08;
+    v.t.x = ct.x; v.t.z = ct.z; v.r = Math.min(Math.max(v.r, need), v.r * 2.2);
+  }
+  { const n = document.getElementById('narr'); if (n && typeof ResizeObserver === 'function') new ResizeObserver(() => fitRail()).observe(n); }
+  addEventListener('resize', () => requestAnimationFrame(fitRail));
   function dive(name, def) {
     W.scenes[name] = {
-      kind: 'dive', no2d: !!def.no2d, def,
+      kind: 'dive', no2d: !!def.no2d, flat: !!def.flat, def,
       enter(o = {}) {
         W.grid.visible = def.grid !== false; W.gridWanted = def.grid !== false; stopPlay();
         const ctx = Object.assign({}, o, { l: o.layer || 0, final: !!o.final, norm2: !!o.norm2 });
@@ -19,9 +41,9 @@
         W.curStep = () => (D ? D.k : 0);
         if (def.enter) def.enter(ctxFull());
         render(true);
-        const v = def.view(ctxFull()); v.t.x -= v.r * 0.12; v.t.y -= v.r * 0.07; W.fly(v, 1500);
+        const v = def.view(ctxFull()); if (!def.selfFrame) { if (W.narrowPortrait) { fitPortrait(v); v.t.y -= v.r * 0.14; } else { if (!def.fitted) v.r *= 0.86; v.t.x -= v.r * 0.12; v.t.y -= v.r * 0.07; } } W.fly(v, 1500); // celular em pé: o texto fica embaixo, então a cena sobe
       },
-      leave() { stopPlay(); if (def.leave) def.leave(); D = null; $('#rail').hidden = true; },
+      leave() { stopPlay(); if (def.leave) def.leave(); if (def.beforeRender) def.beforeRender(); D = null; $('#rail').hidden = true; },
       key(e) {
         if (e.key === ' ') { togglePlay(); return true; }
         if (e.key === 'ArrowRight') { stepTo(D.k + 1); return true; }
@@ -30,7 +52,7 @@
         if (/^[1-8]$/.test(e.key) && def.tokens && +e.key <= W.S.words.length) { W.S.tok = +e.key - 1; render(false); return true; }
         return false;
       },
-      onExplain() {},
+      onExplain() { if (D && def.onExplain) def.onExplain(); },
     };
   }
   function stepsOf() { return typeof D.def.steps === 'function' ? D.def.steps(ctxFull()) : D.def.steps; }
@@ -40,6 +62,7 @@
   }
   function stepTo(k) { if (!D) return; const n = stepsOf().length; if (k < 0 || k >= n) return; const fresh = k === D.k + 1; D.k = k; render(fresh); }
   function render(fresh) {
+    if (D.def.beforeRender) D.def.beforeRender(); D.animMs = 0;
     W.clearAnims(); W.root.clear(); W.pickables = [];
     const c = ctxFull(), g = new T3.Group(); W.root.add(g); D.g = g;
     D.def.build(g, D.k, fresh, c);
@@ -64,6 +87,8 @@
     const rl = $('#rail'); if (D.def.rail) { rl.hidden = false; rl.innerHTML = D.def.rail(c); const on = rl.querySelector('.ri.on'); if (on) on.scrollIntoView({ block: 'nearest' }); [...rl.querySelectorAll('[data-k]')].forEach(b => { b.onclick = () => { stopPlay(); stepTo(+b.dataset.k); }; }); } else rl.hidden = true;
     if (D.def.layers) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); [...Array(W.S.model.cfg.L).keys()].forEach(l => { const b = document.createElement('button'); b.className = 'chip head' + (l === c.l ? ' on' : ''); b.textContent = `bloco ${l + 1}`; b.onclick = () => { D.ctx.l = l; render(false); }; ch.append(b); }); }
     $('#sprev').disabled = D.k === 0; $('#snext').disabled = D.k === steps.length - 1;
+    requestAnimationFrame(fitRail);
+    if (D.def.afterRender) D.def.afterRender(c, fresh);
   }
   $('#sprev').onclick = () => { stopPlay(); stepTo(D.k - 1); }; $('#snext').onclick = () => stepTo(D.k + 1);
   // reprodução automática dos passos, com velocidade
@@ -72,7 +97,7 @@
   function schedule() {
     clearTimeout(playT); if (!playing || !D) return;
     const steps = stepsOf(), st = steps[D.k], c = ctxFull(), t = (typeof st.txt === 'function' ? st.txt(c) : st.txt) || '';
-    const ms = Math.max(3800, 1600 + t.length * 42) / W.S.speed;
+    const ms = Math.max(3800, 1600 + t.length * 42, (D.animMs || 0) + 1500) / W.S.speed;
     playT = setTimeout(() => { if (!playing || !D) return; if (D.k >= stepsOf().length - 1) { stopPlay(); return; } stepTo(D.k + 1); schedule(); }, ms);
   }
   function togglePlay() { if (playing) { stopPlay(); return; } if (!D) return; playing = true; $('#splay').textContent = '❚❚'; if (D.k >= stepsOf().length - 1) { D.k = -1; stepTo(0); } schedule(); }
@@ -132,13 +157,13 @@
     ana: c => c.k === 0 ? 'Um mapa de significados: cada palavra tem um endereço.' : 'Uma viagem: cada palavra sai de casa (o embedding) e cada camada a empurra um pouco. O amarelo é o empurrão que a camada acabou de dar.',
     steps: c => {
       const S = stageList(c.tr);
-      return [{ txt: 'Cada palavra do vocabulário é um ponto (aqui vemos 3 das direções de um espaço de 4D, escolhidas por PCA). As cores são grupos achados por K-Means nos vetores 4D originais: palavras usadas de jeito parecido ficam perto.', tex: 'E[w] \\in \\mathbb{R}^4 \;\\xrightarrow{\\text{PCA}}\; \\mathbb{R}^3' }]
+      return [{ txt: 'Cada palavra do vocabulário é um ponto (aqui vemos 3 das direções de um espaço de 4D, escolhidas por PCA). As cores são grupos achados por K-Means nos vetores 4D originais: palavras usadas de jeito parecido ficam perto.', tex: 'E[w] \\in \\mathbb{R}^4 \\;\\xrightarrow{\\text{PCA}}\\; \\mathbb{R}^3' }]
         .concat(S.map((s, k) => ({
           txt: cc => `${s.name}. ${s.why}${k === S.length - 1 ? ` Para “${cc.words[cc.T - 1]}”, a palavra com maior nota é “${V[cc.tr.logits[cc.T - 1].indexOf(Math.max(...cc.tr.logits[cc.T - 1]))]}”.` : ''}`,
           tex: cc => { const v = s.M[cc.i]; if (!s.prev) return `x_{\\text{${cc.words[cc.i]}}} = ${vec(v)}`; const dv = E.vsub(v, s.prev[cc.i]); return `\\Delta = ${vec(dv)},\\quad \\|\\Delta\\| = ${fmt(E.norm(dv), 2)}`; },
           quiz: k === 2 ? { q: 'antes da atenção, o vetor de “gato” depende das outras palavras da frase?', opts: ['sim', 'não: só da própria palavra e da posição'], ok: 1, why: 'Até aqui, cada token só olhou para si mesmo. O contexto entra no primeiro passo da atenção.' } : undefined,
         })))
-        .concat([{ txt: 'Experimento, fora da sequência do Transformer: a mesma palavra “banco” em duas frases. As duas viagens começam no mesmo ponto de E e terminam em lugares diferentes, porque o contexto entrou pela atenção.', tex: () => { const r = banco(); return `\\cos(\\text{banco}_{\\text{praça}},\\ \\text{banco}_{\\text{dinheiro}}):\\quad 1 \;\\to\; ${fmt(r.cos1, 2)}`; }, ana: 'Mesma palavra, viagens diferentes: o contexto decide o destino.' }]);
+        .concat([{ txt: 'Experimento, fora da sequência do Transformer: a mesma palavra “banco” em duas frases. As duas viagens começam no mesmo ponto de E e terminam em lugares diferentes, porque o contexto entrou pela atenção.', tex: () => { const r = banco(); return `\\cos(\\text{banco}_{\\text{praça}},\\ \\text{banco}_{\\text{dinheiro}}):\\quad 1 \\;\\to\\; ${fmt(r.cos1, 2)}`; }, ana: 'Mesma palavra, viagens diferentes: o contexto decide o destino.' }]);
     },
     build(g, k, fresh, c) {
       const tr = c.tr, S = stageList(tr), Em = W.S.model.E;
@@ -529,5 +554,5 @@
       txt(g, 'projeção linear 4D → 3D · os produtos escalares são calculados em 4D', [0, -0.6, 6.5], { size: 0.28, color: '#5A6488', mono: false });
     },
   });
-  W.dive = dive; W.H = { grow, moveArrow, pop, txt, linProj, axes3, pm, vec, wq, plane2D, hull, polygon, stepTo, rerender: () => D && render(false), get D() { return D; } };
+  W.dive = dive; W.H = { grow, moveArrow, pop, txt, linProj, axes3, pm, vec, wq, plane2D, hull, polygon, stepTo, rerender: () => D && render(false), replay: () => D && render(true), get D() { return D; } };
 })();

@@ -10,16 +10,36 @@
   $('#blayers').onclick = () => W.push('camadas');
   try { W.S.flat = localStorage.getItem('t3-flat') === '1'; } catch (e) { /* sem armazenamento */ }
   const set2d = () => { $('#b2d').textContent = W.S.flat ? '2D' : '3D'; $('#b2d').classList.toggle('on', !!W.S.flat); $('#b2d').title = W.S.flat ? 'Etapas em 2D (clique para 3D)' : 'Etapas em 3D (clique para 2D)'; };
-  $('#b2d').onclick = () => { W.S.flat = !W.S.flat; try { localStorage.setItem('t3-flat', W.S.flat ? '1' : '0'); } catch (e) { /* ok */ } set2d(); };
+  $('#b2d').onclick = () => { W.S.flat = !W.S.flat; try { localStorage.setItem('t3-flat', W.S.flat ? '1' : '0'); } catch (e) { /* ok */ } set2d(); document.body.classList.toggle('flat', W.isFlat()); };
   set2d();
   $('#bintro').onclick = () => { W.hist = []; W.open('intro'); };
-  $('#bmap').onclick = () => { W.hist = []; W.open('mapa'); };
+  $('#bmap').onclick = () => { if (W.curName === 'mapa') return; W.hist = []; W.open('mapa'); };
+  // menu ⋯ da barra de cima
+  const menu = $('#moremenu'), more = $('#bmore');
+  const setMenu = open => { menu.hidden = !open; more.setAttribute('aria-expanded', open ? 'true' : 'false'); more.classList.toggle('on', open); };
+  more.onclick = e => { e.stopPropagation(); setMenu(menu.hidden); };
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== more) setMenu(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); e.stopPropagation(); } }, true);
+  menu.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { setMenu(false); $('#' + b.dataset.go).click(); }; });
+  ['#bintro', '#full', '#bmodel'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
+  // aba ativa: o modo em que a pessoa está
+  const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', faq: 'faq' };
+  W.updateNav = () => { const n = W.curName, from = [...W.hist].reverse().find(h => NAV[h.name]), key = NAV[n] || (from ? NAV[from.name] : null);
+    document.querySelectorAll('#topnav [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === key)); };
   $('#speed').onchange = e => { W.S.speed = +e.target.value; };
   $('#sent').addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;
-    W.S.text = e.target.value; W.compute(); e.target.blur();
-    if (!W.S.tr) return;
+    W.S.text = e.target.value; e.target.blur(); applySent();
+  });
+  function applySent() {
+    W.compute(); if (!W.S.tr) return;
     if (W.curName === 'mapa') W.scenes.mapa.rebuild(); else W.open(W.curName, { layer: W.S.layer });
+  }
+  // aviso de palavras fora do vocabulário: um toque troca a palavra pela sugestão (ou fecha o aviso)
+  $('#sentwarn').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('swx')) { $('#sentwarn').hidden = true; return; }
+    W.S.text = W.fixWord(W.S.text, b.dataset.from, b.dataset.to); $('#sent').value = W.S.text; applySent();
   });
 
   // ---------- treino (por tamanho de modelo), com cache ----------
@@ -96,9 +116,39 @@
   function predict() {
     if (!W.S.model) return;
     const toks = M.encode($('#wsent').value || '').slice(-M.CFG.T); if (!toks.length) { $('#wpred').textContent = '…'; return; }
-    const tr = E.forward(W.S.model, toks.map(t => t.id), W.FLAGS), p = tr.probs[tr.T - 1], b2 = p.indexOf(Math.max(...p)), unk = toks.filter(t => !t.known).length;
-    $('#wpred').innerHTML = `${M.VOCAB[b2]}<small>${Math.round(p[b2] * 100)}%</small>` + (unk ? `<small style="color:#FCA5A5">${unk} palavra(s) fora do vocabulário</small>` : '');
+    const tr = E.forward(W.S.model, toks.map(t => t.id), W.FLAGS), Tm = W.S.temp || 0;
+    // com temperatura, as probabilidades mostradas são softmax(logits / T), calculadas de verdade
+    // com corte (top-k / top-p), as que ficam fora têm chance 0 e as restantes são renormalizadas para somar 1
+    const sm = Tm > 0 ? E.sample(tr.logits[tr.T - 1], sampOpts()) : null, p = sm ? sm.renorm : tr.probs[tr.T - 1];
+    const top = p.map((v, i) => [v, i]).filter(x => !sm || sm.keep[x[1]]).sort((a, b) => b[0] - a[0]).slice(0, 3);
+    const nk = sm ? sm.keep.filter(Boolean).length : p.length;
+    const pc = v => (v >= 0.995 ? '>99' : v < 0.005 ? '<1' : Math.round(v * 100)) + '%';
+    const unk = [...new Set(toks.filter(t => !t.known).map(t => t.word))], fx = unk.map(w => [w, W.suggestWord(w)]).filter(f => f[1] != null);
+    $('#wpred').innerHTML = `${W.esc(M.VOCAB[top[0][1]])}<small>${pc(top[0][0])}</small>`
+      + `<span class="wtop">${Tm > 0 ? `com T=${Tm.toFixed(1)}${cutLabel() ? ', ' + cutLabel() : ''}: ` : ''}${top.length > 1 ? 'outras apostas: ' + top.slice(1).map(([v, i]) => `${W.esc(M.VOCAB[i])} ${pc(v)}`).join(' · ') : 'só essa palavra passou no corte'}${sm && nk < p.length ? ` · ${nk} de ${p.length} palavras passam no corte` : ''}</span>`
+      + `<span class="wgen"><button class="wadd" data-n="1" title="${Tm > 0 ? 'o modelo sorteia a próxima palavra com essas probabilidades e passa a usá-la como contexto' : 'o modelo escreve a palavra mais provável e passa a usá-la como contexto'}">${Tm > 0 ? '+ sortear palavra' : '+ ' + W.esc(M.VOCAB[top[0][1]])}</button><button class="wadd" data-n="end" title="repete: prevê, escolhe a próxima palavra, prevê de novo, até o ponto">completar até o ponto</button></span>`
+      + (unk.length ? `<small class="wunk">fora do vocabulário: ${unk.map(W.esc).join(', ')}${fx.length ? ' · trocar: ' + fx.map(([a, b]) => `<button class="sfix" data-from="${W.esc(a)}" data-to="${W.esc(b)}">${W.esc(a)} → ${b ? W.esc(b) : 'remover'}</button>`).join(' ') : ''}</small>` : '');
   }
+  // geração autorregressiva de verdade: prevê, escreve a mais provável (greedy), põe no contexto e prevê de novo
+  function nextWord(text) { const toks = M.encode(text).slice(-M.CFG.T); if (!toks.length) return null;
+    const tr = E.forward(W.S.model, toks.map(t => t.id), W.FLAGS);
+    return M.VOCAB[E.sample(tr.logits[tr.T - 1], sampOpts()).chosen]; }
+  // corte antes do sorteio: top-k fica com as k mais prováveis; top-p fica com as mais prováveis até somar p
+  function sampOpts() { const c = W.S.cut || '', o = { temperature: W.S.temp || 0 };
+    if (c[0] === 'k') o.topK = +c.slice(1); else if (c[0] === 'p') o.topP = +c.slice(1); return o; }
+  const cutLabel = () => { const c = W.S.cut || ''; return c[0] === 'k' ? `top-k=${c.slice(1)}` : c[0] === 'p' ? `top-p=${c.slice(1)}` : ''; };
+  // temperatura: 0 = greedy (sempre a mais provável); maior que 0 = sorteio com softmax(logits / T)
+  const tempLabel = t => t === 0 ? '0 · sempre a mais provável' : `${t.toFixed(1)} · ${t < 1 ? 'mais conservador' : t === 1 ? 'probabilidades do modelo' : 'mais ousado'}`;
+  $('#wtk').addEventListener('input', () => { W.S.temp = +$('#wtk').value; $('#wtv').textContent = tempLabel(W.S.temp); $('#wcutw').hidden = !(W.S.temp > 0); predict(); });
+  $('#wcut').addEventListener('change', () => { W.S.cut = $('#wcut').value; predict(); });
+  $('#wpred').addEventListener('click', e => {
+    const g = e.target.closest('button.wadd');
+    if (g && W.S.model) { let t = ($('#wsent').value || '').trim(); const n = g.dataset.n === 'end' ? 12 : 1;
+      for (let k = 0; k < n; k++) { const w = nextWord(t); if (w == null) break; t = (t + ' ' + w).trim(); if (w === '.') break; }
+      $('#wsent').value = t; predict(); return; }
+    const b = e.target.closest('button.sfix'); if (!b) return;
+    $('#wsent').value = W.fixWord($('#wsent').value || '', b.dataset.from, b.dataset.to); predict();
+  });
   function ready() {
     document.querySelectorAll('#welcome button').forEach(x => { x.disabled = false; });
     $('#wbar').classList.add('done'); predict();
@@ -108,7 +158,7 @@
       if (on) { W.C.th += 0.0010; if (innerWidth > 820) { cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight); off = true; } }
       else if (off) { cam.clearViewOffset(); off = false; } }; W.frameHooks.add(orbit); }
   }
-  function bgView() { const st = W.mapState && W.mapState.stations, q = st && st.find(s => s.lanes); if (q) setTimeout(() => W.fly({ t: new THREE.Vector3(q.x + 6, 2.2, 0), r: 30, th: -0.9, ph: 1.08 }, 1400), 300); }
+  function bgView() { const st = W.mapState && W.mapState.stations, q = st && st.find(s => s.lanes); if (q) setTimeout(() => { if (document.body.classList.contains('welcome')) W.fly({ t: new THREE.Vector3(q.x + 6, 2.2, 0), r: 30, th: -0.9, ph: 1.08 }, 1400); }, 300); }
   function showWelcome() { document.body.classList.add('welcome'); $('#welcome').classList.remove('gone'); $('#wsent').value = W.S.text || 'o gato bebeu'; predict(); if (W.S.model) { W.hist = []; W.open('mapa', {}); bgView(); } }
   function leave(go) {
     const s = ($('#wsent').value || '').trim(); if (s && s !== W.S.text) { W.S.text = s; $('#sent').value = s; W.compute(); }
