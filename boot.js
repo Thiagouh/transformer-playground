@@ -25,7 +25,7 @@
   menu.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { setMenu(false); $('#' + b.dataset.go).click(); }; });
   ['#bintro', '#full', '#bmodel'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
   // aba ativa: o modo em que a pessoa está
-  const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', avancado: 'avancado', tradutor3d: 'avancado', faq: 'faq' };
+  const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', avancado: 'avancado', tradutor3d: 'avancado', gpt3d: 'avancado', bert3d: 'avancado', vit3d: 'avancado', moe3d: 'avancado', faq: 'faq' };
   W.updateNav = () => { const n = W.curName, from = [...W.hist].reverse().find(h => NAV[h.name]), key = NAV[n] || (from ? NAV[from.name] : null);
     document.querySelectorAll('#topnav [data-nav]').forEach(b => { b.classList.toggle('on', b.dataset.nav === key); if (b.dataset.nav === key) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     menu.querySelectorAll('.mrow.narrow [data-go]').forEach(b => b.classList.toggle('on', $('#' + b.dataset.go).classList.contains('on'))); };
@@ -56,15 +56,16 @@
     $('#lh1').textContent = `Treinando um Transformer ${Z.name} no seu navegador`;
     $('#lsub').textContent = `d = ${Z.d} · ${Z.H} cabeças · ${Z.L} blocos · MLP ${Z.d} → ${Z.dff} → ${Z.d}`;
     if (!prog) { $('#loading').classList.remove('gone'); $('#lbar').style.transform = 'scaleX(0)'; $('#lloss').textContent = 'preparando…'; $('#lcancel').hidden = !W.S.model; $('#lcancel').focus(); }
-    const pairs = M.trainingPairs(M.CORPUS), init = M.randomModel(7, size), P = AG.toTensors(init), losses = [], snaps = [];
+    const pairs = M.trainingPairs(M.CORPUS), init = M.randomModel(7, size), P = AG.toTensors(init), losses = [], snaps = [], film = [];
     const opt = new AG.Optimizer(AG.paramList(P, W.FLAGS), { kind: 'adamw', lr: Z.lr, wd: 0.01 });
-    const STEPS = Z.steps, marks = new Set([0, 5, 15, 30, 60, 100, 160, 250]); // retratos do modelo durante o treino, para o Laboratório
+    const STEPS = Z.steps, frames = new Set(W.L.filmSteps(STEPS)), marks = new Set([0, 5, 15, 30, 60, 100, 160, 250]); // retratos do modelo durante o treino, para o Laboratório
     let k = 0, first = null, loss = 0;
     const chunk = () => {
       if (!vez.valid(t)) return;
       const t0 = performance.now();
       while (k < STEPS && performance.now() - t0 < 40) {
         if (marks.has(k)) snaps.push({ step: k, model: AG.fromTensors(P, cfg) });
+        if (frames.has(k)) film.push({ step: k, model: AG.fromTensors(P, cfg) }); // retratos mais frequentes, para a tela Treino
         opt.zeroGrad(); let tot = 0;
         pairs.forEach(pp => { const L = AG.crossEntropy(AG.forward(P, pp.x, W.FLAGS), pp.y); AG.backward(L); tot += L.d[0]; });
         opt.params.forEach(q => { if (q.t.g) for (let i = 0; i < q.t.g.length; i++) q.t.g[i] /= pairs.length; });
@@ -74,8 +75,8 @@
       $('#lloss').textContent = `passo ${k}/${STEPS} · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)}`;
       if (prog) prog(k, STEPS, first, loss, Z);
       if (k < STEPS) { setTimeout(chunk, 0); return; }
-      const model = AG.fromTensors(P, cfg); snaps.push({ step: STEPS, model });
-      cache[size] = { model, train: { losses, snaps, init, pairs: pairs.length, targets: pairs.reduce((a, p) => a + p.y.length, 0), steps: STEPS },
+      const model = AG.fromTensors(P, cfg); snaps.push({ step: STEPS, model }); film.push({ step: STEPS, model });
+      cache[size] = { model, train: { losses, snaps, film, init, pairs: pairs.length, targets: pairs.reduce((a, p) => a + p.y.length, 0), steps: STEPS },
         badge: `modelo ${Z.name} treinado agora no seu navegador · ${STEPS} passos · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)} · corpus de ${pairs.length} frases` };
       done(cache[size]);
     };

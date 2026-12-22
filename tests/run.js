@@ -163,5 +163,18 @@ test('tradutor: treina e acerta frases que nunca viu; quem escreve não vê o fu
 test('BERT: usa o que vem depois da palavra escondida', () => { const b = N.bert(); b.trainer.all(); const ids = s => M.encode(s).map(t => t.id), p = b.guess(ids('o gato bebeu leite .'), 2).probs; assert.equal(N.argmax(p), M.ID['bebeu']); assert.notDeepEqual(p, b.guess(ids('o gato bebeu peixe .'), 2).probs); });
 test('assistente: antes das instruções não responde; no fim acerta mais', () => { const a = N.assistant(), certos = raw => N.FACT.filter(f => a.right(f, a.answer(f, { raw }))).length; a.phases[0]().all(); const c0 = certos(true); a.phases.slice(1).forEach(f => f().all()); assert.equal(c0, 0); assert.ok(certos(false) >= 4); });
 
+console.log('Filme do treino e "por dentro"');
+test('retratos: começam em 0, terminam no último passo, mais densos no começo', () => { const f = UI.filmSteps(500); assert.equal(f[0], 0); assert.equal(f[f.length - 1], 500); assert.ok(f.every((x, i) => !i || x > f[i - 1])); assert.ok(f[1] - f[0] < f[f.length - 2] - f[f.length - 3]); assert.ok(f.length < 60); });
+test('lugar de um número na tabela: posição, limites e recorte que contém a célula', () => {
+  const A = [[1, -2, 3], [0.5, 9, -7]], q = UI.place(A, 1, 1); assert.equal(q.rank, 1); assert.equal(q.n, 6); assert.equal(q.min, -7); assert.equal(q.max, 9); assert.deepEqual([q.rows, q.cols], [[0, 2], [0, 3]]);
+  const G = Array.from({ length: 30 }, (_, i) => Array.from({ length: 48 }, (_, j) => i * j)); [[0, 0], [29, 47], [15, 20]].forEach(([r, c]) => { const p = UI.place(G, r, c, 8, 8); assert.ok(p.rows[0] <= r && r < p.rows[1] && p.cols[0] <= c && c < p.cols[1]); assert.equal(p.rows[1] - p.rows[0], 8); assert.equal(p.cols[1] - p.cols[0], 8); });
+  assert.equal(UI.place([[-Infinity, 2]], 0, 1).n, 1);
+});
+test('modelo → vetor de pesos → modelo, sem perder nada', () => { const m = M.randomModel(3), b = N.unflatten(m, N.flatten(m)); assert.deepEqual(b.blocks, m.blocks); assert.deepEqual(b.E, m.E); });
+test('fatia do erro: passa pelo modelo final, e o caminho volta a ser o modelo certo quando cabe em 2 direções', () => {
+  const end = M.randomModel(3), w = N.flatten(end), mk = (a, b) => N.unflatten(end, w.map((v, i) => v + a * Math.sin(i) + b * Math.cos(3 * i))), ms = [mk(3, 0), mk(2, 1), mk(1, 2), end], s = N.slice(ms); close(s.kept, 1, 1e-6); assert.ok(Math.hypot(...s.path[3]) < 1e-9);
+  ms.forEach((m, i) => { const r = N.flatten(s.at(...s.path[i])), f = N.flatten(m); assert.ok(r.every((v, j) => Math.abs(v - f[j]) < 1e-6)); });
+});
+
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

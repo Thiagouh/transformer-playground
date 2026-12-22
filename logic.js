@@ -31,5 +31,14 @@
     return out;
   }
 
-  return { turn, sentence, mapRows, wrapText };
+  // Que lugar um número ocupa na tabela dele: posição do maior para o menor, limites e o recorte (até `mr` linhas × `mc` colunas) em volta da célula.
+  function place(M, r, c, mr = 8, mc = 12) {
+    const all = [].concat(...M).filter(Number.isFinite), v = M[r][c], cut = (n, at, max) => { const a = n <= max ? 0 : Math.max(0, Math.min(n - max, at - (max >> 1))); return [a, Math.min(n, a + max)]; };
+    return { v, all, rank: 1 + all.filter(x => x > v).length, n: all.length, min: Math.min(...all), max: Math.max(...all), rows: cut(M.length, r, mr), cols: cut(M[0].length, c, mc) };
+  }
+
+  // Passos em que o treino tira um retrato do modelo: muitos no começo, quando tudo muda rápido.
+  function filmSteps(steps) { const out = []; for (let k = 0; k < steps; k += k < 20 ? 2 : k < 100 ? 8 : 25) out.push(k); return out.concat(steps); }
+
+  return { place, filmSteps, turn, sentence, mapRows, wrapText };
 });

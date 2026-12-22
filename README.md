@@ -25,8 +25,9 @@ three.js e MathJax vêm de CDN, com cópia local de reserva (`three.min.js`, `ma
 - **Páginas de camada (“entrar”):** cada camada em 2D, interativa, com interruptor para desligá-la e ver o que muda na previsão.
 - **Espaço dos vetores:** o efeito de cada camada como setas.
 - **Camadas:** a pilha de pesos vista de longe.
-- **Como aprendeu:** a curva de treino.
-- **Avançado:** 20 temas em quatro grupos (outros Transformers, peças modernas, treino a fundo, uso e escala). As redes pequenas treinam no navegador quando o tema é aberto. O que entrou, o que ficou de fora e as fontes: [`docs/pesquisa-lacunas.md`](docs/pesquisa-lacunas.md).
+- **Treino:** uma linha do tempo com a curva de erro comanda quatro cenas: o jogo de adivinhar, a montanha do erro (calculada com o modelo; dá para soltar uma bola nela), os pesos crescendo e as palavras se agrupando.
+- **Por dentro de um número:** a tabela onde ele mora, a posição dele numa régua, os pares que o formaram e, clicando, cada ingrediente até os pesos aprendidos. Um peso mostra a própria história no treino e o erro se ele fosse outro.
+- **Avançado:** 20 temas em quatro grupos (outros Transformers, peças modernas, treino a fundo, uso e escala). As redes pequenas treinam no navegador quando o tema é aberto. Cinco tipos têm cena 3D própria: GPT, BERT, tradutor, imagens e especialistas. O que entrou, o que ficou de fora e as fontes: [`docs/pesquisa-lacunas.md`](docs/pesquisa-lacunas.md).
 - **Laboratório:** sete bancadas para mexer no modelo:
   tokens (BPE treinado passo a passo), todas as cabeças com botão de desligar, lente de logits (o palpite depois de cada etapa),
   sorteio (temperatura, top-k, top-p), cache de K e V, previsto × certo ao longo do treino, e escala (daqui ao GPT-3).
@@ -45,11 +46,15 @@ O botão **modelo** troca entre três tamanhos (mini, médio, grande), todos tre
 | `core.js` | cena 3D, câmera, navegação entre cenas |
 | `frame.js` | enquadramento automático e rótulos 3D sem sobreposição (ver `docs/politica-3d.md`) |
 | `map.js` | o mapa 3D |
-| `dives.js`, `extra.js`, `layers.js` | cenas 3D de cada etapa |
+| `dives.js`, `layers.js` | cenas 3D de cada etapa |
+| `dentro.js` | “por dentro” de um número: receitas e cena |
+| `extra.js` | prólogo |
+| `treino.js` | o filme do treino |
 | `lv.js` | páginas 2D de cada camada |
 | `lab.js` | o Laboratório, e a página que o Avançado também usa |
 | `nets.js` | redes extras treinadas sob demanda (tradutor, BERT, imagens, assistente…), sem desenho e com teste |
-| `avancado.js` | os 20 temas do Avançado e a cena 3D do tradutor |
+| `avancado.js` | os 20 temas do Avançado, a cena 3D do tradutor e a base das cenas por tipo (`cena`) |
+| `tipos3d.js` | GPT, BERT, imagens e especialistas em 3D |
 | `story.js` | o modo “começo” |
 | `faq.js` | dúvidas comuns |
 | `boot.js` | tela inicial e treino |

@@ -130,7 +130,7 @@
   function bert(seed = 3) {
     const net = lm({ V: M.VOCAB.length + 1, causal: false, T: 9 }, seed), rng = E.mulberry32(21), S = M.CORPUS.split('\n').map(s => M.encode(s).map(t => t.id)).filter(s => s.length <= 9);
     net.trainer = trainer(net.list, 320, 0.012, () => pick(rng, S, 10).map(s => { const i = Math.floor(rng() * s.length), x = s.slice(); x[i] = MASK; return AG.crossEntropy(logitsAt(net, net.run(x), i), [s[i]]); }));
-    net.guess = (ids, i) => { const x = ids.slice(); x[i] = MASK; const r = net.run(x); return { probs: probs(r.logits, i), A: r.rec[0].A.map(arr) }; };
+    net.guess = (ids, i) => { const x = ids.slice(); x[i] = MASK; const r = net.run(x); return { probs: probs(r.logits, i), A: r.rec[0].A.map(arr), h: arr(r.h) }; };
     return net;
   }
   const logitsAt = (net, r, i) => AG.gather(r.logits, [i]);
@@ -154,9 +154,9 @@
     net.run = g => { const up = (m, off) => new T(NP + 1, m, Float64Array.from({ length: (NP + 1) * m }, (_, q) => (Math.floor(q / m) - off === q % m ? 1 : 0)));
       let x = AG.add(AG.add(AG.matmul(up(1, 0), net.cls), AG.matmul(up(NP, 1), AG.matmul(AG.constant(patches(g)), net.We))), net.P); const rec = [];
       net.blocks.forEach(b => { x = runBlock(x, b, c, { causal: false }, rec); }); const h = AG.normRows(x, net.lnf.g, net.lnf.b, 'layer');
-      return { rec, logits: AG.addBias(AG.matmul(AG.gather(h, [0]), net.Wc), net.bc) }; };
+      return { rec, h, logits: AG.addBias(AG.matmul(AG.gather(h, [0]), net.Wc), net.bc) }; };
     net.trainer = trainer(net.list, 300, 0.008, () => range(8).map(i => AG.crossEntropy(net.run(shapeImage(i % 4, rng)).logits, [i % 4])));
-    net.see = g => { const r = net.run(g), A = r.rec[r.rec.length - 1].A.map(arr); return { probs: probs(r.logits, 0), look: range(NP).map(p => A.reduce((s, a) => s + a[0][p + 1], 0) / A.length) }; };
+    net.see = g => { const r = net.run(g), A = r.rec[r.rec.length - 1].A.map(arr); return { probs: probs(r.logits, 0), h: arr(r.h), look: range(NP).map(p => A.reduce((s, a) => s + a[0][p + 1], 0) / A.length) }; };
     net.accuracy = (n = 200) => { const q = E.mulberry32(77); let ok = 0; for (let i = 0; i < n; i++) if (argmax(net.see(shapeImage(i % 4, q)).probs) === i % 4) ok++; return ok / n; };
     return net;
   }
@@ -287,6 +287,21 @@
   /* ===== lei de escala (Chinchilla): custo ≈ 6·N·D contas; melhor uso do orçamento ≈ 20 tokens por parâmetro ===== */
   const chinchilla = flops => { const N = Math.sqrt(flops / 120); return { N, D: 20 * N }; };
 
-  return { mul, map, rope, rowScale, topkSoftmax, swish, freq, lm, probs, arr, argmax, trainer, pair, allPairs, NOUN, ADJ, VERB, DRINK, PT, EN, translator, MASK, bert, SHAPES, PX, PS, NP, shapeImage, patches, vit, variant, NORMS, normRace, optRace, generalize, SYM, induction,
+  /* ===== filme do treino: o modelo inteiro como um ponto, e a fatia do espaço de pesos onde ele andou ===== */
+  // As duas direções são as que mais explicam o caminho (PCA dos retratos menos o modelo final; Li et al., 2018, seção 7).
+  function flatten(model) { const out = []; const walk = o => { if (typeof o === 'number') out.push(o); else if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') Object.keys(o).sort().forEach(k => { if (k !== 'cfg') walk(o[k]); }); }; walk(model); return Float64Array.from(out); }
+  function unflatten(model, w) { let i = 0; const walk = o => (typeof o === 'number' ? w[i++] : Array.isArray(o) ? o.map(walk) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map(k => [k, k === 'cfg' ? o[k] : walk(o[k])])) : o); return walk(model); }
+  function slice(models) {
+    const W = models.map(flatten), end = W[W.length - 1], D = W.map(w => w.map((v, i) => v - end[i])), n = D.length, dotv = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+    const G = D.map(a => D.map(b => dotv(a, b))), total = G.reduce((s, r, i) => s + r[i], 0), dirs = []; let kept = 0;
+    for (let q = 0; q < 2; q++) { // autovetores da matriz n×n, bem menor que a de todos os pesos
+      let v = range(n).map(i => 1 + 0.1 * i * (q ? -1 : 1)), l = 0; for (let t = 0; t < 300; t++) { const u = G.map(r => dotv(r, v)); l = Math.sqrt(dotv(u, u)) || 1e-12; v = u.map(x => x / l); }
+      const d = new Float64Array(end.length); D.forEach((r, i) => { for (let j = 0; j < d.length; j++) d[j] += v[i] * r[j]; }); const m = Math.sqrt(dotv(d, d)) || 1; dirs.push(d.map(x => x / m)); kept += l;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) G[i][j] -= l * v[i] * v[j];
+    }
+    return { path: D.map(d => dirs.map(u => dotv(d, u))), kept: total ? kept / total : 1, at: (a, b) => unflatten(models[models.length - 1], end.map((v, i) => v + a * dirs[0][i] + b * dirs[1][i])) };
+  }
+
+  return { flatten, unflatten, slice, mul, map, rope, rowScale, topkSoftmax, swish, freq, lm, probs, arr, argmax, trainer, pair, allPairs, NOUN, ADJ, VERB, DRINK, PT, EN, translator, MASK, bert, SHAPES, PX, PS, NP, shapeImage, patches, vit, variant, NORMS, normRace, optRace, generalize, SYM, induction,
     FACT, AS, ask, chat, SHORT, KIND, assistant, trace, lossOf, quantMatrix, quantize, beam, bigram, speculate, NEWS, lora, chinchilla };
 });

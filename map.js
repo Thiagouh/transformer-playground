@@ -393,8 +393,8 @@
   function recipeFor(st, key) {
     const [nm, a, b] = key.split(':'), i = +a, j = +b, l = st.block || 0, R = W.R;
     if (nm === 'id' || nm === 'X0') return R.emb(i);
-    if (nm === 'E') return R.param(`Linha de “${V[i]}” na tabela E, coordenada ${j + 1}`, W.S.model.E[i][j], 'É um dos 120 números da tabela de embeddings, ajustado durante o treino.');
-    if (nm === 'P') return R.param(`Vetor da posição ${i}, coordenada ${j + 1}`, W.S.model.P[i][j], 'A tabela de posições tem uma linha para cada uma das 8 posições possíveis.');
+    if (nm === 'E') return R.E(i, j);
+    if (nm === 'P') return R.P(i, j);
     if (nm === 'X') return R.xsum(i, j);
     if (nm === 'N') return R.norm(l, 1, i);
     if (nm === 'N2') return R.norm(l, 2, i);
