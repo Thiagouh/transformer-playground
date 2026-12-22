@@ -37,8 +37,11 @@ O detector do `impeccable` acusa borda lateral colorida, texto em degradê, bril
 
 A tabela de arquivos está no [`README.md`](README.md). Regra sem desenho (o que conta como frase, quem tem a vez) vai em `logic.js`, com teste. Rede nova do Avançado vai em `nets.js`, com teste; o desenho dela, em `avancado.js`. Ela só treina quando o tema abre, em pedaços de 30 ms (`job`), e para se a pessoa sai.
 
+Cena 3D de um tipo de Transformer vai em `tipos3d.js`, com `cena(nome, rede, …)`: ela treina a rede em pedaços na chegada. Número clicável abre `W.inspect(W.R.…)`; receita nova precisa de `at` (a tabela onde o número mora) e `src` (de onde vem cada ingrediente).
+
 Erros que já aconteceram, para não repetir:
 
+- Número mostrado como um cubo sozinho com o valor em cima: não explica nada. Mostre a tabela dele, a posição numa régua e o que o formou.
 - `setTimeout` que toca algo depois: guarde a senha de `TPL.turn()` e confira antes de agir.
 - Atalho de teclado (Espaço, Enter, setas): não pode roubar a tecla de um botão focado.
 - Texto novo em SVG: teste com 1 e 8 palavras e no modelo grande, que tem 12 números por palavra.
@@ -58,4 +61,4 @@ Olhe também as imagens em `tests/telas/`: o teste não sabe se a cena está vaz
 ## Publicar
 
 - Só no artifact “Transformer 3D”, que é privado e continua privado. Vão `index.html`, `world.css` e os `.js` do site. `three.min.js`, `mathjax/`, `tests/` e `docs/` ficam só no repositório.
-- No GitHub: branch nova e PR. O merge é do Thiago.
+- No GitHub: branch nova e PR. O Thiago passou o merge para o Claude em 2026-12-22: junte depois de os testes passarem e de olhar as imagens.

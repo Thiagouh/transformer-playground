@@ -21,6 +21,12 @@
       if (t0 - shown > 110) { shown = t0; K.draw(); } setTimeout(tick, 0); }; setTimeout(tick, 30); }
     return j;
   }
+  // como criar cada rede que também aparece numa cena 3D
+  const MK = {
+    bert() { const net = N.bert(); return { net, steps: [() => net.trainer] }; },
+    vit() { const net = N.vit(); return { net, steps: [() => net.trainer], after() { this.acc = net.accuracy(); } }; },
+    moe() { const net = N.variant('moe'); return { net, steps: [() => net.trainer] }; },
+  };
   const frac = j => (j.i + (j.now ? j.now.k / j.now.steps : 0)) / j.steps.length;
   function wait(g, j, what) { // tela de espera: o que está sendo treinado, quanto falta e o erro caindo
     const S = K.SW(), f = frac(j), w = Math.min(S - 60, 620), x = (S - w) / 2, L = (j.now && j.now.losses) || [];
@@ -61,7 +67,7 @@
   A.familia = {
     name: 'Os três tipos', q: 'Todo Transformer é igual? Não: muda quem pode olhar para quem.',
     foot: 'Clique numa palavra: as linhas mostram o que ela enxerga em cada tipo. As peças de dentro (atenção, MLP, residual, normalização) são as mesmas. O site principal mostra o do meio.',
-    refs: [REF('artigo original, 2017', '1706.03762'), REF('BERT', '1810.04805')], ctl() {},
+    refs: [REF('artigo original, 2017', '1706.03762'), REF('BERT', '1810.04805')], ctl(c) { TIPOS.forEach(([n, s]) => btn(c, `${s} em 3D`, () => W.push(n), true)); },
     draw(g) {
       const S = K.SW(), n = narrow(), pw = n ? S - 20 : (S - 40) / 3, ph = 356, pt = ['o', 'gato', 'bebeu', 'leite'], en = ['the', 'cat', 'drank', 'milk'];
       [['Só encoder', ENC, 'lê nos dois sentidos', 'um vetor por palavra, para entender o texto', 'busca, classificação, preencher lacunas', 'BERT, RoBERTa'], ['Só decoder', DEC, 'só enxerga o que já foi escrito', 'a próxima palavra', 'conversar, escrever, programar', 'GPT, Llama e o modelo deste site'], ['Encoder + decoder', '#C4B5FD', 'encoder em cima, decoder embaixo', 'a próxima palavra da resposta', 'traduzir, resumir, transcrever fala', 'o Transformer de 2017, T5, Whisper']].forEach(([name, col, sub, out, use, ex], p) => {
@@ -81,7 +87,7 @@
   };
 
   const td = { s: [0, 1, 0, 3, 3], k: 0, sel: null, key: null, r: null };
-  const mkTr = () => { const net = N.translator(); return { net, ctl: true, steps: [() => net.trainer], after() { this.acc = net.accuracy(); } }; }, trJob = () => job('tradutor', mkTr);
+  const mkTr = MK.tradutor = () => { const net = N.translator(); return { net, ctl: true, steps: [() => net.trainer], after() { this.acc = net.accuracy(); } }; }, trJob = () => job('tradutor', mkTr);
   function trRun(net) { const key = td.s.join(); if (td.key !== key || td.net !== net) { td.key = key; td.net = net; td.pt = N.pair(td.s).pt; td.r = net.translate(td.pt); td.k = td.r.words.length; td.sel = null; } return td.r; }
   A.tradutor = {
     name: 'Tradutor', q: 'Como um modelo lê em português e escreve em inglês? Com uma ponte: a atenção cruzada.',
@@ -110,10 +116,26 @@
   };
 
   /* o mesmo tradutor em 3D: em cima o encoder, embaixo o decoder, e a ponte entre os dois. Colunas = vetores reais (16 números) */
-  function trNet() { const j = J.tradutor || (J.tradutor = entry('tradutor', mkTr)); if (!j.done) net0(j); return j.net; }
-  function net0(j) { while (!j.net.trainer.done) j.net.trainer.step(); j.after(); j.i = 1; j.now = null; j.done = true; } // quem chega direto na cena espera o treino acabar
+  const trNet = () => J.tradutor.net;
+  // Cenas 3D de um tipo de Transformer. A rede treina em pedaços na chegada, com barra de progresso; os botões de cima trocam de tipo.
+  const TIPOS = [['gpt3d', 'GPT', DEC], ['bert3d', 'BERT', ENC], ['tradutor3d', 'Tradutor', '#C4B5FD'], ['vit3d', 'Imagens', '#A78BFA'], ['moe3d', 'Especialistas', '#FB923C']];
+  let vez3d = 0;
+  function cena(name, key, what, def) {
+    const ok = () => !key || (J[key] && J[key].done);
+    W.dive(name, Object.assign({}, def, {
+      title: c => (ok() && typeof def.title === 'function' ? def.title(c) : typeof def.title === 'function' ? what : def.title),
+      steps: c => (ok() ? (typeof def.steps === 'function' ? def.steps(c) : def.steps) : [{ txt: `${what} está treinando agora, no seu navegador. Leva alguns segundos.` }]),
+      chips(ch, c) { TIPOS.forEach(([n, s, col]) => { const b = document.createElement('button'); b.className = 'chip head' + (n === name ? ' on' : ''); b.style.setProperty('--c', col); b.textContent = s; b.onclick = () => { if (n !== name) W.open(n); }; ch.append(b); }); if (ok() && def.chips) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); def.chips(ch, c); } },
+      tokens: false, leave() { vez3d++; if (def.leave) def.leave(); },
+      build(g, k, fresh, c) {
+        if (ok()) { def.build(g, k, fresh, c); return; }
+        const j = J[key] || (J[key] = entry(key, MK[key])), me = ++vez3d, wd = 8; W.H.txt(g, `treinando: ${what}`, [0, 1.2, 0], { size: 0.6, mono: false, weight: 700 }); g.add(W.box([0, 0, 0], [wd, 0.5, 0.3], '#141C3C')); const b = W.box([0, 0, 0.05], [0.01, 0.52, 0.34], def.color, { glow: 0.6 }); g.add(b);
+        const go = () => { if (me !== vez3d) return; const t0 = performance.now(); while (!j.done && performance.now() - t0 < 26) { if (!j.now) j.now = j.steps[j.i](); j.now.step(); if (j.now.done) { if (j.after) j.after(j.i, j.now); j.now = null; j.i++; j.done = j.i >= j.steps.length; } } if (j.done) { W.H.replay(); return; } const f = frac(j) * wd; b.scale.x = Math.max(0.01, f); b.position.x = (f - wd) / 2; setTimeout(go, 0); }; setTimeout(go, 30);
+      },
+    }));
+  }
   const wq = s => `\\text{“${s}”}`;
-  W.dive('tradutor3d', {
+  cena('tradutor3d', 'tradutor', 'um tradutor de português para inglês', {
     title: 'Encoder e decoder em 3D', color: '#C4B5FD', view: () => ({ th: -0.2, ph: 1.22 }),
     steps() {
       const r = trRun(trNet()), src = td.pt, top = a => { const b = best(a); return [src[b], a[b]]; };
@@ -145,9 +167,9 @@
     name: 'BERT', col: ENC, q: 'E se o modelo pudesse ler dos dois lados? Ele adivinha uma palavra escondida no meio.',
     foot: 'O BERT aprende tapando palavras: o artigo escolhe 15% delas e quase sempre troca por [MASK]. Por ver o futuro, ele não serve para escrever texto, mas entende bem um texto pronto. O GPT ao lado é o modelo principal deste site.',
     refs: [REF('artigo do BERT', '1810.04805')],
-    ctl(c) { btn(c, 'outra frase', () => { be.s = (be.s + 1) % beS.length; be.i = Math.min(be.i, beS[be.s].split(' ').length - 2); K.draw(); }); },
+    ctl(c) { btn(c, 'ver em 3D', () => W.push('bert3d'), true); btn(c, 'outra frase', () => { be.s = (be.s + 1) % beS.length; be.i = Math.min(be.i, beS[be.s].split(' ').length - 2); K.draw(); }); },
     draw(g) {
-      const j = job('bert', () => { const net = N.bert(); return { net, steps: [() => net.trainer] }; }); if (!j.done) { wait(g, j, 'Treinando um BERT com as frases do site'); return; }
+      const j = job('bert', MK.bert); if (!j.done) { wait(g, j, 'Treinando um BERT com as frases do site'); return; }
       const words = beS[be.s].split(' '), ids = words.map(w => M.ID[w]), n = words.length, S = K.SW(), r = j.net.guess(ids, be.i), att = range(n).map(q => r.A.reduce((s, a) => s + a[be.i][q], 0) / r.A.length), cw = Math.min(140, (S - 16) / n), X = i => S / 2 + (i - (n - 1) / 2) * cw, y = 104;
       tx(g, 'clique na palavra que você quer esconder', S / 2, 18, { size: 13, fill: SOFT });
       att.forEach((a, q) => { if (q !== be.i && a > 0.01) arc(g, X(q), y, X(be.i), y, ENC, 1 + 9 * a, 0.35 + 0.65 * a, 24 + 12 * Math.min(4, Math.abs(q - be.i))); });
@@ -165,9 +187,9 @@
     name: 'Imagens', q: 'Transformer só lê texto? Corte a imagem em pedaços, e cada pedaço vira uma “palavra”.',
     foot: 'O ViT (2020) corta a foto em quadrados de 16×16 pixels, transforma cada um em um vetor e usa um encoder comum. Aqui a imagem tem 8×8 pixels e os pedaços, 2×2. É assim que os modelos atuais também enxergam fotos.',
     refs: [REF('artigo do ViT', '2010.11929')],
-    ctl(c) { N.SHAPES.forEach((s, k) => btn(c, s, () => { vi.g = N.shapeImage(k, Math.random); K.draw(); })); btn(c, 'limpar', () => { vi.g = E.zeros(N.PX, N.PX); K.draw(); }); },
+    ctl(c) { btn(c, 'ver em 3D', () => W.push('vit3d'), true); N.SHAPES.forEach((s, k) => btn(c, s, () => { vi.g = N.shapeImage(k, Math.random); K.draw(); })); btn(c, 'limpar', () => { vi.g = E.zeros(N.PX, N.PX); K.draw(); }); },
     draw(g) {
-      const j = job('vit', () => { const net = N.vit(); return { net, steps: [() => net.trainer], after() { this.acc = net.accuracy(); } }; }); if (!j.done) { wait(g, j, 'Ensinando um Transformer a reconhecer desenhos'); return; }
+      const j = job('vit', MK.vit); if (!j.done) { wait(g, j, 'Ensinando um Transformer a reconhecer desenhos'); return; }
       const S = K.SW(), n = narrow(), r = j.net.see(vi.g), mx = Math.max(...r.look), c = n ? 36 : 34, x0 = n ? (S - 8 * c) / 2 : 40, y0 = 36, side = 8 * c;
       tx(g, 'desenhe aqui', x0 + side / 2, 16, { size: 13, weight: 700, fill: TXT });
       const pad = el('g', { role: 'application', tabindex: 0, 'aria-label': 'Quadro de desenho 8 por 8. Setas movem, espaço pinta.', style: 'touch-action:none;cursor:crosshair' }, g); const cells = [];
@@ -267,9 +289,9 @@
   B.especialistas = {
     name: 'Especialistas', col: COL.mlp, q: 'Em vez de uma MLP enorme, várias menores. Um roteador escolhe quais trabalham em cada palavra.',
     foot: 'É a mistura de especialistas (MoE): o modelo cresce sem que cada palavra custe mais. O Mixtral tem 46,7 bilhões de parâmetros, mas usa 12,9 bilhões por palavra (2 de 8 especialistas). Ninguém define o assunto de cada um: a divisão é aprendida.',
-    refs: [REF('Mixtral', '2401.04088')], ctl() {},
+    refs: [REF('Mixtral', '2401.04088')], ctl(c) { btn(c, 'ver em 3D', () => W.push('moe3d'), true); },
     draw(g) {
-      const j = job('moe', () => { const net = N.variant('moe'); return { net, steps: [() => net.trainer] }; }); if (!j.done) { wait(g, j, 'Treinando quatro especialistas e um roteador'); return; }
+      const j = job('moe', MK.moe); if (!j.done) { wait(g, j, 'Treinando quatro especialistas e um roteador'); return; }
       const ws = K.words(), S = K.SW(), n = narrow(), i = Math.min(mo.i, ws.length - 1), R = N.arr(j.net.run(W.S.ids).rec[0].R), cw = Math.min(130, (S - 16) / ws.length), X = t => S / 2 + (t - (ws.length - 1) / 2) * cw, EC = ['#22D3EE', '#F59E0B', '#F472B6', '#A3E635'], ew = Math.min(220, (S - 16) / 4), EX = e => S / 2 + (e - 1.5) * ew, y1 = 8, y2 = 178;
       ws.forEach((_, t) => R[t].forEach((v, e) => { if (v > 0.01) arc(g, X(t), y1 + 42, EX(e), y2, t === i ? EC[e] : '#3A4670', 1 + (t === i ? 10 : 4) * v, t === i ? 0.95 : 0.45); }));
       ws.forEach((s, t) => { const b = tok(g, s, X(t), y1, cw - 8, { h: 42, on: t === i, col: t === i ? '#FFFFFF' : LINE }); click(b, () => { mo.i = t; K.draw(); }, `ver quem cuida de “${s}”`); });
@@ -494,6 +516,7 @@
     },
   };
 
+  W.tipo3d = { cena, net: k => J[k].net, info: k => J[k], be, beS, vi, ENC, DEC, pct };
   K.add('Outros Transformers', 'arquiteturas', '#C4B5FD', A);
   K.add('Peças modernas', 'pecas', COL.pos, B);
   K.add('Treino a fundo', 'treino', COL.grad, C);

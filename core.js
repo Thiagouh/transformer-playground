@@ -250,21 +250,21 @@
   function pick(e) {
     ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, W.activeCam());
     const objs = W.pickables.filter(o => o.visible && o.parent && (!o.material || o.material.opacity > 0.15) && isShown(o));
-    const hit = ray.intersectObjects(objs, false)[0]; return hit ? hit.object : null;
+    return ray.intersectObjects(objs, false)[0] || null;
   }
   function isShown(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
   let hovered = null;
   function hover(e) {
-    const o = pick(e), tip = $('#tip');
+    const hit = pick(e), o = hit && hit.object, tip = $('#tip');
     if (hovered && hovered !== o && hovered.userData.unhover) hovered.userData.unhover();
     hovered = o;
     if (!o) { tip.hidden = true; canvas.style.cursor = 'grab'; return; }
     canvas.style.cursor = o.userData.onClick || o.userData.enter || o.userData.info ? 'pointer' : 'help';
     if (o.userData.hover) o.userData.hover();
-    const t = typeof o.userData.tip === 'function' ? o.userData.tip() : o.userData.tip;
+    const t = typeof o.userData.tip === 'function' ? o.userData.tip(hit) : o.userData.tip;
     tip.hidden = !t; tip.textContent = t || ''; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px';
   }
-  function click(e) { const o = pick(e); if (!o) return; if (o.userData.onClick) o.userData.onClick(o); }
+  function click(e) { const hit = pick(e); if (hit && hit.object.userData.onClick) hit.object.userData.onClick(hit.object, hit); }
 
   /* ---------- LaTeX ---------- */
   W.tex = (el, tex) => {

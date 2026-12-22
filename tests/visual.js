@@ -7,7 +7,7 @@
    node tests/visual.js --tela 390x844 --celular --so camadas,lab
    node tests/visual.js --tamanho grande --frase "a menina viu o gato no parque ."
    node tests/visual.js --so avancado --estados [--tema rope,lora]
-   Grupos: welcome intro mapa camada_ camadas lab avancado tradutor3d faq espaco lookup posicao norm qkv qk values residual mlp lmhead treino */
+   Grupos: welcome intro mapa camada_ camadas lab avancado gpt3d bert3d tradutor3d vit3d moe3d dentro treino faq espaco lookup posicao norm qkv qk values residual mlp lmhead */
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -111,9 +111,23 @@ const audit = p => p.evaluate(() => {
       }
     }
   }
-  if (want('tradutor3d')) for (let k = 0, n = 1; k < n; k++) { await go('tradutor3d', { step: k }, 9000); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length); await snap('tradutor3d_' + two(k)); }
+  // cada tipo de receita do "por dentro": conta com pesos, nota, mistura, neurônio, softmax, soma e peso aprendido
+  if (want('dentro')) for (const [nome, i] of ['qkv', 'nota', 'mistura', 'wo', 'neuronio', 'mlp', 'logit', 'atencao', 'soma', 'entrada', 'peso', 'peso_mlp'].map((n, i) => [n, i])) for (let k = 0, n = 1; k < n; k++) {
+    await p.evaluate(([i, k]) => { document.body.classList.remove('welcome'); document.querySelector('#welcome').style.display = 'none'; W.hist = []; const R = W.R, u = W.S.words.length - 1, d = W.S.model.cfg.d - 1; W.open('dentro', { step: k, recipe: [() => R.qkv(0, 0, 'V', 0, 1), () => R.score(1, 1, u, 0), () => R.mix(0, 1, u, 0), () => R.wo(1, u, d), () => R.hidden(0, u, 2), () => R.mlpOut(1, u, 1), () => R.logit(5), () => R.attn(0, 0, u, 0), () => R.res(1, 2, u, 0), () => R.xsum(u, 1), () => R.E(5, 1), () => R.W1(0, 1, 3)][i]() }); }, [i, k]);
+    await settle(p, 9000, 80); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length); await snap(`dentro_${nome}_${k}`);
+  }
+  // o filme do treino: cada cena no começo, no meio e no fim; na montanha, também a bola solta e parada
+  if (want('treino')) for (let k = 0; k < 4; k++) for (const [nome, f] of [['a_inicio', 0], ['b_meio', 0.35], ['c_fim', 1]]) {
+    if (f === 0) { await go('treino', { step: k }, 300); if (k === 1) { await p.waitForFunction(() => W.treino.mountain().done, null, { timeout: 60000, polling: 100 }); await settle(p, 300, 200); } }
+    await p.evaluate(f => W.treino.setF(f * (W.S.train.film.length - 1), true), f); await settle(p, 3000); await snap(`treino_${k}${nome}`);
+    if (k === 1 && f === 1) { await p.evaluate(() => [...document.querySelectorAll('#chips .chip')].pop().click()); await settle(p, 4000); await snap('treino_1d_bola'); }
+  }
+  for (const s of ['gpt3d', 'bert3d', 'tradutor3d', 'vit3d', 'moe3d']) if (want(s)) for (let k = 0, n = 1; k < n; k++) { // a rede treina ao abrir: espera ela ficar pronta
+    await go(s, { step: k }, 300); await p.waitForFunction(() => !/está treinando agora/.test(document.querySelector('#ntxt').textContent), null, { timeout: 60000, polling: 100 }); await settle(p, 7000);
+    n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length); await snap(`${s}_${k}`);
+  }
   if (want('faq')) { await go('faq'); const n = await p.evaluate(() => document.querySelectorAll('#fqlist button').length); for (let k = 0; k < n; k++) { await p.evaluate(k => document.querySelectorAll('#fqlist button')[k].click(), k); await settle(p, 2500, 200); await snap('faq_' + k); } }
-  const cenas = (await p.evaluate(() => Object.keys(W.scenes))).filter(s => !['intro', 'mapa', 'camada', 'faq', 'lab', 'avancado', 'tradutor3d', 'dentro'].includes(s)); // "dentro" só abre a partir de um número clicado
+  const cenas = (await p.evaluate(() => Object.keys(W.scenes))).filter(s => !['intro', 'mapa', 'camada', 'faq', 'lab', 'avancado', 'gpt3d', 'bert3d', 'tradutor3d', 'vit3d', 'moe3d', 'dentro', 'treino'].includes(s)); // têm roteiro próprio acima
   for (const s of cenas) if (want(s)) for (let k = 0, n = 1; k < n; k++) { await go(s, { step: k }, 9000); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length) || 1; await snap(`${s}_${two(k)}`); }
 
   await b.close();

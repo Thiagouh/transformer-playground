@@ -779,3 +779,18 @@ h1,h2{text-wrap:balance}
   .wbtn:not(:disabled):hover,.sexplore button:hover,.dot:hover{transform:none}
   :is(.ic,.wbtn,.sbtn,.pillbtn,.chip,.lvbtn,.enterbtn,.seg button):active:not(:disabled){transform:none}
 }
+
+/* ---------- Treino: linha do tempo com a curva de erro ---------- */
+.tline{display:flex;align-items:center;gap:10px;background:#0F1630e6;border:1px solid #ffffff1c;border-radius:14px;padding:5px 12px 5px 6px;pointer-events:auto}
+.tline .tplay{width:36px;height:36px;border-radius:99px;border:0;background:#F87171;color:#0B1124;font:700 13px/1 Inter,sans-serif;cursor:pointer;flex:none}
+.tline .tplay:hover{background:#FCA5A5}
+.tcurve{position:relative;width:min(30vw,300px);height:36px}
+.tcurve svg{position:absolute;inset:0;width:100%;height:100%}
+.tcurve i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px #fff;pointer-events:none}
+.tcurve input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.tcurve:focus-within{outline:2px solid #22D3EE;outline-offset:3px;border-radius:6px}
+.tline output{font:500 13px "JetBrains Mono",monospace;color:#C9D3F5;min-width:172px}
+.tline output b{color:#EAF0FF}
+.tleg{display:inline-flex;align-items:center;gap:6px;font:500 12.5px Inter,sans-serif;color:#C9D3F5}
+.tleg i{width:10px;height:10px;border-radius:99px}
+@media (max-width:640px){.tline{width:calc(100vw - 24px);box-sizing:border-box;gap:8px}.tcurve{flex:1;width:auto;min-width:0}.tline output{min-width:0;font-size:11.5px;width:112px}.tline .tplay{width:40px;height:40px}}

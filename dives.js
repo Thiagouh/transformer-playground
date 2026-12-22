@@ -256,7 +256,7 @@
       if (k >= 2) Em.forEach((row, w) => {
         const used = c.ids.includes(w), sel = w === c.ids[c.i];
         const ui = c.ids.indexOf(w); txt(g, V[w], [sx(0, w) - 1.25, rowY(w), 0], { size: used ? 0.52 : 0.42, color: sel ? '#FFFFFF' : used ? W.tokColor(ui) : '#7D88AF', mono: true });
-        row.forEach((v, j) => { const b = W.box([sx(j, w), rowY(w), 0], [cw * 0.88, 0.66, 0.5], W.valColor(v, rng), { op: k === 3 && !used ? 0.25 : 1, tip: `E[${w} “${V[w]}”][d${j}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.param(`Linha de “${V[w]}” na tabela E, coordenada ${j + 1}: ${fmt(v, 3)}`, v, 'É um dos 120 números da tabela de embeddings, ajustado durante o treino.')) }); g.add(pop(b, fresh && k === 2, w * 18)); });
+        row.forEach((v, j) => { const b = W.box([sx(j, w), rowY(w), 0], [cw * 0.88, 0.66, 0.5], W.valColor(v, rng), { op: k === 3 && !used ? 0.25 : 1, tip: `E[${w} “${V[w]}”][d${j}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.E(w, j)) }); g.add(pop(b, fresh && k === 2, w * 18)); });
         if (sel && k === 3) g.add(W.box([sx((dE - 1) / 2, w), rowY(w), 0], [dE * cw + 0.2, 0.78, 0.62], '#FFFFFF', { op: 0.12 }));
       });
       if (k >= 2) { txt(g, 'tabela E', [(sx(0) + sx(dE - 1, half)) / 2, 14.5, 0], { size: 0.8, color: COL.param, mono: false, weight: 700 }); txt(g, `${Em.length} linhas (palavras) × ${Em[0].length} colunas (números)`, [(sx(0) + sx(dE - 1, half)) / 2, 13.75, 0], { size: 0.46, color: '#8A94B8', mono: false }); [0, half].forEach(w => Em[0].forEach((_, j) => txt(g, 'd' + (j + 1), [sx(j, w), 12.95, 0], { size: Math.min(0.36, cw * 0.6), color: '#7D88AF' }))); }
