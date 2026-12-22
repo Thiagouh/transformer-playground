@@ -212,6 +212,19 @@
     return { greedy, temperature: temp, scaled, probs, order, keep, renorm, chosen, u };
   }
 
+  /* ---------- leitura por dentro ---------- */
+  // incerteza de uma distribuição, em bits; 2^H = número de opções igualmente prováveis que daria a mesma incerteza
+  const entropy = p => -p.reduce((s, x) => (x > 0 ? s + x * Math.log2(x) : s), 0);
+  // lente de logits: a leitura final (norma + E) aplicada ao vetor depois de cada etapa
+  function logitLens(model, tr) {
+    const Wout = tr.Wout, pre = tr.flags.normPos === 'pre';
+    const stages = [{ name: 'entrada', kind: 'in', x: tr.X }];
+    tr.layers.forEach((L, l) => { stages.push({ name: `atenção ${l + 1}`, kind: 'attn', x: L.mid }, { name: `MLP ${l + 1}`, kind: 'mlp', x: L.out }); });
+    return stages.map(s => { const h = pre ? normRows(s.x, model.lnf, tr.flags.norm).out : s.x, logits = addRow(matmul(h, Wout), model.bout); return Object.assign(s, { logits, probs: logits.map(z => softmax(z).probs) }); });
+  }
+  // somar uma constante a todas as notas não muda o softmax: compara-se cada nota com a média da sua lista
+  function lensDelta(a, b) { const m = v => v.reduce((x, y) => x + y, 0) / v.length, ma = m(a), mb = m(b); return b.map((v, j) => (v - mb) - (a[j] - ma)); }
+
   /* ---------- aleatoriedade reprodutível ---------- */
   function mulberry32(seed) {
     let a = seed >>> 0;
@@ -316,7 +329,7 @@
     zeros, clone, deepClone, shape, eye, matmul, transpose, add, addRow, scale, concatCols,
     dot, norm, cosine, euclid, vadd, vsub, vscale, vmatmul,
     softmax, causalMask, layerNorm, rmsNorm, normRows, ACT, ACT_D, EPS,
-    attentionHead, sinusoidal, posMatrix, rope2, forward, DEFAULT_FLAGS, sample,
+    attentionHead, sinusoidal, posMatrix, rope2, forward, DEFAULT_FLAGS, sample, entropy, logitLens, lensDelta,
     mulberry32, randn, randMatrix, pca, kmeans, knn,
     wordTokenize, charTokenize, trainBPE, encodeBPE, fmt,
   };

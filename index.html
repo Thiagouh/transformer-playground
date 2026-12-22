@@ -60,7 +60,8 @@ window.MathJax = {
       <button data-go="espaco" disabled><b>Espaço dos vetores</b><span>o efeito de cada camada, como setas que se movem</span></button>
       <button data-go="camadas" disabled><b>Camadas</b><span>as camadas em 2D, com as contas animadas como nos vídeos do 3Blue1Brown</span></button>
       <button data-go="treino" disabled><b>Como aprendeu</b><span>o treino que acabou de rodar, passo a passo</span></button>
-      <button data-go="faq" class="wide" disabled><b>Dúvidas comuns</b><span>o que exatamente é Q, K e V? o que é uma cabeça? por que √d<sub>k</sub>? e outras</span></button>
+      <button data-go="lab" disabled><b>Laboratório</b><span>desligue cabeças, sorteie palavras, volte no tempo do treino</span></button>
+      <button data-go="faq" disabled><b>Dúvidas comuns</b><span>o que exatamente é Q, K e V? o que é uma cabeça? por que √d<sub>k</sub>? e outras</span></button>
     </div>
 
     <div class="wfacts">
@@ -68,7 +69,7 @@ window.MathJax = {
       <div><b>Contas reais</b><span>Clique em qualquer cubo para ver a fórmula com os números de verdade.</span></div>
       <div><b>Receita do GPT-2</b><span>Mesma arquitetura, em miniatura. Troque o tamanho no botão “modelo”.</span></div>
     </div>
-    <p class="wfoot">Feito para o curso <b>Machine Learning na Prática</b>. Ideias de 3Blue1Brown, Transformer Explainer (Polo Club, Georgia Tech) e nn_vis (Adam Harley). Roda inteiro no navegador, sem servidor (as bibliotecas three.js e MathJax vêm da internet).</p>
+    <p class="wfoot">Feito para o curso <b>Machine Learning na Prática</b>. Ideias de 3Blue1Brown, Transformer Explainer (Polo Club, Georgia Tech), LLM Visualization (Brendan Bycroft), BertViz, LM Transparency Tool, AnimatedLLM, LLM-MRI e nn_vis (Adam Harley). Roda inteiro no navegador, sem servidor (as bibliotecas three.js e MathJax vêm da internet).</p>
   </div>
 </section>
 
@@ -100,7 +101,7 @@ window.MathJax = {
     <header class="lvhead">
       <button id="lvback" class="fbackb">← voltar</button>
       <div class="lvtt"><div id="lvkick" class="lvkick"></div><h1 id="lvtitle"></h1></div>
-      <div class="lvnav"><button id="lvprev" class="lvbtn">◂</button><button id="lvnext" class="lvbtn"></button><button id="lv3d" class="lvbtn ghost" title="a versão 3D desta camada">ver em 3D</button></div>
+      <div class="lvnav"><button id="lvprev" class="lvbtn">◂</button><button id="lvnext" class="lvbtn"></button><button id="lvlab" class="lvbtn ghost" title="mexer nisto no Laboratório">no Laboratório</button><button id="lv3d" class="lvbtn ghost" title="a versão 3D desta camada">ver em 3D</button></div>
     </header>
     <div class="lvq"><span id="lvq"></span><details class="lvwhyd"><summary>por quê?</summary><p id="lvwhy"></p></details></div>
     <div class="lvbar"><div class="lvctl"><div class="fchips" id="lvtoks"></div><div class="fchips" id="lvheadsel"></div></div>
@@ -109,6 +110,15 @@ window.MathJax = {
     <div class="lvsrow" id="lvsrow"><button id="lvplay" class="lvbtn round" title="mostrar passo a passo">▶</button><span id="lvtl0" class="lvtl"></span><input id="lvslider" type="range" min="0" max="1000" value="0"><span id="lvtl1" class="lvtl"></span><b id="lvtlab"></b><div id="lvsteps" class="lvsteps"></div></div>
     <div class="lvfoot"><p id="lvtext" class="lvtext"></p><div id="lvtex" class="lvtex" hidden></div></div>
     <div id="lvfaq" class="lvfaq"></div>
+  </div>
+</section>
+<section id="labpage" hidden>
+  <div id="labmain">
+    <nav id="labtabs" class="seg" role="tablist" aria-label="Bancadas do Laboratório"></nav>
+    <p id="labq"></p>
+    <div class="labstage"><svg id="labsvg" data-audit="1" viewBox="0 0 1100 430" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <div id="labctl"></div>
+    <div id="labfoot"></div>
   </div>
 </section>
 <header id="topbar" class="hud">
@@ -127,6 +137,7 @@ window.MathJax = {
       <button id="blayers" data-nav="camadas" title="Cada camada como uma conta animada">Camadas</button>
       <button id="space" data-nav="espaco" title="O espaço dos vetores">Espaço</button>
       <button id="btrain" data-nav="treino" title="Como o modelo aprendeu">Treino</button>
+      <button id="blab" data-nav="lab" title="Mexa no modelo e veja o que muda">Laboratório</button>
       <button id="bfaq" data-nav="faq" title="Dúvidas comuns" data-faq="qkv">Dúvidas</button>
     </nav>
     <button id="info" class="ic on" title="Mostrar/esconder explicações (i)">i</button>
@@ -136,7 +147,7 @@ window.MathJax = {
         <div class="mrow"><span>Tamanho do modelo</span><button id="bmodel" class="pillbtn" title="Qual Transformer é este? Trocar o tamanho">modelo: mini</button></div>
         <div class="mrow map-only"><span>Números do mapa</span><button id="bnum" class="pillbtn" title="Mostrar cada cubo como cor ou com o número dentro">cubos: cores</button></div>
         <div class="mrow"><span>Vista das etapas</span><button id="b2d" class="pillbtn mode2d" title="Ver as etapas em 2D (de frente, sem perspectiva)">3D</button></div>
-        <div class="mrow narrow"><span>Modos</span><button class="pillbtn" data-go="space">Espaço</button><button class="pillbtn" data-go="btrain">Treino</button><button class="pillbtn" data-go="bfaq">Dúvidas</button></div>
+        <div class="mrow narrow"><span>Modos</span><button class="pillbtn" data-go="space">Espaço</button><button class="pillbtn" data-go="btrain">Treino</button><button class="pillbtn" data-go="blab">Laboratório</button><button class="pillbtn" data-go="bfaq">Dúvidas</button></div>
         <button id="bintro" class="mitem" title="Recomeçar a introdução">↺ Recomeçar a introdução</button>
         <button id="full" class="mitem" title="Tela cheia (f)">⛶ Tela cheia</button>
         <div class="mkeys touch"><b>No celular</b>um dedo arrastando gira a cena (no Camadas, move) · pinça com dois dedos aproxima e afasta · dois dedos arrastando deslocam · toque num bloco para abrir</div>
@@ -226,6 +237,7 @@ window.MathJax = {
 <script src="story.js"></script>
 <script src="faq.js"></script>
 <script src="lv.js"></script>
+<script src="lab.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>

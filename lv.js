@@ -42,6 +42,9 @@
   const run = (model, flags) => E.forward(model, W.S.ids, Object.assign({}, W.FLAGS, flags || {}));
   const cloneModel = () => (typeof structuredClone === 'function' ? structuredClone(W.S.model) : JSON.parse(JSON.stringify(W.S.model)));
 
+  // o Laboratório (lab.js) desenha com as mesmas peças
+  W.svg = { el, tx, arr, curve, mix, vcol, maxAbs, pct, range, arrowDefs, esc };
+
   /* ---------- as camadas ---------- */
   const K = {};
 
@@ -534,6 +537,7 @@
     // navegação entre estações
     const S = W.mapState && W.mapState.stations; $('#lvprev').hidden = $('#lvnext').hidden = !(S && O.st != null);
     if (S && O.st != null) { $('#lvprev').disabled = O.st <= 0; $('#lvnext').disabled = O.st >= S.length - 1; $('#lvnext').textContent = O.st < S.length - 1 ? `${S[O.st + 1].name.replace(/^Bloco \d · /, '')} ▸` : 'fim'; }
+    $('#lvlab').hidden = !W.LAB[O.kind];
     drawStage(); renderAblate(); renderFaq();
   }
   const syncChips = () => $('#lvtoks').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.j === tok));
@@ -563,6 +567,7 @@
   $('#lvprev').onclick = () => gotoStation(O.st - 1);
   $('#lvnext').onclick = () => gotoStation(O.st + 1);
   $('#lv3d').onclick = () => W.push(DIVE3D[O.kind], { layer: O.layer || 0, final: O.which === 'f', norm2: O.which === 2 });
+  $('#lvlab').onclick = () => W.push('lab', { tab: W.LAB[O.kind] });
   $('#lvplay').onclick = () => playAll();
 
   W.scenes.camada = {

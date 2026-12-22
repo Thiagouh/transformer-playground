@@ -641,3 +641,34 @@ body.gllost #glmsg .m3,body.no3d #glmsg .ml{display:none}
 body[data-name=camadas] #narr{width:min(400px,calc(100vw - 36px))}
 body[data-name=camadas] #narr p{font-size:15px;line-height:1.45}
 @media (max-width:760px){body[data-name=camadas] #narr{width:auto}}
+
+/* ---------- Laboratório ---------- */
+body[data-scene=lab] .map-only,body[data-scene=lab] .dive-only,body[data-scene=lab] #chips,body[data-scene=lab] #card,body[data-scene=lab] #narr,body[data-scene=lab] #insetbox,body[data-scene=lab] #legend,body[data-scene=lab] #rail,body[data-scene=lab] #dtitle,body[data-scene=lab] #badge,body[data-scene=lab] .hud.br,body[data-scene=lab] #faqref{display:none!important}
+#labpage{position:fixed;inset:0;z-index:2;background:radial-gradient(1000px 500px at 50% 0%,#111936,#070B16 70%);padding-top:58px;--lc:#22D3EE}
+#labpage[hidden]{display:none}
+#labmain{height:100%;overflow:auto;padding:8px 28px 24px;max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#labtabs{align-self:center;max-width:100%;overflow-x:auto;scrollbar-width:none;flex:none}
+#labtabs button.on{background:var(--lc);color:#04121A;font-weight:700;box-shadow:none}
+#labq{margin:0;text-align:center;font:600 19px/1.35 "Space Grotesk",Inter,sans-serif;color:#EAF0FF}
+.labstage{background:#0B1124;border:1px solid #1A2347;border-radius:16px;padding:6px;flex:none}
+#labsvg{width:100%;height:auto;display:block;touch-action:pan-y}
+#labctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:center;min-height:40px;flex:none}
+.labsl{display:flex;align-items:center;gap:9px;font:600 13px Inter,sans-serif;color:#A5B4D6}
+.labsl input{width:clamp(110px,13vw,190px);accent-color:var(--lc)}
+.labsl b{color:var(--lc);font:700 13.5px "JetBrains Mono",monospace;min-width:44px}
+.labin{display:flex;align-items:center;gap:8px;font:600 13px Inter,sans-serif;color:#A5B4D6}
+.labin input{background:#0F1630;border:1px solid #2A3560;border-radius:10px;color:#EAF0FF;padding:8px 12px;font:600 15px "JetBrains Mono",monospace;width:270px;max-width:60vw}
+.labin input:focus{outline:2px solid var(--lc);outline-offset:1px}
+.labpri{background:var(--lc);border-color:var(--lc);color:#04121A}
+#labfoot{display:flex;gap:8px 18px;justify-content:center;flex-wrap:wrap;font-size:13.5px;line-height:1.5;color:#8A94B8;text-align:center}
+#labfoot a{color:var(--lc);white-space:nowrap}
+@media (min-width:761px){#labsvg{max-height:max(300px,calc(100dvh - 285px))}}
+@media (max-width:1200px){#blab{display:inline-block}}
+@media (max-width:1000px){#blab{display:none!important}}
+@media (max-width:1000px) and (min-width:901px){.mrow.narrow{display:flex}}
+@media (max-width:760px){#labmain{padding:6px 10px 30px}#labtabs{align-self:stretch}#labq{font-size:16.5px}.labsl{width:100%}.labsl input{flex:1;width:auto}.labsl span{min-width:92px}}
+#labctl:empty{display:none}
+.ic{flex:none}
+@media (min-width:901px) and (max-width:1500px){.seg button{padding:6px 10px;font-size:13px}body[data-scene=lab] #topbar #sent{min-width:120px;max-width:18vw}}
+@media (max-width:640px){#labpage{padding-top:102px}}
+@media (min-width:1600px) and (min-height:900px){#labmain,#lvmain{max-width:1560px}}
