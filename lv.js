@@ -85,7 +85,7 @@
         el('circle', { cx: X(v), cy: y, r: Math.min(8, lh * 0.32), fill: vcol(v, R / 1.08), stroke: '#EAF0FF', 'stroke-width': 1.2 }, g);
         if (lh >= 14) tx(g, 'd' + (j + 1), x0 - 10, y, { anchor: 'end', fill: '#6B7699', size: 11, mono: true });
         if (showNums() && lh >= 16) tx(g, fmt(v, 2), X(v), y - Math.min(13, lh * 0.45), { fill: '#C9D3F5', size: 10.5, mono: true });
-        if (t > 2 && lvl >= 1 && lh >= 16) tx(g, `γ=${fmt(p.g[j], 1)} β=${fmt(p.b[j], 1)}`, x1 + 8, y, { anchor: 'start', fill: '#8A94B8', size: 10, mono: true }); });
+        if (t > 2 && lvl >= 1 && lh >= 16) tx(g, `γ ${fmt(p.g[j], 1)}  β ${fmt(p.b[j], 1)}`, x1 - 6, y, { anchor: 'start', fill: '#A5B4D6', size: 11.5, mono: true }); });
       // medidor de volume das palavras
       const y2 = bot + 50; tx(g, 'VOLUME (tamanho do vetor) de cada palavra · antes → depois', SW / 2, y2, { fill: '#8A94B8', size: 11, weight: 700 });
       const nb = c.T, bw = Math.min(150, 900 / nb), mxN = Math.max(...range(nb).map(i => Math.max(norm2(xin[i]), norm2(ln.rows[i].xhat))));
@@ -181,7 +181,7 @@
       const Em = W.S.model.E, V = Em.length, d = c.cfg.d, ids = W.S.ids, R = maxAbs(Em), t = tval, T = c.T;
       const mean = Em[0].map((_, j) => Em.reduce((a2, r) => a2 + r[j], 0) / V);
       // tabela
-      const rh = 16, x0 = 420, cw = Math.min(50, 300 / d), ty = 58, rowY = r => ty + r * rh, tw = d * cw;
+      const rh = 13.5, x0 = 420, cw = Math.min(50, 300 / d), ty = 58, rowY = r => ty + r * rh, tw = d * cw;
       tx(g, `TABELA E`, x0 + tw / 2, 18, { fill: '#60A5FA', size: 13, weight: 700 }); tx(g, `${V} linhas (uma por palavra) × ${d} colunas`, x0 + tw / 2, 36, { fill: '#8A94B8', size: 11.5 });
       range(d).forEach(j => tx(g, 'd' + (j + 1), x0 + j * cw + cw / 2, ty - 8, { size: 10, fill: '#6B7699', mono: true }));
       const used = new Map(); ids.forEach((id, i) => { if (!used.has(id)) used.set(id, i); });
@@ -241,11 +241,12 @@
       const e = c.tr.X0[tok], p = c.tr.P[tok], x = c.tr.X[tok], t = tval, R = maxAbs(e, p, x), d = e.length;
       colHead(g, 'PALAVRA', 170, '#60A5FA'); colHead(g, 'POSIÇÃO', 520, '#FACC15'); colHead(g, 'SOMA', 880, '#EAF0FF');
       vbars(g, 60, 70, 220, e, R, { title: `E[“${c.words[tok]}”]`, h: 200 });
-      tx(g, '+', 330, 170, { size: 30, fill: '#FACC15', weight: 800 });
+      const ym = 70 + d * Math.min(24, 200 / d) / 2;
+      tx(g, '+', 345, ym, { size: 30, fill: '#FACC15', weight: 800 });
       vbars(g, 410, 70, 220, p.map(v => v * t), R, { title: `P[posição ${tok + 1}]`, h: 200, colorFn: () => '#FACC15' });
-      tx(g, '=', 690, 170, { size: 30, fill: '#8A94B8', weight: 800 });
+      tx(g, '=', 705, ym, { size: 30, fill: '#8A94B8', weight: 800 });
       vbars(g, 770, 70, 220, e.map((v, j) => v + p[j] * t), R, { title: 'X (entra no bloco 1)', h: 200 });
-      const y0 = 300; tx(g, `A MESMA PALAVRA “${c.words[tok]}” EM OUTRAS POSIÇÕES`, SW / 2, y0, { fill: '#8A94B8', size: 11, weight: 700 });
+      const y0 = 70 + d * Math.min(24, 200 / d) + 46; tx(g, `A MESMA PALAVRA “${c.words[tok]}” EM OUTRAS POSIÇÕES`, SW / 2, y0, { fill: '#8A94B8', size: 11, weight: 700 });
       const Pm = W.S.model.P, nP = Math.min(M.CFG.T, 8), cw = Math.min(16, 120 / d);
       range(nP).forEach(k => { const v = e.map((ev, j) => ev + Pm[k][j]), x0 = SW / 2 + (k - (nP - 1) / 2) * 125 - d * cw / 2;
         v.forEach((vv, j) => el('rect', { x: x0 + j * cw, y: y0 + 20, width: cw - 2, height: 34, rx: 3, fill: vcol(vv, R) }, g));
@@ -268,8 +269,9 @@
       const L = c.L, hd = L.heads[headSel], b = W.S.model.blocks[c.l].heads[headSel], x = L.attnIn[tok], t = tval, R = maxAbs(x), R2 = maxAbs(hd.Q, hd.K, hd.V);
       colHead(g, 'ENTRADA', 160, '#C4B5FD'); colHead(g, `CABEÇA ${headSel + 1}`, 540, COL.q); colHead(g, 'SAÍDAS', 900, COL.q);
       vbars(g, 50, 70, 220, x, R, { title: `“${c.words[tok]}” normalizada`, h: 260 });
+      const ym = 70 + x.length * Math.min(24, 260 / x.length) / 2;
       [['W_Q', COL.q, hd.Q, b.Wq, 'Q · o que procuro'], ['W_K', COL.k, hd.K, b.Wk, 'K · como me apresento'], ['W_V', COL.v, hd.V, b.Wv, 'V · o que entrego']].forEach(([nm, col, Mo, Wm, lab], k) => {
-        const y = 70 + k * 115; curve(g, 300, 200, 440, y + 30, col, 2);
+        const y = 70 + k * 115; curve(g, 326, ym, 440, y + 30, col, 2);
         el('rect', { x: 440, y, width: 200, height: 60, rx: 12, fill: col + '18', stroke: col }, g); tx(g, '× ' + nm, 540, y + 18, { fill: col, size: 13, weight: 700, mono: true });
         const cw = 180 / Wm.length, chh = 26 / Wm[0].length, RW = maxAbs(Wm); Wm.forEach((row, r) => row.forEach((v, j) => el('rect', { x: 450 + r * cw, y: y + 30 + j * chh, width: cw - 1, height: chh - 1, fill: vcol(v, RW) }, g)));
         arr(g, 640, y + 30, 720, y + 30, '#5A6488');
@@ -406,7 +408,8 @@
       vbars(g, 90, 60, 220, cat, R, { h: 300, colorFn: j => HC[Math.floor(j / dh) % HC.length], lab: j => `h${Math.floor(j / dh) + 1}·c${j % dh + 1}` });
       const Wm = b.Wo, nr = Wm.length, nc = Wm[0].length, cw = Math.min(26, 260 / nc), chh = Math.min(26, 300 / nr), RW = maxAbs(Wm), mx0 = 560 - nc * cw / 2;
       Wm.forEach((row, r) => row.forEach((v, j) => el('rect', { x: mx0 + j * cw, y: 60 + r * chh, width: cw - 1.5, height: chh - 1.5, rx: 2, fill: vcol(v, RW) }, g)));
-      arr(g, 340, 200, mx0 - 12, 200); arr(g, mx0 + nc * cw + 12, 200, 770, 200);
+      const ym = 60 + Math.min(cat.length * Math.min(24, 300 / cat.length), nr * chh) / 2;
+      arr(g, 366, ym, mx0 - 12, ym); arr(g, mx0 + nc * cw + 12, ym, 762, ym);
       vbars(g, 790, 60, 220, out.map(v => v * t), R2, { h: 300 });
     },
     ablate: { label: 'atenção deste bloco', heads: 'all' },
@@ -429,7 +432,7 @@
     tex: () => '\\Delta_{\\text{mlp}} = W_2\\,\\mathrm{GELU}(W_1 x + b_1) + b_2',
     draw(g, c) {
       const L = c.L, z = L.pre[tok], h = L.hidden[tok], n = z.length, t = tval, F = favs(c.l), R = maxAbs(z), out = L.mlpOut[tok];
-      colHead(g, 'CURVA GELU', 170, COL.mlp); colHead(g, `${n} DETECTORES (neurônios) para “${c.words[tok]}”`, 600, COL.mlp); colHead(g, 'AJUSTE Δ', 980, COL.mlp);
+      colHead(g, 'CURVA GELU', 170, COL.mlp); colHead(g, `${n} DETECTORES (neurônios) para “${c.words[tok]}”`, 600, COL.mlp); colHead(g, 'AJUSTE Δ', 965, COL.mlp);
       // curva
       const gx = 40, gy = 60, gw = 260, gh = 200, GX = v => gx + (v + R) / (2 * R) * gw, gmax = Math.max(R, 0.1), GY = v => gy + gh - (v + 0.2 * gmax) / (1.2 * gmax) * gh;
       el('rect', { x: gx, y: gy, width: gw, height: gh, rx: 10, fill: '#0B1124', stroke: '#222C52' }, g); el('line', { x1: GX(0), y1: gy, x2: GX(0), y2: gy + gh, stroke: '#26315C' }, g); el('line', { x1: gx, y1: GY(0), x2: gx + gw, y2: GY(0), stroke: '#26315C' }, g);
@@ -437,14 +440,14 @@
       z.forEach((v, j) => el('circle', { cx: GX(v), cy: lerp(GY(v), GY(h[j]), t), r: 3.5, fill: h[j] > 0.05 ? COL.mlp : '#5A6488' }, g));
       tx(g, 'z →', gx + gw - 6, GY(0) + 12, { anchor: 'end', size: 11, fill: '#8A94B8' }); tx(g, 'h', GX(0) + 8, gy + 10, { anchor: 'start', size: 11, fill: '#8A94B8' });
       // painel de lâmpadas
-      const cols = n > 16 ? Math.ceil(n / 8) : 2, rows = Math.ceil(n / cols), bx0 = 360, bw = 480 / cols, bh = Math.min(38, 320 / rows), hm = Math.max(1e-9, ...h);
+      const cols = n > 16 ? Math.ceil(n / 8) : 2, rows = Math.ceil(n / cols), bx0 = 345, bw = 500 / cols, F3 = j => { let o = ''; for (const w of F[j]) { const u = o ? o + ', ' + w : w; if (u.length > 17) break; o = u; } return o || F[j][0].slice(0, 16) + '…'; }, bh = Math.min(38, 320 / rows), hm = Math.max(1e-9, ...h);
       range(n).forEach(j => { const cx = bx0 + (j % cols) * bw, cy = 60 + Math.floor(j / cols) * bh, v = lerp(z[j], h[j], t), on = v > 0.05 * hm, k = Math.max(0, v) / hm;
         el('circle', { cx: cx + 12, cy: cy + bh / 2, r: Math.min(10, bh * 0.32), fill: on ? mix('#1A2340', COL.mlp, 0.3 + 0.7 * k) : '#1A2340', stroke: on ? COL.mlp : '#2A3560', style: on && k > 0.5 ? 'filter:drop-shadow(0 0 6px #A3E635)' : '' }, g);
-        const wide = bw > 150, lab = wide ? `n${j + 1} ${fmt(v, 2)}` + (on && t > 0.5 ? `  · ${F[j].join(', ')}` : '') : (on ? fmt(v, 2) : '');
+        const wide = bw > 150, lab = wide ? `n${j + 1} ${fmt(v, 2)}` + (on && t > 0.5 ? ` ${F3(j)}` : '') : (on ? fmt(v, 2) : '');
         if (lab) tx(g, lab, cx + 26, cy + bh / 2, { anchor: 'start', size: Math.min(11.5, bh * 0.4), mono: true, fill: on ? '#ECFCCB' : '#5A6488' });
         const hit = el('circle', { cx: cx + 12, cy: cy + bh / 2, r: 12, fill: 'transparent' }, g); el('title', {}, hit).textContent = `neurônio ${j + 1}: z = ${fmt(z[j], 2)} → h = ${fmt(h[j], 2)} · mais acendem: ${F[j].join(', ')}`; });
       if (bw <= 150) tx(g, 'passe o mouse numa lâmpada para ver o neurônio e as palavras que mais o acendem', bx0 + 240, 60 + rows * bh + 10, { size: 11, fill: '#6B7699' });
-      vbars(g, 860, 60, 170, out.map(v => v * t), maxAbs(out), { h: 300 });
+      vbars(g, 890, 60, 150, out.map(v => v * t), maxAbs(out), { h: 300 });
     },
     ablate: { label: 'MLP deste bloco', model: (m, l) => { m.blocks[l].W2 = m.blocks[l].W2.map(r => r.map(() => 0)); m.blocks[l].b2 = m.blocks[l].b2.map(() => 0); return m; } },
     quiz: { q: 'A MLP de “bebeu” usa informação de “gato”?', opts: ['sim, diretamente', 'só o que já chegou pela atenção antes', 'não, nunca'], a: 1, why: 'A MLP processa cada palavra separadamente. Se “bebeu” sabe algo de “gato”, foi porque a atenção já colocou isso no vetor dela antes.' },
@@ -455,16 +458,18 @@
   K.logits = {
     title: () => 'Escolher a próxima palavra', col: COL.prob, temp: true,
     q: 'Compara o vetor final com a ficha de cada palavra e transforma as notas em chances.',
-    why: 'Nota de cada palavra = vetor final · linha da palavra na tabela E (a mesma do começo). O softmax transforma as notas em chances que somam 100%. A temperatura controla o quanto a escolha é ousada.',
+    why: 'Nota de cada palavra = vetor final · linha da palavra na tabela E (a mesma do começo). O softmax transforma as notas em chances que somam 100%. A temperatura controla o quanto essas chances ficam concentradas ou repartidas.',
     tmax: 1, tlabels: ['', ''],
-    texts: [c => `Só o vetor da última palavra (“${c.words[c.T - 1]}”) decide a próxima. Mexa na temperatura: baixa deixa o modelo certinho; alta, mais criativo (e mais propenso a erros).`, c => `nota(w) = h · E[w] + b. ${M.VOCAB.length} notas → softmax(nota ÷ temperatura).`, () => 'Fórmula:'],
+    texts: [c => `Só o vetor da última palavra (“${c.words[c.T - 1]}”) decide a próxima. A temperatura não muda as notas, só a forma da distribuição: baixa concentra tudo na favorita, alta reparte as chances.`, c => `nota(w) = h · E[w] + b. ${M.VOCAB.length} notas → softmax(nota ÷ temperatura).`, () => 'Fórmula:'],
     tex: () => 'P(w) = \\frac{e^{\\,(h\\cdot E_w + b_w)/T}}{\\sum_u e^{\\,(h\\cdot E_u + b_u)/T}}',
     draw(g, c) {
       const lg = c.tr.logits[c.T - 1], temp = O.temp || 1, p = E.softmax(lg.map(v => v / temp)).probs, order = p.map((v, j) => [v, j]).sort((a, b) => b[0] - a[0]).slice(0, 10);
       colHead(g, `TOP 10 de ${M.VOCAB.length} palavras · temperatura ${fmt(temp, 2)}`, SW / 2, COL.prob);
-      order.forEach(([v, j], n) => { const y = 50 + n * 36; tx(g, M.VOCAB[j], 300, y + 14, { anchor: 'end', mono: true, size: 14, fill: n ? '#C9D3F5' : '#EAF0FF', weight: n ? 500 : 700 });
+      tx(g, 'NOTA', 1030, 30, { anchor: 'end', size: 11, weight: 700, fill: '#8A94B8' }); tx(g, 'CHANCE', 318, 30, { anchor: 'start', size: 11, weight: 700, fill: '#8A94B8' });
+      order.forEach(([v, j], n) => { const y = 50 + n * 34; tx(g, M.VOCAB[j], 300, y + 14, { anchor: 'end', mono: true, size: 14, fill: n ? '#C9D3F5' : '#EAF0FF', weight: n ? 500 : 700 });
         el('rect', { x: 315, y, width: Math.max(2, v * 560), height: 26, rx: 6, fill: n ? '#3A4670' : COL.prob }, g);
-        tx(g, pct(v) + (showNums() ? `   nota ${fmt(lg[j], 2)}` : ''), 325 + Math.max(2, v * 560), y + 14, { anchor: 'start', mono: true, size: 12, fill: '#C9D3F5' }); });
+        tx(g, pct(v), 325 + Math.max(2, v * 560), y + 14, { anchor: 'start', mono: true, size: 13, weight: 700, fill: '#EAF0FF' });
+        tx(g, fmt(lg[j], 1), 1030, y + 14, { anchor: 'end', mono: true, size: 12.5, fill: '#8A94B8' }); });
     },
     quiz: { q: 'Com temperatura muito alta, as chances ficam…', opts: ['mais concentradas na favorita', 'mais parecidas entre si', 'iguais às de temperatura 1'], a: 1, why: 'Dividir as notas por um número grande aproxima todas de zero; o softmax então distribui as chances de forma mais igual.' },
     faq: [['O modelo sempre escolhe a mais provável?', 'Não necessariamente. Pode sortear segundo as chances (com temperatura), ou só entre as k melhores (top-k), ou entre as que somam p% (top-p). Aqui mostramos a temperatura.'], ['Por que a mesma tabela E do começo?', 'É uma economia comum (GPT-2 faz isso): a ficha que serve para ler uma palavra também serve para reconhecê-la na saída.']],
@@ -478,8 +483,10 @@
     try { const bb = g.getBBox(); svg.setAttribute('viewBox', `0 0 ${SW} ${Math.max(240, Math.ceil(bb.y + bb.height + 18))}`); } catch (e) { /* ok */ }
     $('#lvtext').textContent = (k.hint || k.texts[0])(c);
     const tx2 = $('#lvtex'); tx2.hidden = false; W.tex(tx2, k.tex(c));
-    if (k.tlabels && !k.temp) $('#lvtlab').textContent = k.tmax > 1 ? (k.tlabels[Math.min(k.tlabels.length - 1, Math.round(tval))] || '') : '';
+    syncSteps(); if (k.tlabels && !k.temp) $('#lvtlab').textContent = '';
   }
+  // o botão do passo atual fica aceso (é ele que diz em que ponto o controle está)
+  function syncSteps() { document.querySelectorAll('#lvsteps button').forEach(b => b.classList.toggle('on', +b.dataset.t === Math.round(tval))); }
   function renderAblate() {
     const k = K[O.kind], box = $('#lvabl'), c = ctx();
     if (!k.ablate) { box.hidden = true; return; } box.hidden = false;
@@ -523,7 +530,7 @@
     if (k.temp) { rowS.hidden = false; $('#lvplay').hidden = true; $('#lvsteps').innerHTML = ''; sl.min = 10; sl.max = 300; sl.value = Math.round((O.temp || 1) * 100); $('#lvtl0').textContent = 'frio (0.1)'; $('#lvtl1').textContent = 'quente (3.0)'; $('#lvtlab').textContent = 'temperatura'; sl.oninput = () => { O.temp = sl.value / 100; drawStage(); }; }
     else { rowS.hidden = false; $('#lvplay').hidden = false; sl.min = 0; sl.max = 1000; sl.value = Math.round(tval / k.tmax * 1000); $('#lvtl0').textContent = k.tlabels[0]; $('#lvtl1').textContent = k.tlabels[k.tlabels.length - 1];
       sl.oninput = () => { stopPlay(); tval = sl.value / 1000 * k.tmax; drawStage(); };
-      $('#lvsteps').innerHTML = k.tmax > 1 ? k.tlabels.map((s, n) => `<button data-t="${n}">${esc(s)}</button>`).join('') : ''; $('#lvsteps').querySelectorAll('button').forEach(b => { b.onclick = () => { stopPlay(); animateTo(+b.dataset.t); }; }); }
+      $('#lvsteps').innerHTML = k.tmax > 1 ? k.tlabels.map((s, n) => `<button data-t="${n}">${esc(s)}</button>`).join('') : ''; syncSteps(); $('#lvsteps').querySelectorAll('button').forEach(b => { b.onclick = () => { stopPlay(); animateTo(+b.dataset.t); }; }); }
     // navegação entre estações
     const S = W.mapState && W.mapState.stations; $('#lvprev').hidden = $('#lvnext').hidden = !(S && O.st != null);
     if (S && O.st != null) { $('#lvprev').disabled = O.st <= 0; $('#lvnext').disabled = O.st >= S.length - 1; $('#lvnext').textContent = O.st < S.length - 1 ? `${S[O.st + 1].name.replace(/^Bloco \d · /, '')} ▸` : 'fim'; }

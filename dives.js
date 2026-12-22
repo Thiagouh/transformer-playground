@@ -16,7 +16,7 @@
     if (!nr || nr.height < 2 || rr.width < 2 || nr.left > rr.right || nr.bottom < rr.top) return;
     const room = Math.floor(nr.top - rr.top - 12);
     if (room < 110) { rl.classList.add('cramped'); return; }
-    if (room < rr.height) { rl.style.maxHeight = room + 'px'; rl.style.minHeight = '0'; const on = rl.querySelector('.ri.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
+    if (room < rr.height) { rl.style.maxHeight = room + 'px'; rl.style.minHeight = '0'; const cur = rl.querySelector('.ri.on'); if (cur) cur.scrollIntoView({ block: 'nearest' }); }
   }
   W.fitRail = fitRail;
   // enquadra o conteúdo da etapa na parte da tela que os painéis deixam livre (ver frame.js)
@@ -81,11 +81,12 @@
     const sd = $('#sdots'); sd.replaceChildren(); steps.forEach((_, k) => { const b = document.createElement('button'); b.className = 'dot' + (k === D.k ? ' on' : k < D.k ? ' done' : ''); b.style.setProperty('--c', D.def.color); b.onclick = () => stepTo(k); sd.append(b); });
     const ch = $('#chips'); ch.replaceChildren();
     if (D.def.tokens) c.words.forEach((w, i) => { const b = document.createElement('button'); b.className = 'chip' + (i === c.i ? ' on' : ''); b.textContent = w; b.style.setProperty('--c', W.tokColor(i)); b.onclick = () => { W.S.tok = i; render(false); }; ch.append(b); });
-    if (D.def.heads) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); [...Array(W.S.model.cfg.H).keys()].forEach(h => { const b = document.createElement('button'); b.className = 'chip head' + (h === c.h ? ' on' : ''); b.textContent = `cabeça ${h + 1}`; b.onclick = () => { W.S.head = h; render(false); }; ch.append(b); }); }
+    const on = v => (typeof v === 'function' ? v(c) : v);
+    if (on(D.def.heads)) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); [...Array(W.S.model.cfg.H).keys()].forEach(h => { const b = document.createElement('button'); b.className = 'chip head' + (h === c.h ? ' on' : ''); b.textContent = `cabeça ${h + 1}`; b.onclick = () => { W.S.head = h; render(false); }; ch.append(b); }); }
     if (D.def.chips) D.def.chips(ch, c);
     if (W.setFaqRef) W.setFaqRef(typeof D.def.faq === 'function' ? D.def.faq(c) : D.def.faq || null);
     const rl = $('#rail'); if (D.def.rail) { rl.hidden = false; rl.innerHTML = D.def.rail(c); const on = rl.querySelector('.ri.on'); if (on) on.scrollIntoView({ block: 'nearest' }); [...rl.querySelectorAll('[data-k]')].forEach(b => { b.onclick = () => { stopPlay(); stepTo(+b.dataset.k); }; }); } else rl.hidden = true;
-    if (D.def.layers) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); [...Array(W.S.model.cfg.L).keys()].forEach(l => { const b = document.createElement('button'); b.className = 'chip head' + (l === c.l ? ' on' : ''); b.textContent = `bloco ${l + 1}`; b.onclick = () => { D.ctx.l = l; render(false); }; ch.append(b); }); }
+    if (on(D.def.layers)) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); [...Array(W.S.model.cfg.L).keys()].forEach(l => { const b = document.createElement('button'); b.className = 'chip head' + (l === c.l ? ' on' : ''); b.textContent = `bloco ${l + 1}`; b.onclick = () => { D.ctx.l = l; render(false); }; ch.append(b); }); }
     $('#sprev').disabled = D.k === 0; $('#snext').disabled = D.k === steps.length - 1;
     requestAnimationFrame(fitRail);
     if (!D.def.selfFrame) D.pts = W.pointsOf(D.g); // guardado: durante a animação as setas ainda estão curtas
@@ -147,7 +148,7 @@
     return S;
   }
   dive('espaco', {
-    title: c => { const S = stageList(c.tr), k = c.k; return 'Espaço dos vetores · ' + (k === 0 ? 'vocabulário' : k > S.length ? 'experimento: “banco” em 2 frases' : S[k - 1].name); }, color: COL.act, tokens: true,
+    title: c => { const S = stageList(c.tr), k = c.k; return 'Espaço dos vetores · ' + (k === 0 ? 'vocabulário' : k > S.length ? '“banco” em 2 frases' : S[k - 1].name); }, color: COL.act, tokens: true,
     rail(c) {
       const S = stageList(c.tr), k = c.k, it = (j, name, sub) => `<button data-k="${j}" class="ri${j === k ? ' on' : j < k ? ' done' : ''}"><i></i><span>${j === k ? '<em>você está aqui</em>' : ''}<b>${name}</b>${sub && j === k ? `<small>${sub}</small>` : ''}</span></button>`;
       let h = '<div class="rk">ONDE ESTOU NO TRANSFORMER</div>' + it(0, 'Vocabulário', 'todas as palavras que o modelo conhece, antes de ler a frase');

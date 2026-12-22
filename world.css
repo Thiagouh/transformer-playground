@@ -628,3 +628,16 @@ html.mobile #topbar #sent,html.mobile #sent{font-size:16px} /* evita o zoom auto
 #glmsg b{display:block;font:700 18px "Space Grotesk",sans-serif;color:#EAF0FF;margin-bottom:6px}
 body.gllost[data-scene=map]:not(.welcome) #glmsg,body.gllost[data-scene=dive]:not(.welcome) #glmsg,body.no3d[data-scene=map]:not(.welcome) #glmsg,body.no3d[data-scene=dive]:not(.welcome) #glmsg{display:block}
 body.gllost #glmsg .m3,body.no3d #glmsg .ml{display:none}
+
+/* página da camada: controles numa linha só e o desenho sempre inteiro na tela, junto com o controle deslizante */
+.lvbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;margin:4px 0 8px}
+.lvbar .lvctl,.lvbar .lvabar{margin:0}
+.lvsteps button.on{background:var(--lc);border-color:var(--lc);color:#04121A}
+.lvsrow{flex-wrap:nowrap}.lvsteps{width:auto;flex-wrap:nowrap}#lvtlab:empty{display:none}
+@media (min-width:761px){#lvsvg{max-height:max(300px,calc(100dvh - 330px))}.lvq{margin:10px 0 8px;padding:8px 16px}}
+@media (max-width:760px){.lvsrow{flex-wrap:wrap}.lvsteps{width:100%;flex-wrap:wrap}}
+.brand{white-space:nowrap;flex:none}
+/* Camadas: painel de texto mais estreito, para sobrar palco */
+body[data-name=camadas] #narr{width:min(400px,calc(100vw - 36px))}
+body[data-name=camadas] #narr p{font-size:15px;line-height:1.45}
+@media (max-width:760px){body[data-name=camadas] #narr{width:auto}}

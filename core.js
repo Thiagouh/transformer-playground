@@ -302,7 +302,7 @@
     if (W.cur && W.cur.leave) W.cur.leave();
     W.clearAnims(); W.clear(W.root); W.pickables = []; $('#tip').hidden = true; if ($('#faqref')) $('#faqref').hidden = true;
     const sc = W.scenes[name]; W.cur = sc; W.curName = name; W.curOpts = opts; W.curStep = null;
-    document.body.dataset.scene = sc.kind || 'dive';
+    document.body.dataset.scene = sc.kind || 'dive'; document.body.dataset.name = W.curName || '';
     sc.enter(opts);
     document.body.classList.toggle('flat', W.isFlat());
     if (W.updateNav) W.updateNav();

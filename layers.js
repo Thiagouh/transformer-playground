@@ -55,9 +55,10 @@
     mv.left = () => grp.position.x - wW / 2; mv.right = () => grp.position.x + wW / 2; mv.top = () => grp.position.y + hW / 2; mv.bottom = () => grp.position.y - hW / 2;
     mv.reveal = (i, j) => { mv.shown[i][j] = 1; mv.redraw(); };
     mv.showAll = () => { mv.shown = mv.vals.map(r => r.map(() => 1)); mv.redraw(); };
-    if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + (o.colLabels ? 0.95 : 0.5), 0); grp.add(t); mv.titleSp = t; }
-    if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: Math.min(0.36, cs * 0.55), color: W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * cs - i * cs, 0); grp.add(l); });
-    if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const l = W.label(w, { size: Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12, 0); grp.add(l); });
+    if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + (o.colRot ? 0.7 + o.colSize * 0.66 * Math.max(...o.colLabels.map(w => w.length)) : o.colLabels ? 0.95 : 0.5), 0); grp.add(t); mv.titleSp = t; }
+    mv.labL = 0;
+    if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * cs - i * cs, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
+    if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const l = W.label(w, { size: o.colSize || Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12, 0); if (o.colRot) { l.material.rotation = Math.PI / 2; l.center.set(0, 0.5); } grp.add(l); });
     if (o.shape !== false) { const s = W.label(`${rows} × ${cols}`, { size: 0.26, color: '#6B7699', mono: true }); s.position.set(0, -hW / 2 - 0.25, 0); grp.add(s); }
     mv.redraw();
     return mv;
@@ -160,7 +161,7 @@
   const refit = dur => { if (W.cur === W.scenes.camadas && lastBox) W.fly(flatView(), dur); };
   // ao girar o celular ou redimensionar, a arrumação pode mudar (linha ou coluna, cartões em quantas linhas): redesenha a etapa
   let rzT = null, builtNarrow = false;
-  addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (W.cur !== W.scenes.camadas) return; if (W.H.D && (builtNarrow || (innerWidth || 1280) <= 760)) W.H.rerender(); else refit(250); }, 250); });
+  addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (W.cur !== W.scenes.camadas) return; if (W.H.D && (W.H.D.k === 0 || builtNarrow || (innerWidth || 1280) <= 760)) W.H.rerender(); else refit(250); }, 250); });
 
   /* ================= capítulos ================= */
   const CH = [
@@ -186,7 +187,7 @@
 
   const sq = c => `\\sqrt{${c.tr.layers[0].heads[0].dk}}`;
   const STEPS = {
-    pilha: { txt: c => `Visto de longe, um Transformer é uma sequência de camadas. Cada cartão mostra os pesos reais daquela camada, aprendidos no treino (laranja = positivo, azul = negativo). A frase entra pela esquerda e atravessa as camadas; embaixo, a matriz mostra os números reais da frase depois de cada uma: uma linha por palavra, ${c.tr.X[0].length} números em cada. Clique num cartão (ou use ▶) para ver a conta daquela camada acontecendo.`, tex: c => `E \\;\\to\\; [\\,\\text{Atenção} \\to \\text{MLP}\\,] \\times ${c.tr.layers.length} \\;\\to\\; E^{\\top}`, ana: 'Uma linha de montagem: a frase passa de estação em estação, e cada estação mexe nos números seguindo as suas próprias regras (os pesos).' },
+    pilha: { txt: c => `A frase entra pela esquerda e atravessa as camadas. Cada cartão mostra os pesos reais daquela camada (laranja = positivo, azul = negativo); embaixo, os números da frase depois de cada uma. Clique num cartão para ver a conta.`, tex: c => `E \\;\\to\\; [\\,\\text{Atenção} \\to \\text{MLP}\\,] \\times ${c.tr.layers.length} \\;\\to\\; E^{\\top}`, ana: 'Uma linha de montagem: a frase passa de estação em estação, e cada estação mexe nos números seguindo as suas próprias regras (os pesos).' },
     emb: { txt: c => `Cada palavra da frase é só um número de identidade (a linha dela no vocabulário). A camada de embedding copia a linha correspondente da tabela E. Resultado: uma matriz com uma linha por palavra (${c.T}) e ${c.tr.X0[0].length} colunas.`, tex: c => `X_0[i] = E[\\text{id}_i] \\qquad X_0 \\in \\mathbb{R}^{${c.T}\\times ${c.tr.X0[0].length}}`, ana: 'Um fichário: cada palavra tem a sua ficha, e a frase vira uma pilha de fichas copiadas.' },
     pos: { txt: 'Sozinho, o embedding não diz onde a palavra está na frase. Por isso soma-se um vetor de posição (aprendido, como no GPT-2), linha a linha: a linha 1 recebe P[0], a linha 2 recebe P[1], e assim por diante.', tex: 'X = X_0 + P_{[0:T]}', ana: 'A mesma pessoa, agora sentada numa cadeira numerada.' },
     n1: { txt: c => `Antes da atenção, cada linha é normalizada sozinha (LayerNorm, Pre-LN como no GPT-2): subtrai a média dos ${c.L.in[0].length} números da linha, divide pelo desvio padrão e aplica γ e β aprendidos. Veja os números de cada linha voltarem para uma escala parecida.`, tex: c => { const r = c.L.ln1 && c.L.ln1.rows ? c.L.ln1.rows[c.i] : null; return r ? `\\hat x = \\gamma\\odot\\frac{x-\\mu}{\\sqrt{\\sigma^2+\\varepsilon}}+\\beta \\quad (\\text{“${c.words[c.i]}”}:\\ \\mu=${fmt(r.mean, 2)},\\ \\sigma=${fmt(r.std, 2)})` : '\\hat x = x'; }, ana: 'Antes de cada conversa, todo mundo ajusta o volume da voz para o mesmo nível.' },
@@ -207,20 +208,23 @@
 
   /* ================= cenas de cada capítulo ================= */
   const words = c => c.words;
+  // MLP larga (modelo grande: 48 neurônios): mostra os 16 primeiros, para os números continuarem legíveis
+  const NEUR = 16, cut = M2 => M2.map(r => r.slice(0, NEUR)), some = n => (n > NEUR ? ` · ${NEUR} de ${n} neurônios` : '');
+  const best12 = c => { const z = c.tr.logits[c.T - 1]; return z.map((_, j) => j).sort((a, b) => z[b] - z[a]).slice(0, 12); };
   function build(g, k, c) {
     const id = CH[k].id, L = c.L, tr = c.tr, h = Math.min(c.h, (L ? L.heads.length : 1) - 1);
     const gapX = 1.4;
     let ms = 0;
     const fitCell = (cols, room = 26) => Math.max(0.3, Math.min(CELL, room / cols));
     const eqRow = (mats, signs, y = 0) => { // posiciona matrizes da esquerda para a direita com sinais entre elas
-      let x = 0; mats.forEach((mv, n) => { mv.grp.position.x = x + mv.w / 2; mv.grp.position.y = y; x += mv.w; if (signs[n]) { x += gapX / 2; sym(g, signs[n], [x, y, 0.05], 0.9); x += gapX / 2; } }); return x;
+      let x = 0; mats.forEach((mv, n) => { if (n) x += mv.labL; mv.grp.position.x = x + mv.w / 2; mv.grp.position.y = y; x += mv.w; if (signs[n]) { x += gapX / 2; sym(g, signs[n], [x, y, 0.05], 0.9); x += gapX / 2; } }); return x;
     };
     // como eqRow, mas empilha na vertical quando isso deixa a cena mais perto do formato da tela (colunas alinhadas ajudam a ver a soma)
     const eqAuto = (mats, signs) => {
-      const gy = 1.2, rowW = mats.reduce((a2, m) => a2 + m.w, 0) + gapX * signs.length, rowH = Math.max(...mats.map(m => m.h));
+      const gy = 1.2, rowW = mats.reduce((a2, m) => a2 + m.w + m.labL, 0) + gapX * signs.length, rowH = Math.max(...mats.map(m => m.h));
       const colW = Math.max(...mats.map(m => m.w)), colH = mats.reduce((a2, m) => a2 + m.h + 0.6, 0) + gy * signs.length, asp = freeAspect();
       if (Math.abs(Math.log(rowW / rowH / asp)) <= Math.abs(Math.log(colW / colH / asp))) return eqRow(mats, signs);
-      let y = 0; mats.forEach((mv, n) => { mv.grp.position.set(0, y - mv.h / 2, 0); y -= mv.h + 0.6; if (signs[n]) { sym(g, signs[n] === '→' ? '↓' : signs[n], [-colW / 2 - 0.9, y - gy / 2 + 0.3, 0.05], 0.9); y -= gy; } });
+      let y = 0; mats.forEach((mv, n) => { mv.grp.position.set(0, y - mv.h / 2, 0); y -= mv.h + 0.6; if (signs[n]) { sym(g, signs[n] === '→' ? '↓' : signs[n], [-colW / 2 - 0.5, y - gy / 2 + 0.3, 0.05], 0.9); y -= gy; } });
     };
     // A·B = C no arranjo clássico: B fica em cima de C (colunas alinhadas) e A à esquerda de C (linhas alinhadas)
     // No celular em pé, se couber melhor, A vai para cima e os pares (B sobre C) ficam embaixo: a cena fica mais alta que larga
@@ -245,11 +249,16 @@
     };
     switch (id) {
       case 'emb': {
-        const Et = matView(g, W.S.model.E, { title: 'E · tabela de embeddings', cell: 0.42, rowLabels: V, dig: 1, tcol: '#A78BFA' });
+        // a tabela vai em duas colunas de meia altura: uma coluna só, com todas as palavras, ficaria pequena demais para ler
+        const Em = W.S.model.E, half = Math.ceil(V.length / 2), cs = Math.min(0.62, 7 / Em[0].length);
+        const Et = [0, 1].map(n => matView(g, Em.slice(n * half, (n + 1) * half), { cell: cs, rowLabels: V.slice(n * half, (n + 1) * half), rowCol: '#8A94B8', dig: 1, shape: false, range: W.maxAbs(Em) }));
         const X0 = matView(g, tr.X0, { title: 'X₀', rowLabels: words(c), hidden: true, tcol: '#E2E8F0' });
-        Et.grp.position.set(0, 0, 0); X0.grp.position.set(Et.w / 2 + 3.2 + X0.w / 2, 0, 0); sym(g, '→', [Et.w / 2 + 1.6, 0, 0], 1.1);
-        c.ids.forEach((id2, i) => { const d0 = i * 700; later(d0, () => { Et.hlRow = id2; Et.redraw(); }); fly(g, Et.at(id2, (Et.cols - 1) / 2), X0.at(i, (X0.cols - 1) / 2), W.tokColor(i), 0.12, d0, 600, () => { X0.shown[i] = X0.shown[i].map(() => 1); X0.redraw(); }); });
-        ms = c.T * 700 + 800; later(ms, () => { Et.hlRow = -1; Et.redraw(); });
+        const x1 = Et[0].w / 2 + 0.6 + Et[1].labL + Et[1].w / 2; Et[1].grp.position.set(x1, (Et[0].h - Et[1].h) / 2, 0);
+        sym(g, 'E · uma linha por palavra', [x1 / 2, Et[0].top() + 0.6, 0], 0.55, '#A78BFA');
+        sym(g, '→', [Et[1].right() + 0.9, 0, 0], 1.1); X0.grp.position.set(Et[1].right() + 1.8 + X0.labL + X0.w / 2, 0, 0);
+        const light = id2 => Et.forEach((m, n) => { m.hlRow = id2 >= 0 && Math.floor(id2 / half) === n ? id2 % half : -1; m.redraw(); });
+        c.ids.forEach((id2, i) => { const d0 = i * 700, m = Et[Math.floor(id2 / half)]; later(d0, () => light(id2)); fly(g, m.at(id2 % half, (m.cols - 1) / 2), X0.at(i, (X0.cols - 1) / 2), W.tokColor(i), 0.12, d0, 600, () => { X0.shown[i] = X0.shown[i].map(() => 1); X0.redraw(); }); });
+        ms = c.T * 700 + 800; later(ms, () => light(-1));
         break;
       }
       case 'pos': {
@@ -329,12 +338,13 @@
         eqAuto([A, B, C], ['+', '=']); ms = animAdd(g, A, B, C); break;
       }
       case 'w1': {
-        const cs = fitCell(L.mlpIn[0].length + L.pre[0].length);
-        const A = matView(g, L.mlpIn, { title: 'X̂\'', rowLabels: words(c), cell: cs }), Wm = matView(g, W.S.model.blocks[c.l].W1, { title: 'W₁', tcol: '#A3E635', cell: cs }), Z = matView(g, L.pre, { title: 'Z = X̂\'·W₁ + b₁', hidden: true, tcol: '#A3E635', cell: cs });
+        const cs = fitCell(L.mlpIn[0].length + Math.min(NEUR, L.pre[0].length));
+        const A = matView(g, L.mlpIn, { title: 'X̂\'', rowLabels: words(c), cell: cs }), Wm = matView(g, cut(W.S.model.blocks[c.l].W1), { title: 'W₁' + some(L.pre[0].length), tcol: '#A3E635', cell: cs }), Z = matView(g, cut(L.pre), { title: 'Z = X̂\'·W₁ + b₁', hidden: true, tcol: '#A3E635', cell: cs });
         mulLayout(A, [Wm], [Z]); ms = animMatmul(g, A, Wm, Z, { rowMs: Math.min(1300, 5600 / c.T) }); break;
       }
       case 'gelu': {
-        const Z = matView(g, L.pre, { title: 'Z → GELU(Z)', rowLabels: words(c), tcol: '#A3E635', range: W.maxAbs(L.pre), cell: fitCell(L.pre[0].length, 20) });
+        const PRE = cut(L.pre), HID = cut(L.hidden);
+        const Z = matView(g, PRE, { title: 'Z → GELU(Z)' + some(L.pre[0].length), rowLabels: words(c), tcol: '#A3E635', range: W.maxAbs(PRE), cell: fitCell(PRE[0].length, 20) });
         Z.grp.position.set(0, 0, 0);
         // gráfico da GELU ao lado
         const gx = Z.w / 2 + 2.2, gs = 1.1, gy = -1.4, X = z => gx + 3.3 + z * gs, Y = y => gy + y * gs;
@@ -342,38 +352,40 @@
         const pts = []; for (let z = -3; z <= 3.001; z += 0.1) pts.push([X(z), Y(E.ACT.gelu(z)), 0]); g.add(W.line(pts, '#A3E635', { op: 1 }));
         sym(g, 'GELU(z)', [X(-1.6), Y(2.6), 0], 0.5, '#A3E635'); sym(g, 'z', [X(3.3), Y(0.3), 0], 0.4, '#AAB4D0');
         const rowMs = Math.min(1100, 5200 / c.T);
-        ms = animMorph(Z, L.pre, L.hidden, { rowMs, dur: 800, rangeTo: W.maxAbs(L.hidden), onRow: i => {
-          L.pre[i].forEach(z => { const zc = Math.max(-3, Math.min(3, z)); const m = new T3.Mesh(SPH, dotMat(z >= 0 ? '#F97316' : '#3B82F6')); m.scale.setScalar(0.08); g.add(m); tween(0, 800, tt => { const kk = W.ease(tt); m.position.set(X(zc), Y(E.ACT.gelu(zc) * kk), 0.05); }, () => later(400, () => g.remove(m))); });
+        ms = animMorph(Z, PRE, HID, { rowMs, dur: 800, rangeTo: W.maxAbs(HID), onRow: i => {
+          PRE[i].forEach(z => { const zc = Math.max(-3, Math.min(3, z)); const m = new T3.Mesh(SPH, dotMat(z >= 0 ? '#F97316' : '#3B82F6')); m.scale.setScalar(0.08); g.add(m); tween(0, 800, tt => { const kk = W.ease(tt); m.position.set(X(zc), Y(E.ACT.gelu(zc) * kk), 0.05); }, () => later(400, () => g.remove(m))); });
         } });
         break;
       }
       case 'w2': {
-        const cs = fitCell(L.hidden[0].length + L.mlpOut[0].length);
-        const Hm = matView(g, L.hidden, { title: 'GELU(Z)', rowLabels: words(c), tcol: '#A3E635', cell: cs }), Wm = matView(g, W.S.model.blocks[c.l].W2, { title: 'W₂', tcol: '#A3E635', cell: cs }), D = matView(g, L.mlpOut, { title: 'ΔX da MLP = ·W₂ + b₂', hidden: true, tcol: '#FB923C', cell: cs });
+        const cs = fitCell(Math.min(NEUR, L.hidden[0].length) + L.mlpOut[0].length);
+        const Hm = matView(g, cut(L.hidden), { title: 'GELU(Z)', rowLabels: words(c), tcol: '#A3E635', cell: cs }), Wm = matView(g, W.S.model.blocks[c.l].W2.slice(0, NEUR), { title: 'W₂' + some(L.hidden[0].length), tcol: '#A3E635', cell: cs }), D = matView(g, L.mlpOut, { title: 'ΔX da MLP = ·W₂ + b₂', hidden: true, tcol: '#FB923C', cell: cs });
         mulLayout(Hm, [Wm], [D]); ms = animMatmul(g, Hm, Wm, D); break;
       }
       case 'logit': {
-        const i = c.T - 1, cs = fitCell(tr.H[i].length + V.length, 24);
+        const i = c.T - 1, top = best12(c), cs = fitCell(tr.H[i].length + top.length, 20), ws = top.map(j => V[j]);
         const Hr = matView(g, [tr.H[i]], { title: `h de “${c.words[i]}”`, rowLabels: [c.words[i]], cell: cs });
-        const Wt = matView(g, tr.Wout, { title: 'Eᵀ · uma coluna por palavra do vocabulário', cell: cs, dig: 1, tcol: '#E879F9' });
-        const Z = matView(g, [tr.logits[i]], { title: 'notas z', colLabels: V, cell: cs, dig: 1, hidden: true, tcol: '#E879F9' });
+        const Wt = matView(g, tr.Wout.map(r => top.map(j => r[j])), { title: `Eᵀ · ${top.length} das ${V.length} palavras`, cell: cs, dig: 1, tcol: '#E879F9' });
+        const Z = matView(g, [top.map(j => tr.logits[i][j])], { title: 'notas z', colLabels: ws, colSize: 0.32, colRot: true, cell: cs, dig: 1, hidden: true, tcol: '#E879F9' }); Z.colLab = 1;
         mulLayout(Hr, [Wt], [Z]);
-        Z.grp.position.y -= 0.5; Hr.grp.position.y -= 0.5;
+        Z.grp.position.y -= 2.4; Hr.grp.position.y -= 2.4;
         ms = animMatmul(g, Hr, Wt, Z, { rowMs: 3600 }); break;
       }
       case 'prob': {
-        const i = c.T - 1, p = tr.probs[i], z = tr.logits[i], best = p.indexOf(Math.max(...p)), bw = 0.62;
-        const Z = matView(g, [z], { title: 'notas z', colLabels: V, cell: bw, dig: 1, tcol: '#E879F9' }); Z.grp.position.set(0, 4.6, 0);
-        sym(g, '↓ softmax', [0, 3.2, 0.05], 0.55, '#F472B6');
-        const base = -1.2, Hmax = 5;
-        V.forEach((w, j) => {
-          const x = (j - (V.length - 1) / 2) * bw, b = W.box([x, base, 0], [bw * 0.8, 0.02, 0.3], j === best ? '#F472B6' : '#60A5FA', { glow: j === best ? 0.6 : 0.25, tip: `${w}: ${fmt(100 * p[j], 1)}%` });
-          g.add(b); const l = W.label(w, { size: 0.22, color: j === best ? '#F9A8D4' : '#8A94B8', mono: true }); l.position.set(x, base - 0.35, 0.1); l.material.rotation = Math.PI / 2; l.center.set(1, 0.5); g.add(l);
-          fly(g, Z.at(0, j), [x, base + 0.1, 0], j === best ? '#F472B6' : '#93C5FD', 0.05 + 0.1 * Math.sqrt(p[j]), j * 40, 700);
-          tween(j * 40 + 700, 700, t => { const hh = Math.max(0.02, Hmax * p[j] * W.ease(t)); b.scale.y = hh; b.position.y = base + hh / 2; });
+        // só as 12 maiores, em ordem: com as 30 lado a lado nem as notas nem as palavras ficavam legíveis
+        const i = c.T - 1, top = best12(c), p = top.map(j => tr.probs[i][j]), n = top.length, bw = 1.15, base = -1.2, Hmax = 4.4;
+        const Z = matView(g, [top.map(j => tr.logits[i][j])], { title: `notas z · as ${n} maiores de ${V.length}`, cell: bw, dig: 1, tcol: '#E879F9', shape: false }); Z.grp.position.set(0, base + Hmax + 3.1, 0);
+        sym(g, '↓ softmax', [0, base + Hmax + 1.9, 0.05], 0.6, '#F472B6');
+        top.forEach((w, j) => {
+          const x = (j - (n - 1) / 2) * bw, b = W.box([x, base, 0], [bw * 0.8, 0.02, 0.3], j === 0 ? '#F472B6' : '#60A5FA', { glow: j === 0 ? 0.6 : 0.25, tip: `${V[w]}: ${fmt(100 * p[j], 1)}%` });
+          g.add(b); const l = W.label(V[w], { size: 0.42, color: j === 0 ? '#F9A8D4' : '#A5B4D6', mono: true }); l.position.set(x, base - 0.3, 0.1); l.material.rotation = Math.PI / 2; l.center.set(1, 0.5); g.add(l);
+          fly(g, Z.at(0, j), [x, base + 0.1, 0], j === 0 ? '#F472B6' : '#93C5FD', 0.05 + 0.1 * Math.sqrt(p[j]), j * 80, 700);
+          tween(j * 80 + 700, 700, t => { const hh = Math.max(0.02, Hmax * p[j] * W.ease(t)); b.scale.y = hh; b.position.y = base + hh / 2; });
+          const pc = W.label(p[j] < 0.005 ? '<1%' : `${Math.round(100 * p[j])}%`, { size: j === 0 ? 0.55 : 0.34, color: j === 0 ? '#F9A8D4' : '#8A94B8', mono: true }); pc.position.set(x, base + Hmax * p[j] + 0.4, 0.1); pc.visible = false; g.add(pc); later(j * 80 + 1400, () => { pc.visible = true; });
         });
-        const top = W.label(`“${V[best]}” · ${Math.round(100 * p[best])}%`, { size: 0.55, color: '#F9A8D4' }); top.position.set((best - (V.length - 1) / 2) * bw, base + Hmax * p[best] + 0.6, 0.1); top.visible = false; g.add(top);
-        ms = V.length * 40 + 1500; later(ms, () => { top.visible = true; });
+        // o rótulo girado não entra na medida da cena; esta peça invisível reserva o lugar dele
+        const pad = new T3.Mesh(SPH, new T3.MeshBasicMaterial({ visible: false })); pad.scale.setScalar(0.01); pad.position.set(0, base - 0.5 - 0.27 * Math.max(...top.map(w => V[w].length)), 0); g.add(pad);
+        ms = n * 80 + 1500;
         break;
       }
     }
@@ -391,8 +403,8 @@
     g.fillStyle = '#0B1124'; g.beginPath(); g.roundRect(4, 4, Wp - 8, Hp - 8, 26); g.fill();
     g.fillStyle = hex2(col, 0.13); g.fill(); g.strokeStyle = col; g.lineWidth = 4; g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF'; g.font = `44px ${SERIF}`; g.fillText(title, Wp / 2, 52);
-    let fs = 21; g.font = `${fs}px Inter,system-ui,sans-serif`; while (fs > 13 && g.measureText(sub).width > Wp - 34) { fs--; g.font = `${fs}px Inter,system-ui,sans-serif`; }
-    g.fillStyle = '#C9D3F5'; g.fillText(sub, Wp / 2, 94);
+    let fs = 31; g.font = `${fs}px Inter,system-ui,sans-serif`; while (fs > 13 && g.measureText(sub).width > Wp - 34) { fs--; g.font = `${fs}px Inter,system-ui,sans-serif`; }
+    g.fillStyle = '#C9D3F5'; g.fillText(sub, Wp / 2, 100);
     const x0 = 22, x1 = Wp - 22, y0 = 132, y1 = Hp - 30, gap = 14, totC = mats.reduce((a, m) => a + m.M[0].length, 0), maxR = Math.max(...mats.map(m => m.M.length));
     const cell = Math.min((x1 - x0 - gap * (mats.length - 1)) / totC, (y1 - y0 - 30) / maxR, 26);
     let x = (Wp - (cell * totC + gap * (mats.length - 1))) / 2;
@@ -420,20 +432,20 @@
     const m = W.S.model, tr = c.tr, B = m.blocks, Lc = B.length, cw = 3.4, chh = cw * 460 / 360, gap = 1.05;
     const go = (k, l) => () => { if (l != null) W.H.D.ctx.l = l; W.H.stepTo(k); };
     const items = [
-      { title: 'Embedding', sub: 'tabela E (primeiras linhas) + posição', mats: [{ M: m.E.slice(1, 9), label: 'E' }], col: '#A78BFA', go: go(K.emb) },
+      { title: 'Embedding', sub: 'tabela E + posição', mats: [{ M: m.E.slice(1, 9), label: 'E' }], col: '#A78BFA', go: go(K.emb) },
       ...B.flatMap((blk, l) => [
-        { title: 'Atenção', sub: `bloco ${l + 1} · pesos da cabeça 1`, mats: [['Wq', 'W_Q'], ['Wk', 'W_K'], ['Wv', 'W_V']].map(([n, lb]) => ({ M: blk.heads[0][n], label: lb })), col: '#22D3EE', go: go(K.qkv, l) },
-        { title: 'Perceptron', sub: `bloco ${l + 1} · MLP · W₁`, mats: [{ M: blk.W1.map(r => r.slice(0, 24)), label: 'W₁' }], col: '#A3E635', go: go(K.w1, l) }]),
-      { title: 'Desembedding', sub: `norm final · Eᵀ → ${V.length} notas`, mats: [{ M: E.transpose(m.E).map(r => r.slice(1, 9)), label: 'Eᵀ' }], col: '#E879F9', go: go(K.logit), far: true },
+        { title: 'Atenção', sub: `bloco ${l + 1} · cabeça 1`, mats: [['Wq', 'W_Q'], ['Wk', 'W_K'], ['Wv', 'W_V']].map(([n, lb]) => ({ M: blk.heads[0][n], label: lb })), col: '#22D3EE', go: go(K.qkv, l) },
+        { title: 'Perceptron', sub: `bloco ${l + 1} · MLP`, mats: [{ M: blk.W1.map(r => r.slice(0, 24)), label: 'W₁' }], col: '#A3E635', go: go(K.w1, l) }]),
+      { title: 'Desembedding', sub: `Eᵀ → ${V.length} notas`, mats: [{ M: E.transpose(m.E).map(r => r.slice(1, 9)), label: 'Eᵀ' }], col: '#E879F9', go: go(K.logit), far: true },
     ];
     const N = items.length, xs = [], ys = [], glows = [], hov = items.map(() => 0), rowGap = 2.0;
     const T = c.T, d = tr.X[0].length, cs = Math.min(1.0, 10 / d);
     // Tela larga: uma fileira só. Tela estreita (celular): os cartões quebram em linhas, quantas couberem melhor no espaço livre.
     let per = N;
     builtNarrow = (innerWidth || 1280) <= 760;
-    if (builtNarrow) {
+    {
       const fr = freeRects(), mh = T * cs + 2.6; let bestS = -1;
-      for (let p = 2; p <= N; p++) {
+      for (let p = builtNarrow ? 2 : 3; p <= N; p++) {
         const rows = Math.ceil(N / p), w = p * cw + (p - 1) * gap + 3.8, h = rows * (chh + rowGap) + 2.2 + mh;
         const sc = Math.max(...fr.map(q => Math.min((q.r - q.l) / w, (q.b - q.t) / h)));
         if (sc > bestS * 1.02) { bestS = sc; per = p; }
@@ -468,7 +480,7 @@
       // chave sobre os blocos repetidos
       const xa = xs[1] - cw / 2, xb = xs[2 * Lc] + cw / 2, yb = chh / 2 + 0.45, mid = (xa + xb) / 2;
       g.add(W.line([[xa, yb, 0], [xa, yb + 0.3, 0], [mid - 0.3, yb + 0.3, 0], [mid, yb + 0.62, 0], [mid + 0.3, yb + 0.3, 0], [xb, yb + 0.3, 0], [xb, yb, 0]], '#FFFFFF', { op: 0.9 }));
-      sym(g, 'Muitas repetições', [mid, yb + 1.55, 0], 0.62); sym(g, `×${Lc} aqui  ·  ×96 no GPT-3`, [mid, yb + 1.0, 0], 0.4, '#AAB4D0');
+      sym(g, 'Muitas repetições', [mid, yb + 2.25, 0], 1.0); sym(g, `×${Lc} aqui  ·  ×96 no GPT-3`, [mid, yb + 1.3, 0], 0.8, '#AAB4D0');
     } else {
       sym(g, `Atenção + Perceptron se repetem: ×${Lc} aqui, ×96 no GPT-3`, [mx, chh / 2 + 0.7, 0], 0.42, '#AAB4D0');
     }
@@ -494,12 +506,12 @@
     const range = Math.max(...stagesM.slice(1).map(W.maxAbs)), zeros = tr.X.map(r => r.map(() => 0));
     const capY = yT - 1.25;
     const mv = matView(g, zeros, { rowLabels: c.words, hidden: true, range, cell: cs, dig: d > 8 ? 1 : 2 });
-    mv.grp.position.set(mx, capY - 0.55 - mv.h / 2, 0);
+    mv.grp.position.set(mx, capY - 0.8 - mv.h / 2, 0);
     const p = tr.probs[T - 1], best = p.indexOf(Math.max(...p));
     const caps = ['a frase entrando: por enquanto são só palavras', 'X: depois do Embedding (+ posição)',
       ...tr.layers.flatMap((_, l) => [`depois da Atenção do bloco ${l + 1}`, `depois do Perceptron do bloco ${l + 1}`]), 'h: depois da norm final (a última linha vira as notas)']
-      .map(t => { const sp = serif(t, 0.5, '#E2E8F0'); sp.position.set(mx, capY, 0); sp.visible = false; g.add(sp); return sp; });
-    const pred = W.label(`→ próxima palavra: “${V[best]}” · ${Math.round(p[best] * 100)}%`, { size: 0.42, color: '#F9A8D4' });
+      .map(t => { const sp = serif(t, 0.85, '#E2E8F0'); sp.position.set(mx, capY - 0.1, 0); sp.visible = false; g.add(sp); return sp; });
+    const pred = W.label(`→ próxima palavra: “${V[best]}” · ${Math.round(p[best] * 100)}%`, { size: 0.7, color: '#F9A8D4' });
     pred.position.set(mv.right() + 0.35 + pred.scale.x / 2, mv.at(T - 1, 0)[1], 0.05); pred.visible = false; g.add(pred);
     const link = W.line([[0, 0, 0], [0, 1, 0]], '#FDE68A', { op: 0.35 }); g.add(link); link.visible = one; // em várias linhas, a linha até a matriz cruzaria os cartões
     const lp = link.geometry.attributes.position;
@@ -527,7 +539,7 @@
       if (q.s !== cur) setStage(q.s, clock);
       if (morph) { const mk = W.ease(Math.min(1, (clock - morph.t0) / 700)); mv.vals = morph.from.map((r, i) => r.map((v, j) => v + (morph.to[i][j] - v) * mk)); mv.redraw(); if (mk >= 1) morph = null; }
       glows.forEach((gl, n) => { const near = Math.max(0, 1 - Math.hypot(xx - stops[n][0], yy - stops[n][1]) / (cw * 0.6)); gl.material.opacity = Math.max(0.28 * hov[n], 0.5 * near); });
-      lp.setXYZ(0, xx, yy - sh / 2 - 0.05, 0); lp.setXYZ(1, mx, mv.top() + 0.05, 0); lp.needsUpdate = true; link.geometry.computeBoundingSphere();
+      lp.setXYZ(0, xx, yy - sh / 2 - 0.05, 0); lp.setXYZ(1, mx, capY + 0.4, 0); lp.needsUpdate = true; link.geometry.computeBoundingSphere();
     };
     W.frameHooks.add(hook);
   }
@@ -535,7 +547,7 @@
   /* ================= a cena ================= */
   W.dive('camadas', {
     title: c => (CH[c.k].blk ? `Camadas · bloco ${c.l + 1} · ${CH[c.k].name}` : `Camadas · ${CH[c.k].name}`), color: '#E2E8F0', flat: true, selfFrame: true, grid: false, fitted: true,
-    heads: true, layers: true,
+    heads: c => ['qkv', 'sc', 'sm', 'mix'].includes(CH[c.k].id), layers: c => !!CH[c.k].blk, fixedLabels: true,
     faq: c => ({ qkv: 'qkv', sc: 'sqrt', sm: 'mask', mix: 'qkv', wo: 'heads', r1: 'residual', r2: 'residual' })[CH[c.k].id] || null,
     // sempre em 2D: o enquadramento é calculado depois que o texto da etapa já está na tela
     view: () => flatView(),
