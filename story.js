@@ -4,6 +4,7 @@
   const { E, M, $ } = W, fmt = W.fmt, NS = 'http://www.w3.org/2000/svg';
   // Tela em pé (celular, tablet): folha estreita, com as peças empilhadas, para o desenho caber inteiro e o texto continuar legível.
   const VH = 560, tall = () => innerWidth < innerHeight && innerWidth <= 900;
+  const short = () => innerHeight <= 500 && innerWidth > innerHeight; // mesma condição do CSS (max-height:500px, deitado)
   let VW = 1200;
   let K = 0, timers = [], loops = [], focus = null, guess = null, playing = false, playT = null;
 
@@ -262,6 +263,7 @@
     st.draw(g, c);
     // em pé, a janela do desenho é só o que foi desenhado: com 3 palavras cabe tudo e nada fica cortado nas bordas
     if (tall()) { const b = g.getBBox(), last = K === STEPS.length - 1, pad = last ? 0 : 12, x0 = last ? b.x : Math.min(0, b.x), w = last ? b.width : Math.max(VW, b.x + b.width) - x0; svg.setAttribute('viewBox', `${x0} ${b.y - pad} ${w} ${b.height + 2 * pad}`); svg.style.minWidth = w > 430 ? Math.round(w * 0.86) + 'px' : ''; }
+    else if (short()) { const b = g.getBBox(), pad = 18, side = g.querySelector('.side') ? 90 : 0; svg.setAttribute('viewBox', `${b.x - pad} ${b.y - pad} ${b.width + 2 * pad + side} ${b.height + 2 * pad}`); svg.style.minWidth = ''; } // celular deitado: pouca altura, então o desenho é recortado no próprio conteúdo
     else { svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`); svg.style.minWidth = ''; }
     { const wrap = svg.parentElement; requestAnimationFrame(() => { const f = wrap.scrollWidth - wrap.clientWidth; wrap.classList.toggle('wide', f > 4); wrap.scrollLeft = K === 0 || K >= 6 ? f : f * (focus + 0.5) / c.T; }); /* mostra primeiro a palavra em jogo */ }
     $('#sk').textContent = `${K + 1} / ${STEPS.length}`; $('#sfaq').innerHTML = st.faq && W.faqPill ? W.faqPill(st.faq) : '';

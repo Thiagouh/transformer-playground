@@ -794,3 +794,25 @@ h1,h2{text-wrap:balance}
 .tleg{display:inline-flex;align-items:center;gap:6px;font:500 12.5px Inter,sans-serif;color:#C9D3F5}
 .tleg i{width:10px;height:10px;border-radius:99px}
 @media (max-width:640px){.tline{width:calc(100vw - 24px);box-sizing:border-box;gap:8px}.tcurve{flex:1;width:auto;min-width:0}.tline output{min-width:0;font-size:11.5px;width:112px}.tline .tplay{width:40px;height:40px}}
+
+/* celular deitado: o nome da estação fica numa linha só (antes quebrava em 6 linhas e a barra de baixo ocupava 1/3 da altura) */
+@media (max-height:500px) and (orientation:landscape){
+  .hud.bc.map-only .stn{min-width:0;max-width:min(260px,34vw);gap:6px}
+  .hud.bc.map-only .stcol{min-width:0;overflow:hidden}
+  .hud.bc.map-only #streg,.hud.bc.map-only #stnext{display:none}
+  .hud.bc.map-only #stname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud.bc.map-only #stnum{white-space:nowrap}
+}
+/* celular deitado: a história põe o desenho à esquerda e o texto à direita (empilhados, o desenho ficava com ~120px de altura) */
+@media (max-height:500px) and (orientation:landscape){
+  #story{display:grid;grid-template-columns:minmax(0,1fr) min(330px,44vw);grid-template-rows:auto minmax(0,1fr);column-gap:10px;padding:52px 10px 8px}
+  #story[hidden]{display:none}
+  #schap{grid-column:1/-1;grid-row:1}
+  #story>.sscroll,#story>#ssvg{grid-column:1;grid-row:2;min-height:0;height:100%}
+  #story .sbottom{grid-column:2;grid-row:2;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:8px;min-height:0;margin:0}
+  #story .scap{flex:0 1 auto;max-height:none;min-height:0;overflow:auto}
+  #story .sctl{justify-content:space-between}
+}
+@media (max-height:500px) and (orientation:landscape){
+  #story .sk{flex-wrap:wrap;row-gap:4px}#story .skr{display:contents}#story #sfaq{order:3;flex-basis:100%}#story #sfaq:empty{display:none}#story .sk button{white-space:nowrap}
+}
