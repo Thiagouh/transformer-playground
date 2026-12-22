@@ -1,0 +1,94 @@
+# Revisão de UI/UX · dezembro de 2026
+
+Refinamento sobre a versão publicada (branch `melhorias-visualizador`, `52d4b26`). Cada skill foi usada na sua etapa, no commit listado em `CLAUDE.md`, sem hooks nem telemetria.
+
+## O que cada skill achou e o que foi feito
+
+### impeccable (critique e audit)
+
+A skill pede duas avaliações independentes, feitas por subagentes. Aqui foram feitas em sequência, por um só revisor, o que ela classifica como modo reduzido.
+
+| impacto | achado | correção |
+|---|---|---|
+| alto | No tablet, a frase cobria o botão Mapa; a pílula de dúvida cobria “bloco 2” | A barra divide o espaço; a pílula desce sozinha |
+| alto | No celular, os passos da história ficavam minúsculos e cortados | Leiaute em pé: as peças se empilham |
+| alto | Trocar o modelo travava a tela, sem saída | Botão “Cancelar e manter o modelo atual” |
+| médio | Visão geral do mapa minúscula no celular | Cada bloco vira duas fileiras |
+| médio | Rótulos do mapa atravessados pelos cubos | O rótulo fica acima do cubo que aparece mais alto |
+| médio | Nas cenas, o título sumia em telas de até 1100 px | Título no quadro de texto |
+| médio | “Entrar nesta etapa” sumia quando o cartão rolava | Botão sempre visível no cartão |
+| identidade | Borda lateral colorida, degradê no título, brilho, fontes | Mantidos de propósito |
+
+### web-design-guidelines
+
+Linhas do código **antes** da revisão.
+
+| onde | achado | correção |
+|---|---|---|
+| `lv.js:482`, `dives.js:60` | Frase vazia deixava o modelo sem dados e as cenas quebravam | `TPL.sentence` mantém a anterior e avisa |
+| `world.css` (`#sent`, `#wsent`, `.sfix`, `.wadd`) | `outline: none` sem substituto claro | Anel ciano em tudo que recebe foco |
+| `index.html` (`#prev`, `#play`, `#next`, `#info`, `#bmore`…) | Botões só com símbolo, sem nome | `aria-label` e `aria-pressed` |
+| `index.html` (`#wsent`, `#sent`) | Campos sem rótulo | `aria-label`, `name`, `autocomplete` |
+| `lv.js`, `lab.js`, `story.js` | Peças de SVG só respondiam ao mouse | `W.press`: Tab, Enter e Espaço |
+| `core.js` (teclado) | Espaço em “próxima” também tocava o mapa; Enter em “anterior” entrava na etapa | A tecla é do botão focado |
+| `world.css`, textos dos desenhos | `#5A6488` (3,4:1) e `#6B7699` (4,1:1) em texto | `#7D88AF` |
+| todo o site | `prefers-reduced-motion` ignorado | Câmera corta direto, nada pulsa |
+
+### ui-ux-pro-max
+
+Só duas consultas, em dúvidas concretas: alvo mínimo de clique na web (24 px, WCAG 2.2) e contraste de texto apagado (4,5:1). Não mudou paleta nem fontes.
+
+### emil-design-eng e review-animations
+
+| antes | depois | por quê |
+|---|---|---|
+| `transition: .2s` em tudo | propriedades nomeadas | não anima o que não deve |
+| menu e ficha surgiam secos | saem do botão, 200 ms, `--ease-out` | mostra de onde vieram |
+| botões sem resposta | afundam 3% | confirma o clique |
+| `width` nas barras de treino | `transform: scaleX` | não recalcula a página |
+| cartão com `@keyframes` | transição com `@starting-style` | pode ser interrompido |
+| hover que move, no toque | só com mouse | não fica preso no celular |
+
+### interrupt-ui
+
+| onde | interrompido por | o que acontecia | agora |
+|---|---|---|---|
+| Troca de modelo | pedir outro tamanho | dizia “mini” e usava o médio | vale o último pedido |
+| Mapa tocando | clicar numa bolinha | continuava andando | pausa |
+| Cena tocando | avançar na mão | continuava andando | pausa |
+| Página de camada | trocar de camada | a animação da anterior seguia na nova | é cancelada |
+| Palavra acrescentada | sair do mapa | o mapa tocava escondido | nada toca |
+| Voo da câmera | outro clique | recomeçava devagar | parte de onde está |
+
+### break-ui
+
+Frases testadas: vazia, só espaços, uma palavra, ponto, fora do vocabulário, 15 palavras, palavras enormes, emoji e HTML. Além da frase vazia, o modelo grande com 8 palavras mostrou: etapas por cima dos números na história, legendas cortadas e fileiras do mapa se atravessando. Corrigidos.
+
+### fix-layout-shift
+
+Soma dos saltos no carregamento, com rede lenta (Slow 4G simulado) e sem cache:
+
+| tela | antes | depois |
+|---|---|---|
+| 390×844 | 0,173 | 0,034 |
+| 1440×900 | 0,018 | 0,002 |
+
+Fontes de reserva com as mesmas medidas, espaço guardado para previsão, treino e fórmulas, e números de largura fixa. A skill pede vídeos antes e depois; aqui só houve medição.
+
+### impeccable (polish)
+
+Focou no que sobrou: rótulos de 9,5 a 10,5 px subiram para 11 px, fórmulas saíram da ordem do Tab, a frase longa parou de invadir os modos no computador, e o celular deitado ganhou espaço.
+
+## Conferência
+
+- `node tests/run.js`: 53 de 53 (6 novos, sobre a lógica corrigida).
+- `node tests/visual.js`, 168 telas por tamanho. Telas com problema: 1440×900, de 1 para 0; 768×1024, de 71 para 7 (só rótulos de 9 px); 390×844, de 7 para 0. O teste novo também procura sobreposição dentro da barra de cima.
+- Sem erros no console nas telas percorridas.
+
+## Pendente ou não testado
+
+- Celular e tablet de verdade, Safari e Firefox: tudo foi conferido no Chromium, com tela e toque simulados.
+- Leitor de tela: nomes e papéis conferidos no código, não com um leitor.
+- Fluidez (quadros por segundo) numa placa de vídeo real.
+- No modelo grande, a “MLP: abre” (48 neurônios) ainda encosta na fileira de cima na visão geral.
+- No celular, os desenhos 2D mais largos ainda pedem rolagem lateral, com aviso.

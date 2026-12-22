@@ -59,7 +59,7 @@
     mv.labL = 0;
     if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * cs - i * cs, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
     if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const l = W.label(w, { size: o.colSize || Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12, 0); if (o.colRot) { l.material.rotation = Math.PI / 2; l.center.set(0, 0.5); } grp.add(l); });
-    if (o.shape !== false) { const s = W.label(`${rows} × ${cols}`, { size: 0.26, color: '#6B7699', mono: true }); s.position.set(0, -hW / 2 - 0.25, 0); grp.add(s); }
+    if (o.shape !== false) { const s = W.label(`${rows} × ${cols}`, { size: 0.26, color: '#7D88AF', mono: true }); s.position.set(0, -hW / 2 - 0.25, 0); grp.add(s); }
     mv.redraw();
     return mv;
   }

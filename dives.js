@@ -19,6 +19,13 @@
     if (room < rr.height) { rl.style.maxHeight = room + 'px'; rl.style.minHeight = '0'; const cur = rl.querySelector('.ri.on'); if (cur) cur.scrollIntoView({ block: 'nearest' }); }
   }
   W.fitRail = fitRail;
+  // a pílula de dúvida desce uma linha quando os botões de palavra, cabeça e bloco chegam até ela
+  function fitFaq() {
+    const f = $('#faqref'), c = $('#chips'); if (!f || f.hidden) return; f.style.top = '';
+    if (innerWidth <= 640) return; // no celular ela fica embaixo, perto do texto
+    const a = f.getBoundingClientRect(), b = c.getBoundingClientRect();
+    if (b.height > 2 && a.left < b.right + 8 && a.top < b.bottom) f.style.top = Math.round(b.bottom + 8) + 'px';
+  }
   // enquadra o conteúdo da etapa na parte da tela que os painéis deixam livre (ver frame.js)
   function frame(ms) {
     if (!D || D.def.selfFrame || W.C.touched) return;
@@ -28,7 +35,7 @@
     D.framed = true;
   }
   { const n = document.getElementById('narr'); if (n && typeof ResizeObserver === 'function') new ResizeObserver(() => { fitRail(); if (D && D.framed) W.refit(500); }).observe(n); } // a fórmula chega depois do texto e muda a altura do quadro
-  addEventListener('resize', () => requestAnimationFrame(fitRail));
+  addEventListener('resize', () => requestAnimationFrame(() => { fitFaq(); fitRail(); }));
   function dive(name, def) {
     W.scenes[name] = {
       kind: 'dive', no2d: !!def.no2d, flat: !!def.flat, def,
@@ -45,8 +52,8 @@
       leave() { stopPlay(); if (def.leave) def.leave(); if (def.beforeRender) def.beforeRender(); D = null; $('#rail').hidden = true; },
       key(e) {
         if (e.key === ' ') { togglePlay(); return true; }
-        if (e.key === 'ArrowRight') { stepTo(D.k + 1); return true; }
-        if (e.key === 'ArrowLeft') { stepTo(D.k - 1); return true; }
+        if (e.key === 'ArrowRight') { stepBy(D.k + 1); return true; }
+        if (e.key === 'ArrowLeft') { stepBy(D.k - 1); return true; }
         if (e.key === 'Escape') { W.back(); return true; }
         if (/^[1-8]$/.test(e.key) && def.tokens && +e.key <= W.S.words.length) { W.S.tok = +e.key - 1; render(false); return true; }
         return false;
@@ -60,6 +67,7 @@
     const c = D.ctx, tr = W.S.tr, T = tr.T;
     return Object.assign(c, { k: D.k, tr, T, words: W.S.words, ids: W.S.ids, i: Math.min(W.S.tok, T - 1), h: W.S.head, L: tr.layers[c.l], blk: W.S.model.blocks[c.l] });
   }
+  const stepBy = k => { stopPlay(); stepTo(k); }; // passo dado à mão pausa a reprodução automática
   function stepTo(k) { if (!D) return; const n = stepsOf().length; if (k < 0 || k >= n) return; const fresh = k === D.k + 1; D.k = k; render(fresh); }
   function render(fresh) {
     if (D.def.beforeRender) D.def.beforeRender(); D.animMs = 0;
@@ -68,7 +76,7 @@
     draw(fresh && !measure); // mede o desenho já pronto; a versão animada vem depois, com a câmera no lugar certo
     const steps = stepsOf(), st = steps[D.k];
     $('#dtitle').textContent = typeof D.def.title === 'function' ? D.def.title(c) : D.def.title;
-    $('#nk').textContent = `${D.k + 1} / ${steps.length}`;
+    $('#nk').innerHTML = `<span class="nkt">${W.esc($('#dtitle').textContent)}</span><span>${D.k + 1} / ${steps.length}</span>`; // em tela estreita o título sai da barra de cima e aparece aqui
     $('#ntxt').textContent = W.dimText(typeof st.txt === 'function' ? st.txt(c) : st.txt);
     W.tex($('#ntex'), W.dimTex(typeof st.tex === 'function' ? st.tex(c) : st.tex || ''));
     const ana = st.ana !== undefined ? st.ana : (Array.isArray(D.def.ana) ? D.def.ana[D.k] : D.def.ana), at = typeof ana === 'function' ? ana(c) : ana;
@@ -78,33 +86,34 @@
     const qz0 = st.quiz ? (typeof st.quiz === 'function' ? st.quiz(c) : st.quiz) : null, qz = qz0 && Object.assign({}, qz0, { q: W.dimText(qz0.q), opts: qz0.opts.map(W.dimText) }), qb = $('#nquiz'); qb.hidden = !qz; qb.replaceChildren();
     if (qz) { const q = document.createElement('button'); q.className = 'qq'; q.textContent = 'Pergunta rápida ▸'; q.onclick = () => { qb.classList.toggle('open'); q.textContent = qb.classList.contains('open') ? 'Pergunta rápida: ' + qz.q : 'Pergunta rápida ▸'; }; qb.classList.remove('open'); qb.append(q); const fb = document.createElement('div'); fb.className = 'qfb';
       qz.opts.forEach((o, n) => { const b = document.createElement('button'); b.className = 'qopt'; b.textContent = o; b.onclick = () => { [...qb.querySelectorAll('.qopt')].forEach((x, m) => x.classList.toggle('ok', m === qz.ok)); if (n !== qz.ok) b.classList.add('bad'); fb.textContent = (n === qz.ok ? 'Isso! ' : 'Quase. ') + (typeof qz.why === 'function' ? qz.why(n) : qz.why); }; qb.append(b); }); qb.append(fb); }
-    const sd = $('#sdots'); sd.replaceChildren(); steps.forEach((_, k) => { const b = document.createElement('button'); b.className = 'dot' + (k === D.k ? ' on' : k < D.k ? ' done' : ''); b.style.setProperty('--c', D.def.color); b.onclick = () => stepTo(k); sd.append(b); });
+    const sd = $('#sdots'); sd.replaceChildren(); steps.forEach((_, k) => { const b = document.createElement('button'); b.className = 'dot' + (k === D.k ? ' on' : k < D.k ? ' done' : ''); b.style.setProperty('--c', D.def.color); b.setAttribute('aria-label', `Passo ${k + 1} de ${steps.length}`); if (k === D.k) b.setAttribute('aria-current', 'step'); b.onclick = () => stepBy(k); sd.append(b); });
     const ch = $('#chips'); ch.replaceChildren();
     if (D.def.tokens) c.words.forEach((w, i) => { const b = document.createElement('button'); b.className = 'chip' + (i === c.i ? ' on' : ''); b.textContent = w; b.style.setProperty('--c', W.tokColor(i)); b.onclick = () => { W.S.tok = i; render(false); }; ch.append(b); });
     const on = v => (typeof v === 'function' ? v(c) : v);
     if (on(D.def.heads)) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); [...Array(W.S.model.cfg.H).keys()].forEach(h => { const b = document.createElement('button'); b.className = 'chip head' + (h === c.h ? ' on' : ''); b.textContent = `cabeça ${h + 1}`; b.onclick = () => { W.S.head = h; render(false); }; ch.append(b); }); }
     if (D.def.chips) D.def.chips(ch, c);
     if (W.setFaqRef) W.setFaqRef(typeof D.def.faq === 'function' ? D.def.faq(c) : D.def.faq || null);
-    const rl = $('#rail'); if (D.def.rail) { rl.hidden = false; rl.innerHTML = D.def.rail(c); const on = rl.querySelector('.ri.on'); if (on) on.scrollIntoView({ block: 'nearest' }); [...rl.querySelectorAll('[data-k]')].forEach(b => { b.onclick = () => { stopPlay(); stepTo(+b.dataset.k); }; }); } else rl.hidden = true;
+    const rl = $('#rail'); if (D.def.rail) { rl.hidden = false; rl.innerHTML = D.def.rail(c); rl.setAttribute('aria-label', 'Onde estou no Transformer'); const on = rl.querySelector('.ri.on'); if (on) on.scrollIntoView({ block: 'nearest' }); [...rl.querySelectorAll('[data-k]')].forEach(b => { b.onclick = () => { stopPlay(); stepTo(+b.dataset.k); }; }); } else rl.hidden = true;
     if (on(D.def.layers)) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); [...Array(W.S.model.cfg.L).keys()].forEach(l => { const b = document.createElement('button'); b.className = 'chip head' + (l === c.l ? ' on' : ''); b.textContent = `bloco ${l + 1}`; b.onclick = () => { D.ctx.l = l; render(false); }; ch.append(b); }); }
     $('#sprev').disabled = D.k === 0; $('#snext').disabled = D.k === steps.length - 1;
-    requestAnimationFrame(fitRail);
+    document.querySelectorAll('#chips .chip').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
+    requestAnimationFrame(fitRail); fitFaq();
     if (!D.def.selfFrame) D.pts = W.pointsOf(D.g); // guardado: durante a animação as setas ainda estão curtas
     fitRail(); frame(D.framed ? 900 : 1500);
     if (measure) { if (D.def.beforeRender) D.def.beforeRender(); draw(true); }
     if (D.def.afterRender) D.def.afterRender(c, fresh);
   }
-  $('#sprev').onclick = () => { stopPlay(); stepTo(D.k - 1); }; $('#snext').onclick = () => stepTo(D.k + 1);
+  $('#sprev').onclick = () => stepBy(D.k - 1); $('#snext').onclick = () => stepBy(D.k + 1);
   // reprodução automática dos passos, com velocidade
   let playT = null, playing = false;
-  function stopPlay() { playing = false; clearTimeout(playT); const b = $('#splay'); if (b) b.textContent = '▶'; }
+  function stopPlay() { playing = false; clearTimeout(playT); W.playIcon($('#splay'), false); }
   function schedule() {
     clearTimeout(playT); if (!playing || !D) return;
     const steps = stepsOf(), st = steps[D.k], c = ctxFull(), t = (typeof st.txt === 'function' ? st.txt(c) : st.txt) || '';
     const ms = Math.max(3800, 1600 + t.length * 42, (D.animMs || 0) + 1500) / W.S.speed;
     playT = setTimeout(() => { if (!playing || !D) return; if (D.k >= stepsOf().length - 1) { stopPlay(); return; } stepTo(D.k + 1); schedule(); }, ms);
   }
-  function togglePlay() { if (playing) { stopPlay(); return; } if (!D) return; playing = true; $('#splay').textContent = '❚❚'; if (D.k >= stepsOf().length - 1) { D.k = -1; stepTo(0); } schedule(); }
+  function togglePlay() { if (playing) { stopPlay(); return; } if (!D) return; playing = true; W.playIcon($('#splay'), true); if (D.k >= stepsOf().length - 1) { D.k = -1; stepTo(0); } schedule(); }
   $('#splay').onclick = togglePlay;
   $('#sspeed').onchange = e => { W.S.speed = +e.target.value; const ms = $('#speed'); if (ms) ms.value = e.target.value; if (playing) schedule(); };
   $('#back').onclick = () => W.back();
@@ -185,7 +194,7 @@
         if (!w) return; const p = prV.P(e), bg = k > 0, inSent = cur.has(w);
         const col = W.tokColor(km.assign[w - 1] + 4), s = W.sphere(p, bg ? 0.07 : 0.13, col, { op: bg ? 0.3 : 1, tip: `“${V[w]}”` }); s.userData.nofit = bg && !finalStage; base.add(k === 0 ? pop(s, fresh, w * 25) : s);
         if (!bg || (stageK === S.length - 1 && w === tr.logits[tr.T - 1].indexOf(Math.max(...tr.logits[tr.T - 1])))) txt(base, V[w], [p[0] + 0.15, p[1] + 0.3, p[2]], { size: bg ? 0.5 : 0.42, color: bg ? '#FDE68A' : '#C9D3F5' });
-        else if (bg && inSent && stageK <= 0) txt(base, V[w], [p[0] + 0.15, p[1] + 0.3, p[2]], { size: 0.26, color: '#5A6488' });
+        else if (bg && inSent && stageK <= 0) txt(base, V[w], [p[0] + 0.15, p[1] + 0.3, p[2]], { size: 0.26, color: '#7D88AF' });
       });
       if (st) {
         c.words.forEach((w, i) => {
@@ -246,11 +255,11 @@
       });
       if (k >= 2) Em.forEach((row, w) => {
         const used = c.ids.includes(w), sel = w === c.ids[c.i];
-        const ui = c.ids.indexOf(w); txt(g, V[w], [sx(0, w) - 1.25, rowY(w), 0], { size: used ? 0.52 : 0.42, color: sel ? '#FFFFFF' : used ? W.tokColor(ui) : '#5A6488', mono: true });
+        const ui = c.ids.indexOf(w); txt(g, V[w], [sx(0, w) - 1.25, rowY(w), 0], { size: used ? 0.52 : 0.42, color: sel ? '#FFFFFF' : used ? W.tokColor(ui) : '#7D88AF', mono: true });
         row.forEach((v, j) => { const b = W.box([sx(j, w), rowY(w), 0], [cw * 0.88, 0.66, 0.5], W.valColor(v, rng), { op: k === 3 && !used ? 0.25 : 1, tip: `E[${w} “${V[w]}”][d${j}] = ${fmt(v, 3)}`, onClick: () => W.inspect(W.R.param(`Linha de “${V[w]}” na tabela E, coordenada ${j + 1}: ${fmt(v, 3)}`, v, 'É um dos 120 números da tabela de embeddings, ajustado durante o treino.')) }); g.add(pop(b, fresh && k === 2, w * 18)); });
         if (sel && k === 3) g.add(W.box([sx((dE - 1) / 2, w), rowY(w), 0], [dE * cw + 0.2, 0.78, 0.62], '#FFFFFF', { op: 0.12 }));
       });
-      if (k >= 2) { txt(g, 'tabela E', [(sx(0) + sx(dE - 1, half)) / 2, 14.5, 0], { size: 0.8, color: COL.param, mono: false, weight: 700 }); txt(g, `${Em.length} linhas (palavras) × ${Em[0].length} colunas (números)`, [(sx(0) + sx(dE - 1, half)) / 2, 13.75, 0], { size: 0.46, color: '#8A94B8', mono: false }); [0, half].forEach(w => Em[0].forEach((_, j) => txt(g, 'd' + (j + 1), [sx(j, w), 12.95, 0], { size: Math.min(0.36, cw * 0.6), color: '#6B7699' }))); }
+      if (k >= 2) { txt(g, 'tabela E', [(sx(0) + sx(dE - 1, half)) / 2, 14.5, 0], { size: 0.8, color: COL.param, mono: false, weight: 700 }); txt(g, `${Em.length} linhas (palavras) × ${Em[0].length} colunas (números)`, [(sx(0) + sx(dE - 1, half)) / 2, 13.75, 0], { size: 0.46, color: '#8A94B8', mono: false }); [0, half].forEach(w => Em[0].forEach((_, j) => txt(g, 'd' + (j + 1), [sx(j, w), 12.95, 0], { size: Math.min(0.36, cw * 0.6), color: '#7D88AF' }))); }
       if (k === 3) c.ids.forEach((id, i) => Em[id].forEach((v, j) => {
         const to = [xR + 0.4 + i * 1.3, 4 + j * Math.min(0.95, 7.5 / dE), 0], from = [sx(j, id), rowY(id), 0], b = W.box(from, [0.8, Math.min(0.8, 6.4 / dE), 0.62], W.valColor(v, rng), { tip: `X₀[“${c.words[i]}”][d${j}] = E[${id}][${j}] = ${fmt(v, 3)}`, op: i === c.i ? 1 : 0.65 }); g.add(b);
         if (fresh) W.anim(900, t => { const e = W.ease(t); b.position.set(from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e + Math.sin(Math.PI * e) * 1.5, 0); }, null, i * 200 + j * 60); else b.position.set(...to);
@@ -450,7 +459,7 @@
         if (k >= 3) { grow(base, r1, out, COL.mlp, { r: 0.045, label: 'MLP', lsize: 0.36 }, fresh); grow(base, [0, 0, 0], out, COL.res, { r: 0.06, label: 'saída', glow: 0.7 }, fresh, 700); }
       } else {
         let cur = pr.P(tr.X[i]); grow(base, [0, 0, 0], cur, '#E2E8F0', { r: 0.05, label: 'x⁽⁰⁾' }, fresh);
-        tr.layers.forEach((L, l) => { const a = pr.P(L.res1[i]), b = pr.P(L.out[i]); grow(base, cur, a, COL.att, { r: 0.04, label: `Atn${l + 1}`, lsize: 0.3 }, fresh, 400 + l * 900); grow(base, a, b, COL.mlp, { r: 0.04, label: `MLP${l + 1}`, lsize: 0.3 }, fresh, 850 + l * 900); cur = b; });
+        tr.layers.forEach((L, l) => { const a = pr.P(L.res1[i]), b = pr.P(L.out[i]); grow(base, cur, a, COL.att, { r: 0.04, label: `Atn${l + 1}`, lsize: 0.3, lmid: true }, fresh, 400 + l * 900); grow(base, a, b, COL.mlp, { r: 0.04, label: `MLP${l + 1}`, lsize: 0.3, lmid: true }, fresh, 850 + l * 900); cur = b; });
         grow(base, [0, 0, 0], cur, COL.res, { r: 0.065, label: 'x⁽ᴸ⁾', glow: 0.7 }, fresh, 2400);
       }
       W.note(`projeção linear ${W.S.model.cfg.d}D → 3D`);

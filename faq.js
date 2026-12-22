@@ -68,14 +68,14 @@
     el('rect', { x: 20, y: 135 - bh / 2, width: 220, height: bh, rx: 12, fill: '#0D1430', stroke: '#2A3560' }, s);
     tx(s, `“${c.words[i]}”`, 130, 135 - bh / 2 + 24, { fill: '#EAF0FF', size: 18, weight: 700, mono: true });
     lines.forEach((ln, k) => tx(s, ln, 130, 135 - bh / 2 + 50 + k * 17, { size: 12, mono: true, fill: '#A5B4D6' }));
-    tx(s, `x: ${x.length} números`, 130, 135 + bh / 2 - 14, { size: 11, fill: '#5A6488' });
+    tx(s, `x: ${x.length} números`, 130, 135 + bh / 2 - 14, { size: 11, fill: '#7D88AF' });
     [['Q', 'o que eu procuro', C.q, hd.Q[i]], ['K', 'como eu me apresento', C.k, hd.K[i]], ['V', 'o que eu entrego', C.v, hd.V[i]]].forEach(([n, d, col, v], k) => {
       const y = 45 + k * 90; el('path', { d: `M 240 135 C 300 135, 300 ${y}, 360 ${y}`, stroke: col, 'stroke-width': 2.5, fill: 'none' }, s);
       el('rect', { x: 360, y: y - 22, width: 92, height: 44, rx: 10, fill: col + '22', stroke: col }, s); tx(s, '× W_' + n, 406, y, { fill: col, size: 14, weight: 700, mono: true });
       arrow(s, 452, y, 500, y, col, 2.5);
       tx(s, `${n} = (${v.map(z => fmt(z, 2)).join(', ')})`, 512, y - 10, { anchor: 'start', fill: col, size: 15, weight: 700, mono: true });
       tx(s, d, 512, y + 12, { anchor: 'start', fill: '#C9D3F5', size: 13 }); });
-    tx(s, `números reais: bloco 1, cabeça ${c.h + 1}`, 860, 258, { anchor: 'end', fill: '#5A6488', size: 11 });
+    tx(s, `números reais: bloco 1, cabeça ${c.h + 1}`, 860, 258, { anchor: 'end', fill: '#7D88AF', size: 11 });
     return s;
   }
   /* figura 3: a conta, com setas (d_k = 2, então cabe num plano) */

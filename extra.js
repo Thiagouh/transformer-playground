@@ -214,7 +214,7 @@
       const st0 = W.scenes.intro.def.steps[k]; if (st0.head) { const hd = W.label(st0.head, { size: 0.95, color: '#EAF0FF', weight: 800, mono: false }); hd.position.set(0.5, 10.6, 0); g.add(pop(hd, fresh)); }
       const PARTS = ['texto', '1 · números', '2 · conversa', '3 · pensar', '4 · escolher'], PC = ['#94A3B8', COL.act, COL.att, COL.mlp, COL.prob];
       PARTS.forEach((p, n) => { const on = (st0.on || []).includes(n), x = (n - 2) * 3.3 + 0.5;
-        const lb = W.label(p, { size: on ? 0.42 : 0.34, color: on ? '#04121A' : '#6B7699', bg: on ? PC[n] : '#121A36', weight: 700, mono: false }); lb.position.set(x, 9.3, 0); g.add(lb);
+        const lb = W.label(p, { size: on ? 0.42 : 0.34, color: on ? '#04121A' : '#7D88AF', bg: on ? PC[n] : '#121A36', weight: 700, mono: false }); lb.position.set(x, 9.3, 0); g.add(lb);
         if (n < 4) txt(g, '→', [x + 1.65, 9.3, 0], { size: 0.34, color: '#3A4670', mono: false }); });
       const T = c.T, X = i => (i - (T - 1) / 2) * 2.2 - 1.2, tr0 = c.tr, last = T - 1, p = tr0.probs[last];
       const order = p.map((_, j) => j).sort((a, b) => p[b] - p[a]);

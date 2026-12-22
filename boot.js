@@ -20,17 +20,18 @@
   const setMenu = open => { menu.hidden = !open; more.setAttribute('aria-expanded', open ? 'true' : 'false'); more.classList.toggle('on', open); };
   more.onclick = e => { e.stopPropagation(); setMenu(menu.hidden); };
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== more) setMenu(false); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); e.stopPropagation(); } }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); more.focus(); e.stopPropagation(); } else if (e.key === 'Escape' && !$('#mpanel').hidden) { closePanel(); e.stopPropagation(); } }, true);
   menu.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { setMenu(false); $('#' + b.dataset.go).click(); }; });
   ['#bintro', '#full', '#bmodel'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
   // aba ativa: o modo em que a pessoa está
   const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', faq: 'faq' };
   W.updateNav = () => { const n = W.curName, from = [...W.hist].reverse().find(h => NAV[h.name]), key = NAV[n] || (from ? NAV[from.name] : null);
-    document.querySelectorAll('#topnav [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === key)); };
+    document.querySelectorAll('#topnav [data-nav]').forEach(b => { b.classList.toggle('on', b.dataset.nav === key); if (b.dataset.nav === key) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    menu.querySelectorAll('.mrow.narrow [data-go]').forEach(b => b.classList.toggle('on', $('#' + b.dataset.go).classList.contains('on'))); };
   $('#speed').onchange = e => { W.S.speed = +e.target.value; };
   $('#sent').addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;
-    W.S.text = e.target.value; e.target.blur(); applySent();
+    W.S.text = e.target.value; e.target.blur(); applySent(); $('#sent').value = W.S.text;
   });
   function applySent() {
     W.compute(); if (!W.S.tr) return;
@@ -44,20 +45,22 @@
   });
 
   // ---------- treino (por tamanho de modelo), com cache ----------
-  const cache = {};
+  const cache = {}, vez = W.L.turn(); // só o último tamanho pedido pode terminar o treino e virar o modelo da tela
   try { W.S.size = localStorage.getItem('t3-size') || 'mini'; } catch (e) { W.S.size = 'mini'; }
   if (!M.SIZES[W.S.size]) W.S.size = 'mini';
   function train(size, done, prog) {
+    const t = vez.next();
     if (cache[size]) { done(cache[size]); return; }
     const Z = M.SIZES[size], cfg = M.cfgOf(size);
     $('#lh1').textContent = `Treinando um Transformer ${Z.name} no seu navegador`;
     $('#lsub').textContent = `d = ${Z.d} · ${Z.H} cabeças · ${Z.L} blocos · MLP ${Z.d} → ${Z.dff} → ${Z.d}`;
-    if (!prog) { $('#loading').classList.remove('gone'); $('#lbar').style.width = '0%'; }
+    if (!prog) { $('#loading').classList.remove('gone'); $('#lbar').style.transform = 'scaleX(0)'; $('#lloss').textContent = 'preparando…'; $('#lcancel').hidden = !W.S.model; $('#lcancel').focus(); }
     const pairs = M.trainingPairs(M.CORPUS), init = M.randomModel(7, size), P = AG.toTensors(init), losses = [], snaps = [];
     const opt = new AG.Optimizer(AG.paramList(P, W.FLAGS), { kind: 'adamw', lr: Z.lr, wd: 0.01 });
     const STEPS = Z.steps, marks = new Set([0, 5, 15, 30, 60, 100, 160, 250]); // retratos do modelo durante o treino, para o Laboratório
     let k = 0, first = null, loss = 0;
     const chunk = () => {
+      if (!vez.valid(t)) return;
       const t0 = performance.now();
       while (k < STEPS && performance.now() - t0 < 40) {
         if (marks.has(k)) snaps.push({ step: k, model: AG.fromTensors(P, cfg) });
@@ -66,7 +69,7 @@
         opt.params.forEach(q => { if (q.t.g) for (let i = 0; i < q.t.g.length; i++) q.t.g[i] /= pairs.length; });
         opt.step(); loss = tot / pairs.length; losses.push(loss); if (first == null) first = loss; k++;
       }
-      $('#lbar').style.width = (100 * k / STEPS) + '%';
+      $('#lbar').style.transform = `scaleX(${k / STEPS})`;
       $('#lloss').textContent = `passo ${k}/${STEPS} · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)}`;
       if (prog) prog(k, STEPS, first, loss, Z);
       if (k < STEPS) { setTimeout(chunk, 0); return; }
@@ -84,6 +87,9 @@
   }
   W.setSize = size => {
     if (size === W.S.size && W.S.model) return;
+    const before = W.S.size;
+    // desistir no meio: o modelo de antes continua na tela, com o nome certo
+    $('#lcancel').onclick = () => { vez.cancel(); W.S.size = before; try { localStorage.setItem('t3-size', before); } catch (e) { /* ok */ } $('#loading').classList.add('gone'); $('#bmore').focus(); };
     W.S.size = size; try { localStorage.setItem('t3-size', size); } catch (e) { /* ok */ }
     const where = W.curName, opts = W.curOpts || {};
     train(size, c => { use(c); W.hist = []; if (where === 'mapa' || !where) { W.open('mapa', {}); } else W.open(where, Object.assign({}, opts, { layer: Math.min(opts.layer || 0, c.model.cfg.L - 1) })); });
@@ -108,18 +114,19 @@
       ['contexto máximo', c.T].concat(GPT.map(g => g.T)),
       ['parâmetros', nParams(m).toLocaleString('pt-BR')].concat(GPT.map(g => g.p))];
     $('#mtable').innerHTML = rows.map((r, k) => `<tr>${r.map((x, j) => k === 0 ? `<th>${x}</th>` : j === 0 ? `<td class="mk">${x}</td>` : `<td${j === 1 ? ' class="me"' : ''}>${x}</td>`).join('')}</tr>`).join('');
-    [...document.querySelectorAll('#msizes button')].forEach(b => b.classList.toggle('on', b.dataset.size === W.S.size));
+    [...document.querySelectorAll('#msizes button')].forEach(b => { b.classList.toggle('on', b.dataset.size === W.S.size); b.setAttribute('aria-pressed', b.dataset.size === W.S.size); });
   }
   $('#msizes').innerHTML = Object.entries(M.SIZES).map(([k, z]) => `<button data-size="${k}"><b>${z.name}</b><span>d=${z.d} · ${z.H} cabeças · ${z.L} blocos</span></button>`).join('');
   [...document.querySelectorAll('#msizes button')].forEach(b => { b.onclick = () => { $('#mpanel').hidden = true; W.setSize(b.dataset.size); }; });
-  $('#bmodel').onclick = () => { $('#mpanel').hidden = !$('#mpanel').hidden; };
-  $('#mclose').onclick = () => { $('#mpanel').hidden = true; };
+  function closePanel() { $('#mpanel').hidden = true; more.focus(); }
+  $('#bmodel').onclick = () => { $('#mpanel').hidden = !$('#mpanel').hidden; if (!$('#mpanel').hidden) $('#mclose').focus(); };
+  $('#mclose').onclick = closePanel;
 
   // ---------- tela inicial ----------
   let orbit = null;
   function predict() {
     if (!W.S.model) return;
-    const toks = M.encode($('#wsent').value || '').slice(-M.CFG.T); if (!toks.length) { $('#wpred').textContent = '…'; return; }
+    const toks = M.encode($('#wsent').value || '').slice(-M.CFG.T); if (!toks.length) { $('#wpred').innerHTML = '…<span class="wtop">escreva uma ou mais palavras, por exemplo “o gato bebeu”</span>'; return; }
     const tr = E.forward(W.S.model, toks.map(t => t.id), W.FLAGS), Tm = W.S.temp || 0;
     // com temperatura, as probabilidades mostradas são softmax(logits / T), calculadas de verdade
     // com corte (top-k / top-p), as que ficam fora têm chance 0 e as restantes são renormalizadas para somar 1
@@ -159,7 +166,7 @@
     W.hist = []; W.open('mapa', {});
     bgView();
     if (!orbit) { let off = false; orbit = () => { const on = document.body.classList.contains('welcome'), cam = W.camera;
-      if (on) { W.C.th += 0.0010; if (innerWidth > 820) { cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight); off = true; } }
+      if (on) { if (!W.calm()) W.C.th += 0.0010; if (innerWidth > 820) { cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight); off = true; } }
       else if (off) { cam.clearViewOffset(); off = false; } }; W.frameHooks.add(orbit); }
   }
   function bgView() { const st = W.mapState && W.mapState.stations, q = st && st.find(s => s.lanes); if (q) setTimeout(() => { if (document.body.classList.contains('welcome')) W.fly({ t: new THREE.Vector3(q.group.position.x + 6, 2.2, q.group.position.z), r: 30, th: -0.9, ph: 1.08 }, 1400); }, 300); }
@@ -178,7 +185,7 @@
 
   if (/manual/.test(location.search)) { W.S.size = 'mini'; use({ model: M.manualModel(), train: null, badge: 'pesos manuais (didáticos, não treinados)' }); $('#wstat').textContent = 'pesos manuais (didáticos, não treinados)'; ready(); return; }
   train(W.S.size, c => { use(c); $('#wstat').textContent = c.badge; ready(); }, (k, n, first, loss, Z) => {
-    $('#wbar i').style.width = (100 * k / n) + '%';
+    $('#wbar i').style.transform = `scaleX(${k / n})`;
     $('#wstat').textContent = `treinando o modelo ${Z.name} no seu navegador · passo ${k}/${n} · erro (loss) ${W.fmt(first, 2)} → ${W.fmt(loss, 2)}`;
   });
 })();

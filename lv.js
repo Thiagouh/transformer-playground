@@ -5,6 +5,7 @@
   const { E, M, $ } = W, fmt = W.fmt, COL = W.COL, NS = 'http://www.w3.org/2000/svg';
   const SW = 1100, SH = 430;
   let O = {}, tok = null, lvl = 1, hoverRow = null, tval = 1, playT = null, abl = false, quizPick = null, headSel = 0, offHeads = new Set();
+  const vez = W.L.turn(); let chain = null, playingAll = false; // só a reprodução mais recente pode mover o controle
 
   /* ---------- utilidades ---------- */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -29,7 +30,7 @@
     el('line', { x1: cx, y1: y - 4, x2: cx, y2: y + n * rh, stroke: '#3A4670' }, g);
     vals.forEach((v, j) => { const yy = y + j * rh, bw = (w / 2 - 4) * Math.max(-1, Math.min(1, v / R));
       el('rect', { x: bw >= 0 ? cx : cx + bw, y: yy + 2, width: Math.max(1, Math.abs(bw)), height: rh - 4, rx: 3, fill: o.colorFn ? o.colorFn(j, v) : vcol(v, R), opacity: o.op == null ? 1 : o.op }, g);
-      if (o.labels !== false && rh >= 11) tx(g, (o.lab || (k => 'd' + (k + 1)))(j), x - 6, yy + rh / 2, { anchor: 'end', size: Math.min(11, rh * 0.6), fill: '#6B7699', mono: true });
+      if (o.labels !== false && rh >= 11) tx(g, (o.lab || (k => 'd' + (k + 1)))(j), x - 6, yy + rh / 2, { anchor: 'end', size: Math.min(11, rh * 0.6), fill: '#7D88AF', mono: true });
       if (showNums() && rh >= 13 && o.nums !== false) tx(g, fmt(v, 2), x + w + 6, yy + rh / 2, { anchor: 'start', size: Math.min(11, rh * 0.55), fill: v >= 0 ? '#FDBA74' : '#93C5FD', mono: true }); });
     return y + n * rh;
   }
@@ -79,14 +80,14 @@
       const band = t >= 2 ? [-1, 1] : (() => { const mu = t < 1 ? lerp(r.mean, 0, t) : 0, sg = t < 1 ? r.std : lerp(r.std, 1, t - 1); return [mu - sg, mu + sg]; })();
       el('rect', { x: X(band[0]), y: top - 10, width: Math.max(1, X(band[1]) - X(band[0])), height: bot - top + 20, fill: COL.norm + '14', stroke: COL.norm + '55', 'stroke-dasharray': '4 4', rx: 6 }, g);
       tx(g, t >= 2 ? 'espalhamento = 1' : `±σ (σ = ${fmt(t < 1 ? r.std : lerp(r.std, 1, t - 1), 2)})`, X(band[1]) + 6, top - 18, { anchor: 'start', fill: COL.norm, size: 11.5, weight: 600 });
-      el('line', { x1: X(0), y1: top - 14, x2: X(0), y2: bot + 14, stroke: '#5A6488', 'stroke-width': 1.5 }, g); tx(g, '0', X(0), bot + 26, { fill: '#8A94B8', mono: true, size: 11 });
+      el('line', { x1: X(0), y1: top - 14, x2: X(0), y2: bot + 14, stroke: '#7D88AF', 'stroke-width': 1.5 }, g); tx(g, '0', X(0), bot + 26, { fill: '#8A94B8', mono: true, size: 11 });
       const mu = t < 1 ? lerp(r.mean, 0, t) : (t < 2 ? 0 : range(d).reduce((a, j) => a + at(j), 0) / d);
       el('line', { x1: X(mu), y1: top - 14, x2: X(mu), y2: bot + 6, stroke: '#FACC15', 'stroke-width': 2 }, g); tx(g, `μ ${showNums() ? fmt(mu, 2) : ''}`, X(mu), top - 24, { fill: '#FACC15', size: 12, weight: 700 });
       range(d).forEach(j => { const y = top + j * lh + lh / 2, v = at(j);
         el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: '#141C38' }, g);
         el('line', { x1: X(st[0][j]), y1: y, x2: X(v), y2: y, stroke: '#3A4670', 'stroke-dasharray': '2 3' }, g);
         el('circle', { cx: X(v), cy: y, r: Math.min(8, lh * 0.32), fill: vcol(v, R / 1.08), stroke: '#EAF0FF', 'stroke-width': 1.2 }, g);
-        if (lh >= 14) tx(g, 'd' + (j + 1), x0 - 10, y, { anchor: 'end', fill: '#6B7699', size: 11, mono: true });
+        if (lh >= 14) tx(g, 'd' + (j + 1), x0 - 10, y, { anchor: 'end', fill: '#7D88AF', size: 11, mono: true });
         if (showNums() && lh >= 16) tx(g, fmt(v, 2), X(v), y - Math.min(13, lh * 0.45), { fill: '#C9D3F5', size: 10.5, mono: true });
         if (t > 2 && lvl >= 1 && lh >= 16) tx(g, `γ ${fmt(p.g[j], 1)}  β ${fmt(p.b[j], 1)}`, x1 - 6, y, { anchor: 'start', fill: '#A5B4D6', size: 11.5, mono: true }); });
       // medidor de volume das palavras
@@ -135,11 +136,11 @@
       const yb = 128, xs = 70, xe = 1030; el('rect', { x: xs, y: yb - 11, width: xe - xs, height: 22, rx: 11, fill: COL.res + '26', stroke: COL.res + '88' }, g);
       tx(g, 'E + P', xs - 4, yb, { anchor: 'end', fill: '#EAF0FF', size: 12, weight: 700 }); tx(g, 'saída', xe + 6, yb, { anchor: 'start', fill: '#EAF0FF', size: 12, weight: 700 });
       const n = 2 * Lb, seg = (xe - xs - 60) / n;
-      range(n).forEach(k => { const l = Math.floor(k / 2), isA = k % 2 === 0, x = xs + 40 + seg * (k + 0.5), isCur = l === c.l && k % 2 === O.which - 1, col = isCur ? COL.res : '#5A6488';
+      range(n).forEach(k => { const l = Math.floor(k / 2), isA = k % 2 === 0, x = xs + 40 + seg * (k + 0.5), isCur = l === c.l && k % 2 === O.which - 1, col = isCur ? COL.res : '#7D88AF';
         el('path', { d: `M ${x - 34} ${yb - 11} C ${x - 34} ${yb - 50}, ${x - 30} ${yb - 52}, ${x - 26} ${yb - 52}`, stroke: col, 'stroke-width': isCur ? 2.5 : 1.5, fill: 'none' }, g);
         el('rect', { x: x - 26, y: yb - 66, width: 52, height: 28, rx: 8, fill: isCur ? COL.res + '33' : '#0D1430', stroke: col }, g);
         tx(g, isA ? `Atn ${l + 1}` : `MLP ${l + 1}`, x, yb - 52, { fill: isCur ? '#EAF0FF' : '#8A94B8', size: 11, weight: 700 });
-        el('path', { d: `M ${x + 26} ${yb - 52} C ${x + 30} ${yb - 52}, ${x + 34} ${yb - 50}, ${x + 34} ${yb - 13}`, stroke: col, 'stroke-width': isCur ? 2.5 : 1.5, fill: 'none', 'marker-end': `url(#la${(isCur ? COL.res : '#5A6488').slice(1)})` }, g);
+        el('path', { d: `M ${x + 26} ${yb - 52} C ${x + 30} ${yb - 52}, ${x + 34} ${yb - 50}, ${x + 34} ${yb - 13}`, stroke: col, 'stroke-width': isCur ? 2.5 : 1.5, fill: 'none', 'marker-end': `url(#la${(isCur ? COL.res : '#7D88AF').slice(1)})` }, g);
         tx(g, '+', x + 34, yb, { fill: isCur ? '#EAF0FF' : '#8A94B8', size: 14, weight: 800 });
         if (isCur) tx(g, 'você está aqui', x, yb + 26, { fill: COL.res, size: 11, weight: 700 }); });
       // contribuições empilhadas, por coordenada
@@ -148,15 +149,15 @@
       let R = 1e-9; range(d).forEach(j => { let pos = 0, neg = 0; shown.forEach(p => { const v = p.v[j] * (p.after ? 0 : 1); if (v > 0) pos += v; else neg += v; }); R = Math.max(R, pos, -neg); });
       const sc = 380 / R;
       tx(g, `DE ONDE VEIO CADA NÚMERO de “${c.words[tok]}” neste ponto`, SW / 2, top - 18, { fill: '#8A94B8', size: 11, weight: 700 });
-      el('line', { x1: cx, y1: top - 6, x2: cx, y2: top + d * lh + 4, stroke: '#5A6488' }, g);
+      el('line', { x1: cx, y1: top - 6, x2: cx, y2: top + d * lh + 4, stroke: '#7D88AF' }, g);
       range(d).forEach(j => { const y = top + j * lh; let pos = 0, neg = 0, tot = 0;
-        tx(g, 'd' + (j + 1), cx - 400, y + lh / 2, { anchor: 'end', size: 11, fill: '#6B7699', mono: true });
+        tx(g, 'd' + (j + 1), cx - 400, y + lh / 2, { anchor: 'end', size: 11, fill: '#7D88AF', mono: true });
         shown.forEach(p => { if (!p.w) return; const v = p.v[j] * p.w; tot += v; const w = Math.abs(v) * sc; if (v >= 0) { el('rect', { x: cx + pos, y: y + 3, width: w, height: lh - 6, fill: p.col, opacity: p.cur ? 1 : 0.75 }, g); pos += w; } else { neg += w; el('rect', { x: cx - neg, y: y + 3, width: w, height: lh - 6, fill: p.col, opacity: p.cur ? 1 : 0.75 }, g); } });
         el('line', { x1: cx + tot * sc, y1: y + 1, x2: cx + tot * sc, y2: y + lh - 1, stroke: '#FFFFFF', 'stroke-width': 2.5 }, g);
         if (showNums() && lh >= 15) tx(g, `= ${fmt(tot, 2)}`, cx + 400, y + lh / 2, { anchor: 'start', size: 11, fill: '#EAF0FF', mono: true }); });
       // legenda
       let lx = 120; const ly = top + d * lh + 24; shown.forEach(p => { if (p.after) return; el('rect', { x: lx, y: ly - 6, width: 12, height: 12, rx: 3, fill: p.col }, g); const s = p.n + (p.cur ? ' ← esta etapa' : ''); tx(g, s, lx + 17, ly, { anchor: 'start', size: 11.5, fill: p.cur ? '#EAF0FF' : '#A5B4D6', weight: p.cur ? 700 : 500 }); lx += s.length * 6.6 + 34; });
-      tx(g, 'linha branca = total', 1000, ly, { anchor: 'end', size: 11, fill: '#8A94B8' });
+      const cheio = lx > 870; tx(g, 'linha branca = total', cheio ? 120 : 1000, cheio ? ly + 24 : ly, { anchor: cheio ? 'start' : 'end', size: 11, fill: '#8A94B8' });
     },
     ablate: { label: 'somas residuais (todas)', flags: { residual: false },
       extra: (on, off) => { const i = on.T - 1, cos = (a, b) => a.reduce((s, x, j) => s + x * b[j], 0) / (norm2(a) * norm2(b) + 1e-9); return `Quanto o vetor final de “${W.S.words[i]}” ainda lembra a própria palavra (cosseno com E): com residual ${fmt(cos(on.layers[on.layers.length - 1].out[i], on.X0[i]), 2)}; sem: ${fmt(cos(off.layers[off.layers.length - 1].out[i], off.X0[i]), 2)}.`; } },
@@ -186,20 +187,20 @@
       // tabela
       const rh = 13.5, x0 = 420, cw = Math.min(50, 300 / d), ty = 58, rowY = r => ty + r * rh, tw = d * cw;
       tx(g, `TABELA E`, x0 + tw / 2, 18, { fill: '#60A5FA', size: 13, weight: 700 }); tx(g, `${V} linhas (uma por palavra) × ${d} colunas`, x0 + tw / 2, 36, { fill: '#8A94B8', size: 11.5 });
-      range(d).forEach(j => tx(g, 'd' + (j + 1), x0 + j * cw + cw / 2, ty - 8, { size: 10, fill: '#6B7699', mono: true }));
+      range(d).forEach(j => tx(g, 'd' + (j + 1), x0 + j * cw + cw / 2, ty - 8, { size: 10, fill: '#7D88AF', mono: true }));
       const used = new Map(); ids.forEach((id, i) => { if (!used.has(id)) used.set(id, i); });
       const hov = hoverRow, sims = hov != null ? Em.map((r, k) => [cosine(r, Em[hov]), k]).filter(x => x[1] !== hov && x[1] !== 0).sort((a2, b2) => b2[0] - a2[0]).slice(0, 3).map(x => x[1]) : [];
       const rowG = [];
       Em.forEach((row, r) => { const y = rowY(r), ui = used.get(r), isSel = r === ids[tok], gg = el('g', { class: 'lvrow' }, g); rowG.push(gg);
         if (isSel || r === hov) el('rect', { x: x0 - 112, y: y - 1, width: tw + 116, height: rh, rx: 4, fill: r === hov ? '#60A5FA22' : '#FFFFFF12' }, gg);
-        tx(gg, M.VOCAB[r], x0 - 8, y + rh / 2, { anchor: 'end', size: 12, mono: true, fill: isSel ? '#FFFFFF' : ui != null ? W.tokColor(ui) : sims.includes(r) ? '#93C5FD' : '#5A6488', weight: ui != null || sims.includes(r) ? 700 : 500 });
-        tx(gg, String(r), x0 - 104, y + rh / 2, { anchor: 'start', size: 9.5, mono: true, fill: '#3A4670' });
+        tx(gg, M.VOCAB[r], x0 - 8, y + rh / 2, { anchor: 'end', size: 12, mono: true, fill: isSel ? '#FFFFFF' : ui != null ? W.tokColor(ui) : sims.includes(r) ? '#93C5FD' : '#7D88AF', weight: ui != null || sims.includes(r) ? 700 : 500 });
+        tx(gg, String(r), x0 - 104, y + rh / 2, { anchor: 'start', size: 9.5, mono: true, fill: '#7D88AF' });
         if (sims.includes(r)) tx(gg, '≈', x0 + tw + 10, y + rh / 2, { anchor: 'start', size: 13, fill: '#93C5FD', weight: 700 });
         row.forEach((v, j) => { el('rect', { x: x0 + j * cw, y: y + 1, width: cw - 2, height: rh - 2, rx: 2, fill: vcol(v, R), opacity: ui != null || r === hov ? 1 : 0.5, 'data-cell': `${r}:${j}` }, gg);
           if (cw >= 40 && (ui != null || r === hov)) tx(gg, fmt(v, 2), x0 + j * cw + cw / 2 - 1, y + rh / 2, { size: 9.5, mono: true, fill: '#FFFFFF' }); });
         el('rect', { x: x0 - 112, y, width: tw + 116, height: rh, fill: 'transparent', style: 'cursor:pointer' }, gg);
         gg.addEventListener('mouseenter', () => { if (hoverRow !== r) { hoverRow = r; drawStage(); } });
-        gg.addEventListener('click', () => { if (r !== 0 && r !== ids[tok]) { hoverRow = null; swapWord(tok, r); } }); });
+        const swap = () => { if (r !== 0 && r !== ids[tok]) { hoverRow = null; swapWord(tok, r); } }; if (r !== 0) W.press(gg, `Trocar por ${M.VOCAB[r]}`, swap); });
       g.addEventListener('mouseleave', () => { if (hoverRow != null) { hoverRow = null; drawStage(); } });
       if (hov != null) tx(g, hov === 0 ? '<unk>: a linha usada para qualquer palavra fora do vocabulário' : `números parecidos com “${M.VOCAB[hov]}”: ${sims.map(k2 => M.VOCAB[k2]).join(', ')}${hov !== ids[tok] && hov !== 0 ? `  ·  clique para trocar “${c.words[tok]}” por “${M.VOCAB[hov]}”` : ''}`, x0 + tw / 2, rowY(V) + 16, { size: 12, fill: '#93C5FD', weight: 600 });
       // a frase (esquerda)
@@ -209,13 +210,13 @@
         el('rect', { x: 110 - wd / 2, y: y - 17, width: wd, height: 34, rx: 10, fill: sel ? W.tokColor(i) : '#141C3C', stroke: W.tokColor(i), 'stroke-width': sel ? 0 : 1.5 }, gg);
         tx(gg, w, 110, y + 1, { size: 15, mono: true, weight: 700, fill: sel ? '#04121A' : '#EAF0FF' });
         tx(gg, ids[i] ? `linha ${ids[i]}` : 'fora do vocabulário', 110, y + 27, { size: 10.5, fill: ids[i] ? '#8A94B8' : '#FCA5A5' });
-        gg.addEventListener('click', () => { tok = i; syncChips(); drawStage(); });
+        W.press(gg, `Escolher a palavra ${i + 1}: ${w}`, () => { tok = i; syncChips(); drawStage(); });
         const ry = rowY(ids[i]) + rh / 2, lx = x0 - 112;
         el('path', { d: `M ${110 + wd / 2 + 4} ${y} C ${(110 + wd / 2 + lx) / 2} ${y}, ${(110 + wd / 2 + lx) / 2} ${ry}, ${lx - 4} ${ry}`, stroke: W.tokColor(i), 'stroke-width': sel ? 3 : 1.5, fill: 'none', opacity: sel ? 1 : 0.5 }, g); });
       // resultado (direita)
       const x1 = Math.max(800, x0 + tw + 150), cw2 = Math.min(62, (1085 - x1) / d), rg = Math.min(46, 380 / T), ry0 = 90;
       tx(g, 'A FRASE VIRA UMA TABELA', x1 + d * cw2 / 2, 18, { fill: '#8A94B8', size: 11, weight: 700 }); tx(g, `${T} linhas (uma por palavra) × ${d} colunas`, x1 + d * cw2 / 2, 36, { fill: '#8A94B8', size: 11.5 });
-      range(d).forEach(j => tx(g, 'd' + (j + 1), x1 + j * cw2 + cw2 / 2, ry0 - 22, { size: 10, fill: '#6B7699', mono: true }));
+      range(d).forEach(j => tx(g, 'd' + (j + 1), x1 + j * cw2 + cw2 / 2, ry0 - 22, { size: 10, fill: '#7D88AF', mono: true }));
       c.words.forEach((w, i) => { const y = ry0 + i * rg, sel = i === tok, src = abl ? mean : Em[ids[i]], hh = Math.min(34, rg - 8);
         tx(g, w, x1 - 10, y + hh / 2, { anchor: 'end', size: 13, mono: true, weight: 700, fill: W.tokColor(i) });
         const sx = x0 + tw + 4, sy2 = rowY(ids[i]) + rh / 2, len = Math.hypot(x1 - 70 - sx, y + hh / 2 - sy2) * 1.25;
@@ -225,7 +226,7 @@
           cell.addEventListener('mouseenter', () => { const tc = g.querySelector(`[data-cell="${ids[i]}:${j}"]`); if (tc) { tc.setAttribute('stroke', '#FFFFFF'); tc.setAttribute('stroke-width', 2.5); tc.setAttribute('opacity', 1); } cell.setAttribute('stroke', '#FFFFFF'); cell.setAttribute('stroke-width', 2.5); });
           cell.addEventListener('mouseleave', () => { const tc = g.querySelector(`[data-cell="${ids[i]}:${j}"]`); if (tc) { tc.setAttribute('stroke', 'none'); } cell.setAttribute('stroke', sel ? '#FFFFFF' : 'none'); cell.setAttribute('stroke-width', sel ? 1 : 0); }); }); });
       if (abl) tx(g, 'sem a tabela: todas as palavras viram o mesmo vetor', x1 + d * cw2 / 2, ry0 + T * rg + 10, { size: 12, fill: '#FCA5A5', weight: 600 });
-      else if (t > 0.9) tx(g, 'passe o mouse: cada número é uma cópia da tabela', x1 + d * cw2 / 2, ry0 + T * rg + 10, { size: 11.5, fill: '#6B7699' });
+      else if (t > 0.9) tx(g, 'passe o mouse: cada número é uma cópia da tabela', Math.min(SW - 150, x1 + d * cw2 / 2), ry0 + T * rg + 10, { size: 11.5, fill: '#7D88AF' });
     },
     ablate: { label: 'tabela E', model: m => { const mean = m.E[0].map((_, j) => m.E.reduce((a2, r) => a2 + r[j], 0) / m.E.length); m.Wout = m.E[0].map((_, j) => m.E.map(r => r[j])); m.E = m.E.map(() => mean.slice()); return m; }, flags: { tie: false },
       extra: () => 'Sem a tabela, o modelo não sabe qual palavra é cada uma, só a posição.' },
@@ -290,12 +291,12 @@
   /* ===== ATENÇÃO (scores e softmax) ===== */
   // frase com arcos: da palavra escolhida (embaixo) para cada palavra que ela pode ver
   function arcSentence(g, c, A, y, t, o = {}) {
-    const T = c.T, gap = Math.min(150, 880 / Math.max(1, T - 1 || 1)), X = i => SW / 2 + (i - (T - 1) / 2) * gap;
+    const T = c.T, mid = o.mid || SW / 2, gap = Math.min(150, (o.span || 880) / Math.max(1, T - 1 || 1)), X = i => mid + (i - (T - 1) / 2) * gap;
     c.words.forEach((w, j) => { const fut = j > tok, sel = j === tok, wd = Math.min(gap - 10, Math.max(56, w.length * 11 + 24)), gg = el('g', { style: 'cursor:pointer' }, g);
       el('rect', { x: X(j) - wd / 2, y: y - 17, width: wd, height: 34, rx: 10, fill: sel ? COL.q : '#141C3C', stroke: fut ? '#3A2A2A' : sel ? COL.q : (o.hl === j ? '#EAF0FF' : COL.k), 'stroke-width': o.hl === j ? 2.5 : 1.5, 'stroke-dasharray': fut ? '4 4' : '', opacity: fut ? 0.45 : 1 }, gg);
       tx(gg, w, X(j), y + 1, { size: 14, mono: true, weight: 700, fill: sel ? '#04121A' : fut ? '#6B5A5A' : '#EAF0FF' });
       if (fut) tx(gg, 'futuro: não pode ver', X(j), y + 30, { size: 10.5, fill: '#F87171' });
-      gg.addEventListener('click', () => { tok = j; syncChips(); drawStage(); });
+      W.press(gg, `Escolher a palavra ${j + 1}: ${w}`, () => { tok = j; syncChips(); drawStage(); });
       if (o.onHover) { gg.addEventListener('mouseenter', () => { if (O.hl !== j) o.onHover(j); }); } });
     range(T).forEach(j => { if (j > tok) return; const a = A[j], w = 1.5 + 14 * a * t + (1 - t) * 1.5, col = o.colOf ? o.colOf(j) : COL.att, hl = o.hl === j;
       if (j === tok) { el('path', { d: `M ${X(j) - 16} ${y - 18} C ${X(j) - 46} ${y - 80}, ${X(j) + 46} ${y - 80}, ${X(j) + 16} ${y - 18}`, stroke: col, 'stroke-width': w, fill: 'none', opacity: hl ? 1 : 0.8, 'stroke-linecap': 'round' }, g); }
@@ -315,33 +316,35 @@
     draw(g, c) {
       const hd = c.L.heads[headSel], t = tval, A = hd.A[tok], S = hd.Ss[tok], vis = range(c.T).filter(j => j <= tok), hl = O.hl;
       const ex = vis.map(j => Math.exp(S[j] - Math.max(...vis.map(u => S[u])))), sum = ex.reduce((a2, b2) => a2 + b2, 0);
-      tx(g, `para onde “${c.words[tok]}” olha · cabeça ${headSel + 1}`, SW / 2, 22, { fill: COL.att, size: 13, weight: 700 });
-      arcSentence(g, c, A, 190, t, { hl, onHover: j => { O.hl = j; drawStage(); } });
+            // no celular a conta cabe em pouco mais da metade da largura: os arcos, que são o assunto, aparecem sem rolar
+      const em = innerWidth <= 640, mid = !em ? SW / 2 : c.T > 4 ? 410 : 330;
+      tx(g, `para onde “${c.words[tok]}” olha · cabeça ${headSel + 1}`, mid, 22, { fill: COL.att, size: 13, weight: 700 });
+      arcSentence(g, c, A, 190, t, { mid, span: em ? 480 : 880, hl, onHover: j => { O.hl = j; drawStage(); } });
       // tabela da conta: uma linha por palavra visível
-      const y0 = 268, rh = Math.min(44, 220 / Math.max(1, c.T)), cq = 150, cnota = 420, cexp = 640, cpct = 840;
-      tx(g, 'pergunta · etiqueta', cq + 60, y0 - 14, { size: 11, fill: '#8A94B8', weight: 700 });
+      const y0 = 268, rh = Math.min(44, 220 / Math.max(1, c.T)), cq = em ? 45 : 150, cnota = em ? 290 : 420, cexp = em ? 410 : 640, cpct = em ? 520 : 840, larg = em ? 650 : 1020, x00 = em ? 4 : 40;
+      tx(g, 'pergunta · etiqueta', cq + (em ? 40 : 60), y0 - 14, { size: 11, fill: '#8A94B8', weight: 700 });
       tx(g, 'NOTA (combinação)', cnota, y0 - 14, { size: 11, fill: '#8A94B8', weight: 700 });
       tx(g, '→ e^nota', cexp, y0 - 14, { size: 11, fill: '#8A94B8', weight: 700 });
-      tx(g, '→ ATENÇÃO (soma 100%)', cpct + 40, y0 - 14, { size: 11, fill: COL.att, weight: 700 });
+      tx(g, '→ ATENÇÃO (soma 100%)', cpct + (em ? 25 : 40), y0 - 14, { size: 11, fill: COL.att, weight: 700 });
       const Rs = maxAbs(vis.map(j => S[j]));
       range(c.T).forEach((j, n) => { const y = y0 + n * rh, fut = j > tok, isH = hl === j, gg = el('g', {}, g);
-        if (isH) el('rect', { x: 40, y: y - 2, width: 1020, height: rh - 2, rx: 8, fill: '#FFFFFF0D' }, gg);
-        tx(gg, `q “${c.words[tok]}” · k “${c.words[j]}”`, cq + 60, y + rh / 2 - 1, { size: 12, mono: true, fill: fut ? '#5A4A3A' : '#C9D3F5' });
+        if (isH) el('rect', { x: x00, y: y - 2, width: larg, height: rh - 2, rx: 8, fill: '#FFFFFF0D' }, gg);
+        const par = `q “${c.words[tok]}” · k “${c.words[j]}”`; tx(gg, par, cq + 40, y + rh / 2 - 1, { size: Math.max(9.5, Math.min(12, (em ? 160 : 210) / (par.length * 0.6))), mono: true, fill: fut ? '#5A4A3A' : '#C9D3F5' });
         if (fut) { tx(gg, 'futuro → −∞ → 0%', cexp, y + rh / 2 - 1, { size: 12, fill: '#F87171', mono: true }); }
         else {
-          const bw = 90 * S[j] / Rs; el('line', { x1: cnota, y1: y + 3, x2: cnota, y2: y + rh - 7, stroke: '#3A4670' }, gg);
+          const bw = (em ? 58 : 90) * S[j] / Rs; el('line', { x1: cnota, y1: y + 3, x2: cnota, y2: y + rh - 7, stroke: '#3A4670' }, gg);
           el('rect', { x: bw >= 0 ? cnota : cnota + bw, y: y + 6, width: Math.abs(bw), height: rh - 16, rx: 3, fill: S[j] >= 0 ? '#F97316' : '#3B82F6' }, gg);
           tx(gg, fmt(S[j], 2), bw >= 0 ? cnota + bw + 6 : cnota + bw - 6, y + rh / 2 - 1, { anchor: bw >= 0 ? 'start' : 'end', size: 11.5, mono: true, fill: '#EAF0FF' });
-          const e = ex[vis.indexOf(j)] / Math.max(...ex); el('rect', { x: cexp - 40, y: y + 6, width: 80 * e, height: rh - 16, rx: 3, fill: '#8A94B8', opacity: 0.6 }, gg);
-          const pw = 200 * (t * A[j] + (1 - t) * (1 / vis.length)); el('rect', { x: cpct - 60, y: y + 4, width: pw, height: rh - 12, rx: 4, fill: COL.att }, gg);
+          const e = ex[vis.indexOf(j)] / Math.max(...ex); el('rect', { x: cexp - (em ? 30 : 40), y: y + 6, width: (em ? 60 : 80) * e, height: rh - 16, rx: 3, fill: '#8A94B8', opacity: 0.6 }, gg);
+          const pw = (em ? 130 : 200) * (t * A[j] + (1 - t) * (1 / vis.length)); el('rect', { x: cpct - 60, y: y + 4, width: pw, height: rh - 12, rx: 4, fill: COL.att }, gg);
           tx(gg, t > 0.5 ? pct(A[j]) : '?', cpct - 60 + pw + 8, y + rh / 2 - 1, { anchor: 'start', size: 12.5, mono: true, weight: 700, fill: '#EAF0FF' }); }
-        const hit = el('rect', { x: 40, y: y - 2, width: 1020, height: rh - 2, fill: 'transparent' }, gg);
+        const hit = el('rect', { x: x00, y: y - 2, width: larg, height: rh - 2, fill: 'transparent' }, gg);
         hit.addEventListener('mouseenter', () => { if (O.hl !== j) { O.hl = j; drawStage(); } }); });
       if (hl != null && hl <= tok) { const q = hd.Q[tok], k2 = hd.K[hl], y = y0 + c.T * rh + 14;
         tx(g, `q·k = ${q.map((v, d) => `${fmt(v, 2)}×${fmt(k2[d], 2)}`).join(' + ')} = ${fmt(hd.S[tok][hl], 2)}   ÷ √${c.cfg.dh} = ${fmt(S[hl], 2)}   →   e^nota ÷ soma = ${fmt(ex[vis.indexOf(hl)], 2)} ÷ ${fmt(sum, 2)} = ${pct(A[hl])}`, SW / 2, y, { size: 12, mono: true, fill: '#FDE68A' }); }
       // mini mapa de calor (todas as palavras), canto superior direito
       const cs = Math.min(16, 112 / c.T), hx = 22, hy = 40;
-      tx(g, 'todas as linhas', hx + c.T * cs / 2, hy - 8, { size: 10, fill: '#6B7699' });
+      tx(g, 'todas as linhas', hx + c.T * cs / 2, hy - 8, { size: 10, fill: '#7D88AF' });
       range(c.T).forEach(i => range(c.T).forEach(j => { const r2 = el('rect', { x: hx + j * cs, y: hy + i * cs, width: cs - 1.5, height: cs - 1.5, rx: 2, fill: j > i ? '#2A0F18' : mix('#1A2340', COL.att, Math.sqrt(hd.A[i][j])), stroke: i === tok ? '#EAF0FF' : 'none', 'stroke-width': 1, style: 'cursor:pointer' }, g); r2.addEventListener('click', () => { tok = i; syncChips(); drawStage(); }); }));
     },
     ablate: { label: 'Desligar cabeças deste bloco', heads: 'pick' },
@@ -440,16 +443,16 @@
       const gx = 40, gy = 60, gw = 260, gh = 200, GX = v => gx + (v + R) / (2 * R) * gw, gmax = Math.max(R, 0.1), GY = v => gy + gh - (v + 0.2 * gmax) / (1.2 * gmax) * gh;
       el('rect', { x: gx, y: gy, width: gw, height: gh, rx: 10, fill: '#0B1124', stroke: '#222C52' }, g); el('line', { x1: GX(0), y1: gy, x2: GX(0), y2: gy + gh, stroke: '#26315C' }, g); el('line', { x1: gx, y1: GY(0), x2: gx + gw, y2: GY(0), stroke: '#26315C' }, g);
       let dpath = ''; for (let k = 0; k <= 60; k++) { const v = -R + 2 * R * k / 60; dpath += (k ? ' L ' : 'M ') + GX(v) + ' ' + GY(E.ACT.gelu(v)); } el('path', { d: dpath, stroke: COL.mlp, 'stroke-width': 2.5, fill: 'none' }, g);
-      z.forEach((v, j) => el('circle', { cx: GX(v), cy: lerp(GY(v), GY(h[j]), t), r: 3.5, fill: h[j] > 0.05 ? COL.mlp : '#5A6488' }, g));
+      z.forEach((v, j) => el('circle', { cx: GX(v), cy: lerp(GY(v), GY(h[j]), t), r: 3.5, fill: h[j] > 0.05 ? COL.mlp : '#7D88AF' }, g));
       tx(g, 'z →', gx + gw - 6, GY(0) + 12, { anchor: 'end', size: 11, fill: '#8A94B8' }); tx(g, 'h', GX(0) + 8, gy + 10, { anchor: 'start', size: 11, fill: '#8A94B8' });
       // painel de lâmpadas
       const cols = n > 16 ? Math.ceil(n / 8) : 2, rows = Math.ceil(n / cols), bx0 = 345, bw = 500 / cols, F3 = j => { let o = ''; for (const w of F[j]) { const u = o ? o + ', ' + w : w; if (u.length > 17) break; o = u; } return o || F[j][0].slice(0, 16) + '…'; }, bh = Math.min(38, 320 / rows), hm = Math.max(1e-9, ...h);
       range(n).forEach(j => { const cx = bx0 + (j % cols) * bw, cy = 60 + Math.floor(j / cols) * bh, v = lerp(z[j], h[j], t), on = v > 0.05 * hm, k = Math.max(0, v) / hm;
         el('circle', { cx: cx + 12, cy: cy + bh / 2, r: Math.min(10, bh * 0.32), fill: on ? mix('#1A2340', COL.mlp, 0.3 + 0.7 * k) : '#1A2340', stroke: on ? COL.mlp : '#2A3560', style: on && k > 0.5 ? 'filter:drop-shadow(0 0 6px #A3E635)' : '' }, g);
         const wide = bw > 150, lab = wide ? `n${j + 1} ${fmt(v, 2)}` + (on && t > 0.5 ? ` ${F3(j)}` : '') : (on ? fmt(v, 2) : '');
-        if (lab) tx(g, lab, cx + 26, cy + bh / 2, { anchor: 'start', size: Math.min(11.5, bh * 0.4), mono: true, fill: on ? '#ECFCCB' : '#5A6488' });
+        if (lab) tx(g, lab, cx + 26, cy + bh / 2, { anchor: 'start', size: Math.min(11.5, bh * 0.4), mono: true, fill: on ? '#ECFCCB' : '#7D88AF' });
         const hit = el('circle', { cx: cx + 12, cy: cy + bh / 2, r: 12, fill: 'transparent' }, g); el('title', {}, hit).textContent = `neurônio ${j + 1}: z = ${fmt(z[j], 2)} → h = ${fmt(h[j], 2)} · mais acendem: ${F[j].join(', ')}`; });
-      if (bw <= 150) tx(g, 'passe o mouse numa lâmpada para ver o neurônio e as palavras que mais o acendem', bx0 + 240, 60 + rows * bh + 10, { size: 11, fill: '#6B7699' });
+      if (bw <= 150) tx(g, 'passe o mouse numa lâmpada para ver o neurônio e as palavras que mais o acendem', bx0 + 240, 60 + rows * bh + 10, { size: 11, fill: '#7D88AF' });
       vbars(g, 890, 60, 150, out.map(v => v * t), maxAbs(out), { h: 300 });
     },
     ablate: { label: 'MLP deste bloco', model: (m, l) => { m.blocks[l].W2 = m.blocks[l].W2.map(r => r.map(() => 0)); m.blocks[l].b2 = m.blocks[l].b2.map(() => 0); return m; } },
@@ -480,10 +483,18 @@
 
   /* ---------- montagem da página ---------- */
   function ctx() { const tr = W.S.tr; if (tok == null || tok >= tr.T) tok = tr.T - 1; const l = Math.min(O.layer || 0, tr.layers.length - 1); if (headSel >= tr.layers[l].heads.length) headSel = 0; return { tr, T: tr.T, words: W.S.words, l, L: tr.layers[l], cfg: W.S.model.cfg }; }
+  let crop = null;
+  addEventListener('resize', () => { if (W.curName === 'camada') drawStage(); });
   function drawStage() {
     const k = K[O.kind], c = ctx(), svg = $('#lvsvg'); svg.replaceChildren(); arrowDefs(svg); const g = el('g', {}, svg);
     k.draw(g, c);
-    try { const bb = g.getBBox(); svg.setAttribute('viewBox', `0 0 ${SW} ${Math.max(240, Math.ceil(bb.y + bb.height + 18))}`); } catch (e) { /* ok */ }
+    try { const bb = g.getBBox();
+      if (innerWidth <= 900) { // celular e tablet: corta as margens vazias do desenho e usa a largura para o que importa. O corte só cresce durante a animação, para não tremer.
+        const key = [O.kind, O.layer, O.which, tok, headSel, W.S.text, W.S.size].join('|'), b = { l: bb.x - 14, r: bb.x + bb.width + 14, b: bb.y + bb.height + 18 };
+        crop = crop && crop.key === key ? { key, l: Math.min(crop.l, b.l), r: Math.max(crop.r, b.r), b: Math.max(crop.b, b.b) } : Object.assign({ key }, b);
+        svg.setAttribute('viewBox', `${crop.l} 0 ${crop.r - crop.l} ${Math.max(240, Math.ceil(crop.b))}`); svg.style.minWidth = innerWidth <= 640 ? Math.round((crop.r - crop.l) * 0.8) + 'px' : '';
+      } else { svg.setAttribute('viewBox', `0 0 ${SW} ${Math.max(240, Math.ceil(bb.y + bb.height + 18))}`); svg.style.minWidth = ''; }
+    } catch (e) { /* ok */ }
     $('#lvtext').textContent = (k.hint || k.texts[0])(c);
     const tx2 = $('#lvtex'); tx2.hidden = false; W.tex(tx2, k.tex(c));
     syncSteps(); if (k.tlabels && !k.temp) $('#lvtlab').textContent = '';
@@ -494,8 +505,8 @@
     const k = K[O.kind], box = $('#lvabl'), c = ctx();
     if (!k.ablate) { box.hidden = true; return; } box.hidden = false;
     let html = '';
-    if (k.ablate.heads === 'pick') html += `${c.L.heads.map((_, h) => `<button data-h="${h}" class="lvsw ${offHeads.has(h) ? 'off' : ''}"><i></i>cabeça ${h + 1}</button>`).join('')}`;
-    else html += `<button id="lvablbtn" class="lvsw ${abl ? 'off' : ''}" title="ligar/desligar e ver o que muda"><i></i>${esc(k.ablate.label)}: ${abl ? 'desligada' : 'ligada'}</button>`;
+    if (k.ablate.heads === 'pick') html += `${c.L.heads.map((_, h) => `<button data-h="${h}" role="switch" aria-checked="${!offHeads.has(h)}" class="lvsw ${offHeads.has(h) ? 'off' : ''}"><i></i>cabeça ${h + 1}</button>`).join('')}`;
+    else html += `<button id="lvablbtn" role="switch" aria-checked="${!abl}" class="lvsw ${abl ? 'off' : ''}" title="ligar/desligar e ver o que muda"><i></i>${esc(k.ablate.label)}: ${abl ? 'desligada' : 'ligada'}</button>`;
     const on = c.tr, active = k.ablate.heads === 'pick' ? offHeads.size > 0 : abl;
     const chips = tr => top3(tr).map(([w, p]) => `<span>${esc(w)} <i>${pct(p)}</i></span>`).join('');
     if (active) {
@@ -524,9 +535,9 @@
     $('#lvkick').textContent = (O.st != null && W.mapState && W.mapState.stations[O.st]) ? `estação ${O.st + 1} de ${W.mapState.stations.length}` : 'camada';
     $('#lvtitle').textContent = k.title(c);
     $('#lvq').textContent = k.q; $('#lvwhy').textContent = k.why;
-    $('#lvtoks').innerHTML = '<span>palavra:</span>' + c.words.map((w, j) => `<button class="${j === tok ? 'on' : ''}" data-j="${j}">${esc(w)}</button>`).join('');
+    $('#lvtoks').innerHTML = '<span>palavra:</span>' + c.words.map((w, j) => `<button class="${j === tok ? 'on' : ''}" aria-pressed="${j === tok}" data-j="${j}">${esc(w)}</button>`).join('');
     $('#lvtoks').querySelectorAll('button').forEach(b => { b.onclick = () => { tok = +b.dataset.j; drawStage(); syncChips(); }; });
-    $('#lvheadsel').innerHTML = k.heads ? '<span>cabeça:</span>' + c.L.heads.map((_, h) => `<button class="${h === headSel ? 'on' : ''}" data-h="${h}">${h + 1}</button>`).join('') : '';
+    $('#lvheadsel').innerHTML = k.heads ? '<span>cabeça:</span>' + c.L.heads.map((_, h) => `<button class="${h === headSel ? 'on' : ''}" aria-pressed="${h === headSel}" aria-label="cabeça ${h + 1}" data-h="${h}">${h + 1}</button>`).join('') : '';
     $('#lvheadsel').querySelectorAll('button').forEach(b => { b.onclick = () => { headSel = +b.dataset.h; render(); }; });
     // controle antes ↔ depois (ou temperatura)
     const sl = $('#lvslider'), rowS = $('#lvsrow');
@@ -540,10 +551,16 @@
     $('#lvlab').hidden = !W.LAB[O.kind];
     drawStage(); renderAblate(); renderFaq();
   }
-  const syncChips = () => $('#lvtoks').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.j === tok));
-  function animateTo(target, dur = 1200) { const k = K[O.kind], t0 = tval, s0 = performance.now(); stopPlay(); const step = now => { const f = Math.min(1, (now - s0) / dur), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; tval = lerp(t0, target, e); $('#lvslider').value = Math.round(tval / k.tmax * 1000); drawStage(); if (f < 1) playT = requestAnimationFrame(step); else playT = null; }; playT = requestAnimationFrame(step); }
-  function stopPlay() { if (playT) cancelAnimationFrame(playT); playT = null; }
-  function playAll() { const k = K[O.kind]; tval = 0; drawStage(); let n = 0; const next = () => { if (n >= k.tmax) return; n++; animateTo(n, 1400); setTimeout(() => { if (O.kind === kindNow) next(); }, 1900); }; const kindNow = O.kind; next(); }
+  const syncChips = () => $('#lvtoks').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.j === tok); b.setAttribute('aria-pressed', +b.dataset.j === tok); });
+  function animateTo(target, dur = 1200) { const k = K[O.kind], t0 = tval, s0 = performance.now(); if (playT) cancelAnimationFrame(playT); if (W.calm()) dur = 1; const step = now => { const f = Math.min(1, (now - s0) / dur), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; tval = lerp(t0, target, e); $('#lvslider').value = Math.round(tval / k.tmax * 1000); drawStage(); if (f < 1) playT = requestAnimationFrame(step); else playT = null; }; playT = requestAnimationFrame(step); }
+  function stopPlay() { vez.cancel(); clearTimeout(chain); if (playT) cancelAnimationFrame(playT); playT = null; playingAll = false; W.playIcon($('#lvplay'), false); }
+  function playAll() {
+    stopPlay(); const k = K[O.kind], t = vez.next(); if (k.temp) return; let n = 0; playingAll = true; W.playIcon($('#lvplay'), true);
+    if (Math.round(tval) >= k.tmax) tval = 0; else n = Math.floor(tval + 1e-6); // no fim recomeça; no meio continua de onde parou
+    drawStage();
+    const next = () => { if (!vez.valid(t)) return; if (n >= k.tmax) { stopPlay(); return; } n++; animateTo(n, 1400); chain = setTimeout(next, n >= k.tmax ? 1450 : 1900); };
+    next();
+  }
 
   /* qual camada para cada estação do mapa */
   W.layerOf = st => { const n = st.name;
@@ -568,16 +585,16 @@
   $('#lvnext').onclick = () => gotoStation(O.st + 1);
   $('#lv3d').onclick = () => W.push(DIVE3D[O.kind], { layer: O.layer || 0, final: O.which === 'f', norm2: O.which === 2 });
   $('#lvlab').onclick = () => W.push('lab', { tab: W.LAB[O.kind] });
-  $('#lvplay').onclick = () => playAll();
+  $('#lvplay').onclick = () => (playingAll ? stopPlay() : playAll());
 
   W.scenes.camada = {
     kind: 'layer',
     enter(o = {}) {
       W.root.clear(); const same = O.kind === o.kind && O.layer === o.layer && O.which === o.which; O = Object.assign({}, o);
       if (!K[O.kind]) O.kind = 'norm';
-      if (!same) { tval = K[O.kind] && K[O.kind].temp ? 1 : 0; quizPick = null; abl = false; offHeads = new Set(); }
+      stopPlay(); if (!same) { tval = K[O.kind] && K[O.kind].temp ? 1 : 0; quizPick = null; abl = false; offHeads = new Set(); }
       W.curStep = () => 0; $('#lvpage').hidden = false; render(); $('#lvmain').scrollTop = 0;
-      if (!same) setTimeout(() => { if (W.curName !== 'camada') return; if (K[O.kind].temp) return; if (K[O.kind].tmax > 1) playAll(); else animateTo(1, 1400); }, 500);
+      if (!same) { clearTimeout(chain); const t = vez.next(); chain = setTimeout(() => { if (W.curName === 'camada' && vez.valid(t)) playAll(); }, 500); }
     },
     leave() { stopPlay(); $('#lvpage').hidden = true; },
     key(e) {

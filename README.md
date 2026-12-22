@@ -40,6 +40,7 @@ O botão **modelo** troca entre três tamanhos (mini, médio, grande), todos tre
 | `engine.js` | forward do Transformer, com o registro de cada etapa |
 | `autograd.js` | autodiferenciação e otimizador (AdamW) para o treino |
 | `model.js` | vocabulário, corpus, tamanhos de modelo |
+| `logic.js` | regras da interface sem desenho, com teste (frase válida, quem tem a vez, linhas do mapa) |
 | `core.js` | cena 3D, câmera, navegação entre cenas |
 | `frame.js` | enquadramento automático e rótulos 3D sem sobreposição (ver `docs/politica-3d.md`) |
 | `map.js` | o mapa 3D |
@@ -50,13 +51,15 @@ O botão **modelo** troca entre três tamanhos (mini, médio, grande), todos tre
 | `faq.js` | dúvidas comuns |
 | `boot.js` | tela inicial e treino |
 
+Para mudar a aparência, leia antes `DESIGN.md`. Para trabalhar com o Claude, `CLAUDE.md`.
+
 ## Testes
 
 ```bash
 node tests/run.js
 ```
 
-São as contas do modelo. Para as telas há um teste visual, que abre o site num navegador, procura textos cortados ou sobrepostos, rótulos 3D fora da tela e fórmulas com erro, e guarda uma imagem de cada tela:
+São as contas do modelo e a lógica da interface. Para as telas há um teste visual, que abre o site num navegador, procura textos cortados ou sobrepostos, rótulos 3D fora da tela e fórmulas com erro, e guarda uma imagem de cada tela:
 
 ```bash
 npm i -D playwright && npx playwright install chromium   # só na primeira vez

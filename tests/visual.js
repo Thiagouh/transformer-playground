@@ -46,6 +46,9 @@ const audit = p => p.evaluate(() => {
   const HUD = ['#topbar', '#card', '#narr', '#rail', '#chips', '.hud.bc.map-only', '.hud.bc.dive-only', '#insetbox', '#legend', '#badge', '.hint', '#faqref', '#mpanel', '#sentwarn'];
   const H = HUD.map(s => [s, document.querySelector(s)]).filter(x => x[1] && deepVis(x[1])).map(x => [x[0], x[1].getBoundingClientRect()]);
   for (let i = 0; i < H.length; i++) { const r = H[i][1]; if (r.left < -2 || r.right > innerWidth + 2 || r.top < -2 || r.bottom > innerHeight + 2) out.push(`HUD fora da tela ${H[i][0]} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); for (let j = i + 1; j < H.length; j++) if (ov(r, H[j][1]) > 0.02 && !/sentwarn|mpanel/.test(H[i][0] + H[j][0])) out.push(`HUD sobreposto ${H[i][0]} × ${H[j][0]} ${ov(r, H[j][1]).toFixed(2)}`); }
+  /* dentro da barra de cima: marca, título, frase, modos e botões não podem se cobrir */
+  const B = [...document.querySelectorAll('#topbar .brand, #topbar .dtitle, #topbar .sentbox, #topbar .seg button, #topbar .ic, #topbar .pillbtn')].filter(e => deepVis(e) && !e.closest('.moremenu')).map(e => ['#' + (e.id || e.className || e.textContent), e.getBoundingClientRect()]);
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (ov(B[i][1], B[j][1]) > 0.03) out.push(`barra de cima: ${B[i][0]} × ${B[j][0]}`);
   document.querySelectorAll('button,span,b,h1,h2,p,small,label,td,select').forEach(e => { if (!e.textContent.trim() || !deepVis(e)) return; const s = getComputedStyle(e); if (/hidden|clip/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 2) out.push(`texto cortado <${e.tagName}#${e.id}.${e.className}> "${e.textContent.trim().slice(0, 40)}"`); });
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push('página rola para o lado');
   document.querySelectorAll('svg').forEach(svg => { if (!/ssvg|lvsvg|xsvg/.test(svg.id) && !svg.dataset.audit || !deepVis(svg)) return; const box = svg.getBoundingClientRect();

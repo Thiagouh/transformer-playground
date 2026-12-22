@@ -306,6 +306,9 @@
     return v;
   }
   let playTimer = null;
+  // quem navega à mão assume o controle: a reprodução automática para, em vez de levar a pessoa embora logo depois
+  function pause() { clearTimeout(playTimer); S.playing = false; }
+  const goBy = (k, animate) => { pause(); return go(k, animate); };
   function go(k, animate = true) {
     if (!S.stations.length) return;
     k = Math.max(-1, Math.min(S.stations.length - 1, k));
@@ -314,7 +317,7 @@
     if (k === -1) { W.fly(overview(), 1600); renderHud(); return; }
     const st = S.stations[k]; W.fly(viewOf(st));
     let dur = 600;
-    if (animate && forward) dur = animateStation(st);
+    if (animate && forward && !W.calm()) dur = animateStation(st);
     renderHud();
     return dur;
   }
@@ -346,9 +349,12 @@
      Só as estações mudam de lugar; estradas e pisos do caminho reto somem enquanto isso. */
   let straight = [], rowsOn = false;
   const st0 = o => { straight.push(o); o.visible = !rowsOn; };
-  const rowW = () => Math.min(S.spanZ, 12), rowZ = r => r * (rowW() + 5.5);
+  const rowW = () => Math.min(S.spanZ, 12), rowGap = () => { const h = S.stations.map(st => st.top).sort((a, b) => a - b); return Math.max(5.5, 1.3 * h[Math.floor(h.length * 0.8)]); }, rowZ = r => r * (rowW() + rowGap()); // pilhas mais altas (modelo grande) pedem fileiras mais afastadas
+  const foldNow = () => innerWidth <= 640 && innerHeight > innerWidth; // celular em pé: cada bloco em duas linhas
+  let ROWS = [], fold = false;
+  const rowOf = k => ROWS.findIndex(r => r.items.includes(k));
   const SHORT = [[/Tabela/, 'Tabela E'], [/Mistura/, 'Mistura'], [/W_O/, 'W_O'], [/expansão/, 'MLP: abre'], [/projeção/, 'MLP: fecha']];
-  const homeOf = (st, k) => { const r = regionOf(st, k), first = S.stations.findIndex((q, n) => regionOf(q, n) === r); return rowsOn ? [st.x - S.stations[first].x, rowZ(r)] : [st.x, 0]; };
+  const homeOf = (st, k) => { const r = rowOf(k); return rowsOn ? [st.x - S.stations[ROWS[r].items[0]].x, rowZ(r)] : [st.x, 0]; };
   function setRows(on, ms) {
     if (on === rowsOn && ms) return; rowsOn = on;
     straight.forEach(o => { o.visible = !on; });
@@ -358,19 +364,21 @@
   const atHome = f => { const now = S.stations.map(st => st.group.position.clone()); S.stations.forEach(st => { if (st.home) st.group.position.set(st.home[0], 0, st.home[1]); }); const v = f(); S.stations.forEach((st, k) => st.group.position.copy(now[k])); return v; };
   function addShort() {
     S.stations.forEach((st, k) => { const s = SHORT.find(q => q[0].test(st.name)), l = label(s ? s[1] : st.name.replace(/^Bloco \d+ · /, ''), { size: 1.7, color: st.color, weight: 700 });
-      l.position.set(0, st.top + 2.4, 0); Object.assign(l.userData, { pri: 2, tip: `ir para: ${st.name}`, onClick: () => go(k) }); W.pickables.push(l); l.visible = S.cur === -1; st.group.add(l); st.short = l; });
+      // o rótulo fica acima do cubo que aparece mais alto na tela (a câmera vê de cima, então o que está no fundo sobe)
+      const sz = st.wide ? 0.5 : st.lanes ? rowW() / S.spanZ : 1, cz = st.cubes.map(c => c.position.z * sz), z0 = Math.min(0, ...cz), up = Math.max(st.top, ...st.cubes.map((c, j) => c.position.y - cz[j] + z0));
+      l.position.set(0, up + 1.7, z0 / sz); Object.assign(l.userData, { pri: 2, tip: `ir para: ${st.name}`, onClick: () => goBy(k) }); W.pickables.push(l); l.visible = S.cur === -1; st.group.add(l); st.short = l; });
     // liga o fim de cada linha ao começo da seguinte
-    for (let r = 0; r + 1 < REG.length; r++) { const row = S.stations.filter((st, k) => regionOf(st, k) === r), x1 = row[row.length - 1].x - row[0].x + 3, z0 = rowZ(r), z1 = rowZ(r + 1), zm = z0 + rowW() / 2 + 0.9;
-      const g = new T3.Group(); g.add(W.line([[x1 - 1, -1, z0], [x1 + 1.2, -1, z0], [x1 + 1.2, -1, zm], [-5.5, -1, zm], [-5.5, -1, z1]], REGCOL[r + 1], { op: 0.9 }), W.arrow([-5.5, -1, z1], [-2.6, -1, z1], REGCOL[r + 1], { r: 0.12, head: 0.9 })); g.visible = rowsOn; W.root.add(g); REGL.push(g); }
+    for (let r = 0; r + 1 < ROWS.length; r++) { const row = ROWS[r].items.map(k => S.stations[k]), col = REGCOL[ROWS[r + 1].region], x1 = row[row.length - 1].x - row[0].x + 3, z0 = rowZ(r), z1 = rowZ(r + 1), zm = z0 + rowW() / 2 + 0.9;
+      const g = new T3.Group(); g.add(W.line([[x1 - 1, -1, z0], [x1 + 1.2, -1, z0], [x1 + 1.2, -1, zm], [-5.5, -1, zm], [-5.5, -1, z1]], col, { op: 0.9 }), W.arrow([-5.5, -1, z1], [-2.6, -1, z1], col, { r: 0.12, head: 0.9 })); g.visible = rowsOn; W.root.add(g); REGL.push(g); }
   }
   function addRegions() {
-    setRegions(); rowsOn = false; straight = S.floors.slice();
+    setRegions(); fold = foldNow(); ROWS = W.L.mapRows(S.stations, regionOf, fold); rowsOn = false; straight = S.floors.slice();
     const zf = S.spanZ / 2 + 1.4;
     REG.forEach((name, r) => {
       const sts = S.stations.filter((st, k) => regionOf(st, k) === r); if (!sts.length) return;
       const x0 = sts[0].x - 2.5, x1 = sts[sts.length - 1].x + 2.5, cx = (x0 + x1) / 2;
       const pl = new T3.Mesh(new T3.PlaneGeometry(x1 - x0, S.spanZ + 2), new T3.MeshBasicMaterial({ color: REGCOL[r], transparent: true, opacity: 0.05, depthWrite: false })); pl.rotation.x = -Math.PI / 2; pl.position.set(cx, -1.22, 0.6); W.root.add(pl); st0(pl);
-      const lb = label(r === 0 ? 'Entrada' : r === REG.length - 1 ? 'Saída' : `Bloco ${r}`, { size: 3.4, color: REGCOL[r], weight: 800 }); lb.center.set(1, 0.5); lb.position.set(-7, 1.5, rowZ(r)); lb.userData.pri = 3; lb.visible = S.cur === -1; W.root.add(lb); REGL.push(lb);
+      const lb = label(r === 0 ? 'Entrada' : r === REG.length - 1 ? 'Saída' : `Bloco ${r}`, { size: 3.4, color: REGCOL[r], weight: 800 }); lb.center.set(1, 0.5); lb.position.set(-7, 1.5, rowZ(ROWS.findIndex(q => q.region === r))); lb.userData.pri = 3; lb.visible = S.cur === -1; W.root.add(lb); REGL.push(lb);
     });
   }
   const DN = ['d1', 'd2', 'd3', 'd4'];
@@ -434,7 +442,7 @@
 
   /* ============ interação ============ */
   function selectCell(m) {
-    const k = S.stations.indexOf(m.userData.st); S.sel = m;
+    const k = S.stations.indexOf(m.userData.st); pause(); S.sel = m;
     if (k !== S.cur) { S.cur = k; setVisibility(); W.fly(viewOf(m.userData.st)); }
     if (!W.S.explain) W.toggleExplain();
     renderHud();
@@ -443,21 +451,22 @@
     let words = M.encode(W.S.text).map(t => t.word).concat(w);
     if (words.length > M.CFG.T) words = words.slice(words.length - M.CFG.T);
     W.S.text = words.join(' '); $('#sent').value = W.S.text; W.compute();
-    build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.cur = -1; go(-1); setTimeout(() => { if (!S.playing) togglePlay(); }, 900);
+    build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.cur = -1; go(-1); clearTimeout(playTimer); playTimer = setTimeout(() => { if (W.curName === 'mapa' && !S.playing) togglePlay(); }, 900); // se a pessoa sair antes, nada toca escondido
   }
   function renderDots() {
     const d = $('#dots'); d.replaceChildren();
-    S.stations.forEach((st, k) => { const b = document.createElement('button'); b.className = 'dot' + (k && regionOf(st, k) !== regionOf(S.stations[k - 1], k - 1) ? ' rstart' : ''); b.title = st.name; b.style.setProperty('--c', st.color); b.onclick = () => go(k, k === S.cur + 1); d.append(b); });
+    S.stations.forEach((st, k) => { const b = document.createElement('button'); b.className = 'dot' + (k && regionOf(st, k) !== regionOf(S.stations[k - 1], k - 1) ? ' rstart' : ''); b.title = st.name; b.style.setProperty('--c', st.color); b.setAttribute('aria-label', `Estação ${k + 1}: ${st.name}`); b.onclick = () => goBy(k, k === S.cur + 1); d.append(b); });
   }
   function renderHud() {
     const st = S.stations[S.cur];
-    $('#stname').textContent = S.cur === -1 ? 'Visão geral · aperte ▶ ou clique numa estação' : st.name;
+    $('#stname').textContent = S.cur === -1 ? (W.narrowPortrait ? 'Toque em ▶ ou numa estação' : 'Visão geral · aperte ▶ ou clique numa estação') : st.name;
     $('#streg').textContent = S.cur === -1 ? '' : REG[regionOf(st, S.cur)];
     $('#stnum').textContent = S.cur === -1 ? '' : `${S.cur + 1}/${S.stations.length}`;
     const nx = S.stations[S.cur + 1]; $('#stnext').textContent = nx ? `próxima → ${nx.name}` : 'fim: a palavra foi escolhida';
     updateInset();
-    $('#play').textContent = S.playing ? '❚❚' : '▶';
-    [...$('#dots').children].forEach((b, k) => { b.classList.toggle('on', k === S.cur); b.classList.toggle('done', k < S.cur); });
+    W.playIcon($('#play'), S.playing, 'Percorrer o mapa');
+    [...$('#dots').children].forEach((b, k) => { b.classList.toggle('on', k === S.cur); b.classList.toggle('done', k < S.cur); if (k === S.cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    $('#prev').disabled = S.cur < 0; $('#next').disabled = S.cur >= S.stations.length - 1;
     const card = $('#card');
     if (!W.S.explain || S.cur < 0) { card.hidden = true; return; }
     card.hidden = false;
@@ -477,9 +486,11 @@
   }
   const setNum = () => { $('#bnum').textContent = W.S.num ? 'cubos: números' : 'cubos: cores'; $('#bnum').classList.toggle('on', !!W.S.num); };
   try { W.S.num = localStorage.getItem('t3-num') === '1'; } catch (e) {}
-  $('#bnum').onclick = () => { W.S.num = !W.S.num; try { localStorage.setItem('t3-num', W.S.num ? '1' : '0'); } catch (e) {} setNum(); if (W.curName !== 'mapa') return; const k = S.cur; build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); }); S.cur = k; setRows(k === -1, 0); setVisibility(); W.fly(k >= 0 ? viewOf(S.stations[k]) : overview(), 600); renderHud(); };
+  $('#bnum').onclick = () => { W.S.num = !W.S.num; try { localStorage.setItem('t3-num', W.S.num ? '1' : '0'); } catch (e) {} setNum(); if (W.curName !== 'mapa') return; again(600); };
+  // refaz o mapa sem sair do lugar (trocou o desenho dos números ou virou o celular)
+  function again(ms) { const k = S.cur; build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); }); S.cur = k; setRows(k === -1, 0); setVisibility(); W.fly(k >= 0 ? viewOf(S.stations[k]) : overview(), ms); renderHud(); }
   setNum();
-  $('#prev').onclick = () => go(S.cur - 1, false); $('#next').onclick = () => go(S.cur + 1, true); $('#play').onclick = togglePlay;
+  $('#prev').onclick = () => goBy(S.cur - 1, false); $('#next').onclick = () => goBy(S.cur + 1, true); $('#play').onclick = togglePlay;
   $('#cclose').onclick = () => { if (W.S.explain) W.toggleExplain(); };
 
   // LaTeX de cada estação
@@ -521,7 +532,7 @@
         const p = [[ln.from.x + 1.7, 0], [ln.a.x - 2.2, z], [ln.b.x + 2.0, z], [ln.to.x - 1.7, 0]];
         ribbon(p, 0.45, col, 0.22); chev(p.slice(0, 2), col, kq - 1); chev([p[1], p[2]], col, kq); chev(p.slice(2), col, ko - 1); } });
   }
-  function roadHook(now) { chevrons.forEach(c => { const t = (now / 2600 + c.off) % 1; c.m.position.set(c.a[0] + (c.b[0] - c.a[0]) * t, -0.95, c.a[1] + (c.b[1] - c.a[1]) * t); c.m.material.opacity = (c.k < S.cur || S.cur === -1 ? 0.85 : c.k === S.cur ? 1 : 0.15) * Math.sin(Math.PI * t); }); }
+  function roadHook(now) { if (W.calm()) now = 0; chevrons.forEach(c => { const t = (now / 2600 + c.off) % 1; c.m.position.set(c.a[0] + (c.b[0] - c.a[0]) * t, -0.95, c.a[1] + (c.b[1] - c.a[1]) * t); c.m.material.opacity = (c.k < S.cur || S.cur === -1 ? 0.85 : c.k === S.cur ? 1 : 0.15) * Math.sin(Math.PI * t); }); }
 
   /* ============ passar o mouse: de onde vem este número? ============ */
   let HL = null;
@@ -544,6 +555,7 @@
     HL.timers.push(setTimeout(run, 380)); HL.timers.push(setInterval(run, 2600));
   }
   function calcAnim(m, srcs, g, tp) {
+    if (W.calm()) return; // sem partículas; as linhas de origem continuam acesas
     const now = performance.now();
     srcs.forEach((s, n) => {
       const a = s.c.getWorldPosition(new T3.Vector3()), mid = a.clone().lerp(tp, 0.5); mid.y += 1 + Math.random();
@@ -631,6 +643,7 @@
     grip.addEventListener('pointerup', e => { if (!rs) return; rs = null; W.insetResized = true; setTimeout(() => { W.insetResized = false; }, 50); const r = box.getBoundingClientRect(); try { localStorage.setItem('t3-inset', JSON.stringify([r.width, r.height])); } catch (er) { /* ok */ } });
     grip.addEventListener('click', e => e.stopPropagation());
   }
+  $('#insetbox').addEventListener('keydown', e => { if (e.target === $('#insetbox') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); $('#insetbox').click(); } });
   $('#insetbox').onclick = () => { if (W.insetResized) return; const k = S.cur, st = S.stations[k]; let step = 1; if (/Entrada X|Posição/.test(st.name)) step = 2; else if (st.block != null) step = 3 + st.block * 2 + (/MLP|Residual 2|Norm 2/.test(st.name) ? 1 : 0); else if (k > 5) step = 7; else if (k < 2) step = 0; W.mapReturn = { cur: k }; W.push('espaco', { step }); };
 
   W.scenes.mapa = {
@@ -645,11 +658,11 @@
     },
     leave() { W.frameHooks.delete(runAnims); W.frameHooks.delete(roadHook); unhl(); W.inset.active = false; $('#insetbox').hidden = true; clearAnims(); S.playing = false; clearTimeout(playTimer); $('#card').hidden = true; },
     onExplain() { renderHud(); W.refit(500); },
-    refit(ms) { W.fly(S.cur >= 0 ? viewOf(S.stations[S.cur]) : overview(), ms); },
+    refit(ms) { if (fold !== foldNow()) { again(ms); return; } W.fly(S.cur >= 0 ? viewOf(S.stations[S.cur]) : overview(), ms); },
     recenter() { S.zoom = 1; this.refit(600); },
     rebuild() { build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); }); S.cur = -1; go(-1); },
     key(e) {
-      if (e.key === 'ArrowRight') { go(S.cur + 1, true); return true; } if (e.key === 'ArrowLeft') { go(S.cur - 1, true); return true; }
+      if (e.key === 'ArrowRight') { goBy(S.cur + 1, true); return true; } if (e.key === 'ArrowLeft') { goBy(S.cur - 1, true); return true; }
       if (e.key === '+' || e.key === '-') { S.zoom = Math.max(0.35, Math.min(3, S.zoom * (e.key === '+' ? 0.8 : 1.25))); if (S.cur >= 0) W.fly(viewOf(S.stations[S.cur]), 350); else W.fly(overview(), 350); return true; }
       if (e.key === ' ') { togglePlay(); return true; } if (e.key === 'Enter' && S.cur >= 0) { enter(S.stations[S.cur]); return true; }
       if (e.key === 'Escape') { if (W.S.explain) W.toggleExplain(); return true; } return false;

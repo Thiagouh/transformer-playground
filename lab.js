@@ -15,8 +15,8 @@
   const narrow = () => innerWidth <= 760;
   const tx = (g, s, x, y, o = {}) => W.svg.tx(g, s, x, y, Object.assign({}, o, { size: (o.size || 13) * F }));
   const box = (g, x, y, w, h, o = {}) => el('rect', Object.assign({ x, y, width: Math.max(0, w), height: Math.max(0, h), rx: o.rx == null ? 6 : o.rx }, o), g);
-  const click = (g, f, tip) => { g.setAttribute('style', 'cursor:pointer'); g.addEventListener('click', f); if (tip) el('title', {}, g).textContent = tip; return g; };
-  const stop = () => { clearInterval(timer); timer = null; cancelAnimationFrame(anim); anim = null; const b = $('#labplay'); if (b) b.textContent = '▶'; };
+  const click = (g, f, tip) => { W.press(g, tip || g.textContent, f); if (tip) el('title', {}, g).textContent = tip; return g; };
+  const stop = () => { clearInterval(timer); timer = null; cancelAnimationFrame(anim); anim = null; const b = $('#labplay'); if (b) W.playIcon(b, false); };
   const words = () => W.S.words, last = () => W.S.tr.T - 1;
   const best = p => p.reduce((b, v, j) => (v > p[b] ? j : b), 0);
   const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
@@ -78,7 +78,7 @@
         tx(b, `bloco ${l + 1} · cabeça ${h + 1}`, x + sz / 2, y - 16, { size: Math.min(12, w / 11), weight: 700, fill: off ? '#FCA5A5' : COL.att });
         range(n).forEach(i => range(n).forEach(j => { const r = box(b, x + j * cs, y + i * cs, cs - 1.5, cs - 1.5, { rx: 2, fill: j > i ? '#111833' : mix('#1A2340', COL.att, Math.sqrt(A.A[i][j])), opacity: off ? 0.25 : 1 }); if (j <= i) el('title', {}, r).textContent = `“${words()[i]}” olha ${pct(A.A[i][j])} para “${words()[j]}”`; }));
         const e = eff[k]; tx(b, off ? 'desligada' : (sz > 110 ? 'sem ela: ' : '') + (Math.abs(e) < 0.0005 ? '0 pp' : `${e > 0 ? '+' : '−'}${Math.abs(e * 100).toFixed(Math.abs(e) < 0.0995 ? 1 : 0)} pp`), x + sz / 2, y + sz + 13, { size: 11.5, mono: true, fill: off ? '#FCA5A5' : Math.abs(e) > 0.05 ? '#FDE68A' : '#8A94B8' });
-        click(b, () => { off ? hd.off.delete(k) : hd.off.add(k); draw(); });
+        W.press(b, `Bloco ${l + 1}, cabeça ${h + 1}: ligar ou desligar`, () => { off ? hd.off.delete(k) : hd.off.add(k); draw(); }).setAttribute('aria-pressed', !off);
         if (!narrow() && h % cols === 0) words().forEach((s, i) => tx(g, s.length > 9 ? s.slice(0, 8) + '…' : s, left - 2 + (w - sz) / 2 - 12, y + i * cs + cs / 2, { anchor: 'end', mono: true, size: Math.min(12, Math.max(9.5, cs * 0.7)), fill: W.tokColor(i) })); }));
       // previsão com e sem
       const p0 = tr.probs[last()], p1 = hd.off.size ? E.forward(W.S.model, W.S.ids, Object.assign({}, W.FLAGS, { disabledHeads: [...hd.off] })).probs[last()] : p0;
@@ -179,7 +179,7 @@
         else { tx(g, title, left - 14, y + 30, { anchor: 'end', size: 14.5, weight: 700, fill: '#EAF0FF' }); tx(g, sub, left - 14, y + 52, { anchor: 'end', size: 11.5, fill: '#A5B4D6' }); }
         ids.forEach((id, i) => { const on = i < s, nw = on && isNew(i), x = X(i), ww = cw - 8, b = el('g', { opacity: on ? 1 : 0.25 }, g);
           box(b, x - ww / 2, y, ww, 104, { fill: nw ? '#3B2A05' : '#0D1430', stroke: nw ? '#FACC15' : '#2A3560', 'stroke-width': nw ? 2.5 : 1, 'stroke-dasharray': on ? 'none' : '4 4', rx: 10 });
-          tx(b, V[id], x, y + 17, { mono: true, weight: 700, size: Math.min(13.5, ww / (V[id].length * 0.62) / F), fill: on ? '#EAF0FF' : '#6B7699' });
+          tx(b, V[id], x, y + 17, { mono: true, weight: 700, size: Math.min(13.5, ww / (V[id].length * 0.62) / F), fill: on ? '#EAF0FF' : '#7D88AF' });
           if (on) [['K', h0.K[i], RK, COL.k], ['V', h0.V[i], RV, COL.v]].forEach(([nm, v, R, col], q) => { const yy = y + 32 + q * 24, cc = (ww - 26 * F) / v.length; tx(b, nm, x - ww / 2 + 11, yy + 10, { size: 12, weight: 800, fill: col }); v.forEach((a, d) => box(b, x - ww / 2 + 21 * F + d * cc, yy, cc - 3, 19, { fill: vcol(a, R), opacity: nw ? 1 : 0.55, rx: 4 })); });
           if (on && !(ww < 70 && !nw)) tx(b, nw ? 'calcula' : 'guardado', x, y + 92, { size: Math.min(11.5, ww / 6), weight: 600, fill: nw ? '#FACC15' : '#8A94B8' }); });
       };
@@ -253,7 +253,7 @@
     },
   };
   const fmtX = r => (r >= 1e6 ? `${Math.round(r / 1e6).toLocaleString('pt-BR')} milhões de` : Math.round(r).toLocaleString('pt-BR'));
-  function glide(to) { const a = sc.z, t0 = performance.now(), step = now => { const f = Math.min(1, (now - t0) / 1400), e = f * f * (3 - 2 * f); sc.z = a + (to - a) * e; sync(); draw(); if (f < 1) anim = requestAnimationFrame(step); }; anim = requestAnimationFrame(step); }
+  function glide(to) { if (W.calm()) { sc.z = to; sync(); draw(); return; } const a = sc.z, t0 = performance.now(), step = now => { const f = Math.min(1, (now - t0) / 1400), e = f * f * (3 - 2 * f); sc.z = a + (to - a) * e; sync(); draw(); if (f < 1) anim = requestAnimationFrame(step); }; anim = requestAnimationFrame(step); }
 
   /* ---------- controles ---------- */
   let syncs = [];
@@ -261,7 +261,7 @@
   function slider(c, o) { const w = document.createElement('label'); w.className = 'labsl'; w.innerHTML = `<span>${o.label}</span><input id="${o.id}" type="range" min="${o.min}" max="${o.max}" step="${o.step}"><b></b>`; c.append(w); const i = w.querySelector('input'), b = w.querySelector('b');
     const up = () => { i.value = Math.max(o.min, o.get()); b.textContent = o.show(+i.value); }; syncs.push(up); up(); i.oninput = () => { stop(); o.set(+i.value); b.textContent = o.show(+i.value); draw(); }; }
   function btn(c, s, f, pri) { const b = document.createElement('button'); b.className = 'lvbtn' + (pri ? ' labpri' : ''); b.textContent = s; b.onclick = () => { stop(); f(); }; c.append(b); }
-  function run(ms, f) { $('#labplay').textContent = '❚❚'; const tick = () => { const go = f(); sync(); draw(); if (!go) stop(); }; timer = setInterval(tick, ms / (W.S.speed || 1)); tick(); }
+  function run(ms, f) { W.playIcon($('#labplay'), true); const tick = () => { const go = f(); sync(); draw(); if (!go) stop(); }; timer = setInterval(tick, ms / (W.S.speed || 1)); tick(); }
 
   /* ---------- página ---------- */
   function draw() {
@@ -272,11 +272,11 @@
   function render() {
     stop(); const t = T[tab], c = $('#labctl'); syncs = [];
     $('#labpage').style.setProperty('--lc', t.col);
-    $('#labtabs').innerHTML = Object.entries(T).map(([k, x]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${x.name}</button>`).join('');
+    $('#labtabs').innerHTML = Object.entries(T).map(([k, x]) => `<button role="tab" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${x.name}</button>`).join('');
     $('#labtabs').querySelectorAll('button').forEach(b => { b.onclick = () => { tab = b.dataset.tab; W.curOpts = Object.assign({}, W.curOpts, { tab }); render(); }; });
     const on = $('#labtabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     $('#labq').textContent = t.q; c.replaceChildren();
-    if (t.play) { const b = document.createElement('button'); b.id = 'labplay'; b.className = 'lvbtn round'; b.textContent = '▶'; b.title = 'passo a passo (espaço)'; b.onclick = toggle; c.append(b); }
+    if (t.play) { const b = document.createElement('button'); b.id = 'labplay'; b.className = 'lvbtn round'; W.playIcon(b, false); b.title = 'passo a passo (espaço)'; b.onclick = toggle; c.append(b); }
     t.ctl(c);
     const s = SRC[t.src]; $('#labfoot').innerHTML = `<span>${esc(t.foot)}</span>${s ? `<a href="${s[1]}" target="_blank" rel="noopener">ideia do ${s[0]} ↗</a>` : ''}`;
     draw();
@@ -293,7 +293,7 @@
       if (e.key === 'Escape') { W.back(); return true; }
       if (e.key === ' ') { toggle(); return true; }
       const ks = Object.keys(T), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (d) { tab = ks[(ks.indexOf(tab) + d + ks.length) % ks.length]; render(); return true; }
+      if (d) { const had = document.activeElement && document.activeElement.closest('#labtabs'); tab = ks[(ks.indexOf(tab) + d + ks.length) % ks.length]; render(); if (had) $('#labtabs .on').focus(); return true; }
       return false;
     },
   };
