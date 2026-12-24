@@ -833,3 +833,14 @@ h1,h2{text-wrap:balance}
 .wvoc{background:none;border:0;padding:4px 0;margin:2px 0 4px;color:#93C5FD;font:inherit;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media (pointer:coarse){.wvoc{padding:9px 0}}
 @media (max-height:480px){#vpanel{display:block;top:12px;max-height:calc(100dvh - 24px);overflow:auto}#vpanel[hidden]{display:none}#vlist{overflow:visible}}
+
+/* título da etapa longo (ex.: "LM Head: do vetor à próxima palavra") empurrava a frase por cima dos modos: os modos ficam com a largura inteira deles, a frase com a dela, e o título encolhe com reticências */
+@media (min-width:1101px){
+  #topbar{grid-template-columns:minmax(200px,1fr) auto minmax(max-content,1fr)} /* 200px: a marca e o ← nunca somem */
+  #topbar .tbl{overflow:hidden}
+  #topbar #sent,#topbar #sent:focus,body[data-scene=dive] #topbar #sent,body[data-scene=lab] #topbar #sent{min-width:150px;max-width:max(150px,min(440px,100vw - 960px));field-sizing:content} /* a caixa acompanha a frase (onde o navegador sabe fazer isso) */
+}
+/* #narr e #card com mais texto abaixo da borda: a borda de baixo some num degradê (frame.js põe .more) */
+#narr.more,#card.more{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 34px),#0000);mask-image:linear-gradient(180deg,#000 calc(100% - 34px),#0000)}
+/* celular deitado: Avançado e Dúvidas saem da barra (continuam no menu ⋯ "Ir para") para a frase não ficar cortada em "o ga" */
+@media (max-height:500px) and (orientation:landscape) and (max-width:900px){#topnav #badv,#topnav #bfaq{display:none}}

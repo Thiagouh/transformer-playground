@@ -284,8 +284,10 @@
   /* ---------- dados do modelo ---------- */
   // textos escritos para o modelo mini (d=4, 2 cabeças, 2 blocos, MLP 4→8) se ajustam ao tamanho atual
   W.dimText = t => { if (typeof t !== 'string' || !W.S.model) return t; const { d, H, L, dff } = W.S.model.cfg; if (d === 4 && H === 2 && L === 2 && dff === 8) return t;
-    return t.replace(/\b4 (números|coordenadas|dimensões|entradas|características)/g, `${d} $1`).replace(/\b4D\b/g, `${d}D`).replace(/\b4×2\b/g, `${d}×2`).replace(/\(4\)/g, `(${d})`).replace(/\(8\)/g, `(${dff})`)
-      .replace(/\b8 (neurônios|detectores|valores)/g, `${dff} $1`).replace(/\bduas cabeças/g, `${H} cabeças`).replace(/\b2 cabeças/g, `${H} cabeças`).replace(/\b2 blocos/g, `${L} blocos`).replace(/4 → 8/g, `${d} → ${dff}`).replace(/8 → 4/g, `${dff} → ${d}`); };
+    // uma passada só: trocar em cadeia fazia "(4)" virar "(8)" e depois "(32)" no modelo médio
+    const R = [[/^4 (números|coordenadas|dimensões|entradas|características)$/, m => `${d} ${m.slice(2)}`], [/^4D$/, () => `${d}D`], [/^4×2$/, () => `${d}×2`], [/^\(4\)$/, () => `(${d})`], [/^\(8\)$/, () => `(${dff})`],
+      [/^8 (neurônios|detectores|valores)$/, m => `${dff} ${m.slice(2)}`], [/^(duas|2) cabeças$/, () => `${H} cabeças`], [/^2 blocos$/, () => `${L} blocos`], [/^4 → 8$/, () => `${d} → ${dff}`], [/^8 → 4$/, () => `${dff} → ${d}`]];
+    return t.replace(/\b4 (?:números|coordenadas|dimensões|entradas|características)|\b4D\b|\b4×2\b|\(4\)|\(8\)|\b8 (?:neurônios|detectores|valores)|\bduas cabeças|\b2 cabeças|\b2 blocos|4 → 8|8 → 4/g, m => { const r = R.find(([re]) => re.test(m)); return r ? r[1](m) : m; }); };
   W.dimTex = t => { if (typeof t !== 'string' || !W.S.model) return t; const d = W.S.model.cfg.d; if (d === 4) return t; return t.replace(/\\mathbb\{R\}\^4/g, `\\mathbb{R}^{${d}}`).replace(/\\mathbb\{R\}\^\{4(?!\d)/g, `\\mathbb{R}^{${d}`).replace(/30\\times 4/g, `30\\times ${d}`); };
   // palavra fora do vocabulário → palavra do vocabulário mais parecida (sem acento ou até 1-2 letras de diferença); '' = remover; null = nenhuma
   W.esc = w => String(w).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
