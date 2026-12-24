@@ -24,7 +24,7 @@ Uma cena só entra no site se cumprir estas regras. `frame.js` cuida da maior pa
 ## Animar
 
 11. **Animação interrompida termina no lugar certo.** Quem move um objeto define também `done`, que o põe no destino.
-12. **Reconstruiu a cena? Reaplique o estado dela** (linhas dobradas, visibilidade, passo atual).
+12. **Reconstruiu a cena? Reaplique o estado dela** (fila dobrada, visibilidade, passo atual).
 
 ## Memória e falhas
 

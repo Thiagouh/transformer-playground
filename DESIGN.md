@@ -74,13 +74,13 @@ As regras completas estão em [`docs/politica-3d.md`](docs/politica-3d.md). As q
 - Enquadre com `W.fitView`. Nenhuma distância de câmera escrita à mão.
 - Rótulo de visão geral fica acima do cubo que **aparece** mais alto na tela, não do que tem o maior `y`.
 - Rótulo de seta que disputa a ponta com outro usa `lmid`: fica ao lado do meio da seta.
-- No mapa, a distância entre fileiras cresce com a altura das pilhas. Em pé, cada bloco vira duas fileiras.
+- Na visão geral do mapa, as estações formam uma fila só, que dobra como dominó: a fileira de baixo começa onde a de cima parou, com uma estação na curva. Nunca volte ao começo da linha. O número de fileiras sai do formato da tela (`dominoFit`, em `logic.js`), a distância entre elas cresce com a altura das pilhas, e a cor do fio diz o bloco.
 
 ## Telas
 
 | largura | o que muda |
 |---|---|
-| até 640 px | mapa dobrado, desenhos 2D recortados e com rolagem lateral, cartão embaixo |
+| até 640 px | mapa com mais curvas, desenhos 2D recortados e com rolagem lateral, cartão embaixo |
 | 641 a 900 px | sem o trilho lateral, título da cena dentro do quadro |
 | 901 a 1200 px | a frase encolhe para caber entre a marca e os modos |
 | acima de 1200 px | a caixa da frase acompanha o texto |
