@@ -32,7 +32,7 @@ O botão com o nome do modelo, no alto, troca o site inteiro. Cada tipo tem a su
 | DETR | acha objetos e desenha caixas | consultas, casamento húngaro, GIoU |
 | CLIP | junta imagem e legenda | duas torres, contraste, temperatura |
 
-São redes minúsculas (de 4 a 10 mil pesos na maioria), com a estrutura do artigo. O tema “Do mini ao real” de cada uma compara as duas.
+São redes minúsculas (de 4 a 14 mil pesos), com a estrutura do artigo. O tema “Do mini ao real” de cada uma compara as duas.
 
 ## O que tem no GPT
 
