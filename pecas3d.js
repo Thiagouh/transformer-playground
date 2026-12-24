@@ -32,7 +32,7 @@
   function mat(M, o = {}) {
     const T = M.length, d = M[0].length, c = o.c || Math.max(0.1, Math.min(0.3, 3.4 / d)), cx = o.cx || Math.max(c, Math.min(0.62, 5 / T)), R = o.R || W.maxAbs(M), nm = o.nomes, um = o.um || 'número', cab = nm && T <= 18 ? Math.min(2.2, Math.max(...nm.map(s => larg(s, Math.min(0.32, cx * 0.8))))) : 0;
     return comTitulo({ w: T * cx, h: d * c + cab, f(g, D) {
-      const y0 = cab, L = []; M.forEach((v, i) => { const on = o.sel == null || o.sel === i || !D.det; v.forEach((u, j) => { const cor = W.valColor(u, R); L.push({ x: (i - (T - 1) / 2) * cx, y: y0 + (j + 0.5) * c, z: 0, w: cx * 0.86, h: c * 0.88, d: Math.min(cx, 0.4), c: on ? cor : cor.lerp(W.DARK, 0.4), tip: () => `${nm ? `“${nm[i]}” · ` : ''}${um} ${j + 1} = ${W.fmt(u, 3)}`, click: o.click ? () => o.click(i) : null }); }); });
+      const y0 = cab, L = []; M.forEach((v, i) => { const on = o.sel == null || o.sel === i || !D.det; v.forEach((u, j) => { const cor = W.valColor(u, R); L.push({ x: (i - (T - 1) / 2) * cx, y: y0 + (j + 0.5) * c, z: 0, w: cx * 0.86, h: c * 0.88, d: Math.min(cx, 0.4), c: on ? cor : cor.lerp(W.DARK, 0.12), tip: () => `${nm ? `“${nm[i]}” · ` : ''}${um} ${j + 1} = ${W.fmt(u, 3)}`, click: o.click ? () => o.click(i) : null }); }); });
       blocos(g, L); if (o.sel != null && D.det) moldura(g, (o.sel - (T - 1) / 2) * cx, y0 + d * c / 2, cx, d * c, 0.24, '#FDE68A');
       if (nm && D.det && cab) nm.forEach((s, i) => emPe(g, s, (i - (T - 1) / 2) * cx, y0 - 0.08, 0.1, Math.min(0.32, cx * 0.8), o.sel === i ? '#FDE68A' : (o.cores ? o.cores(i) : '#C9D3F5')));
       titulo(g, D, o.nome, y0 + d * c, o.cor);
@@ -43,7 +43,7 @@
   function att(A, o = {}) {
     const n = A.length, k = A[0].length, c = o.c || Math.min(0.56, 3.8 / Math.max(n, k)), s = Math.min(0.32, c * 0.8), q = o.q, kn = o.k, eq = q ? Math.max(...q.map(x => larg(x, s))) + 0.1 : 0, sob = 0.12 + 0.55 * Math.max(...A[n - 1]), ek = kn ? Math.max(...kn.map(x => larg(x, s))) + sob : 0, cor = new T3.Color(o.corA || '#F472B6'), esc = new T3.Color('#1A2340');
     return comTitulo({ w: k * c + eq, h: n * c + ek, f(g, D) {
-      const x0 = -(k * c) / 2 + eq / 2, y0 = ek, L = []; A.forEach((r, i) => r.forEach((a, j) => { const on = o.sel == null || o.sel === i || !D.det, dp = 0.06 + 1.1 * a, proib = o.m && o.m(i, j), cc = proib ? new T3.Color('#0B0F1E') : esc.clone().lerp(cor, Math.pow(a, 0.6)); L.push({ x: x0 + (j + 0.5) * c, y: y0 + (n - i - 0.5) * c, z: dp / 2, w: c * 0.9, h: c * 0.9, d: dp, c: on ? cc : cc.lerp(W.DARK, 0.4), tip: () => `${q ? `“${q[i]}”` : `linha ${i + 1}`} → ${kn ? `“${kn[j]}”` : `coluna ${j + 1}`}: ${proib ? 'proibido olhar' : W.svg.pct(a)}`, click: o.click ? () => o.click(i) : null }); }));
+      const x0 = -(k * c) / 2 + eq / 2, y0 = ek, L = []; A.forEach((r, i) => r.forEach((a, j) => { const on = o.sel == null || o.sel === i || !D.det, dp = 0.06 + 1.1 * a, proib = o.m && o.m(i, j), cc = proib ? new T3.Color('#0B0F1E') : esc.clone().lerp(cor, Math.pow(a, 0.6)); L.push({ x: x0 + (j + 0.5) * c, y: y0 + (n - i - 0.5) * c, z: dp / 2, w: c * 0.9, h: c * 0.9, d: dp, c: on ? cc : cc.lerp(W.DARK, 0.12), tip: () => `${q ? `“${q[i]}”` : `linha ${i + 1}`} → ${kn ? `“${kn[j]}”` : `coluna ${j + 1}`}: ${proib ? 'proibido olhar' : W.svg.pct(a)}`, click: o.click ? () => o.click(i) : null }); }));
       blocos(g, L); if (o.sel != null && D.det) moldura(g, x0 + k * c / 2, y0 + (n - o.sel - 0.5) * c, k * c, c, 0.1, '#FDE68A');
       if (D.det && q) q.forEach((t, i) => { const l = txt(g, t, [x0 - 0.12, y0 + (n - i - 0.5) * c, 0.05], { size: s, color: o.sel === i ? '#FDE68A' : '#C9D3F5' }); l.center.set(1, 0.5); });
       if (D.det && kn) kn.forEach((t, j) => emPe(g, t, x0 + (j + 0.5) * c, y0 - sob, 0.05, s, '#C9D3F5'));
@@ -58,7 +58,7 @@
     const n = px.length, H = o.h || 4, u = H / n, k = o.corte, gap = k ? 0.12 : 0, np = k ? n / k : 1, lado = H + gap * (np - 1), at = i => (k ? Math.floor(i / k) * gap : 0) + (i + 0.5) * u - lado / 2, mx = o.calor ? Math.max(1e-9, ...o.calor) : 1;
     return comTitulo({ w: lado, h: lado, f(g, D) {
       const L = []; px.forEach((r, y) => r.forEach((v, x) => { const on = Array.isArray(v) ? v[0] + v[1] + v[2] > 0.05 : v, p = k ? Math.floor(y / k) * np + Math.floor(x / k) : 0, w = o.calor ? o.calor[p] / mx : 0, dp = (on ? 0.4 : 0.16) + (o.calor ? w * 1.1 : 0), c = corPx(v); if (o.calor) c.lerp(new T3.Color('#F472B6'), 0.75 * w); if (o.cor) { const q = o.cor(p); if (q) c.lerp(new T3.Color(q), on ? 0.25 : 0.4); } if (o.apaga && o.apaga(p)) c.lerp(new T3.Color('#070B16'), 0.75);
-        L.push({ x: at(x), y: lado / 2 - at(y), z: dp / 2, w: u * 0.92, h: u * 0.92, d: dp, c, tip: () => (o.dica ? o.dica(y, x, p) : k ? `pedaço ${p + 1}${o.calor ? `: ${W.svg.pct(o.calor[p])}` : ''}` : o.clicaPx ? (on ? 'apagar' : 'acender') : `linha ${y + 1}, coluna ${x + 1}`), click: o.clicaPx ? () => o.clicaPx(y, x) : o.click ? () => o.click(p) : null }); }));
+        L.push({ x: at(x), y: lado / 2 - at(y), z: dp / 2, w: u * 0.92, h: u * 0.92, d: dp, c, tip: () => (o.dica ? o.dica(y, x, p) : k ? `pedaço ${p + 1}${o.calor ? `: ${W.svg.pct(o.calor[p])}` : ''}${o.click ? ' · clique para acompanhar' : ''}` : o.clicaPx ? (on ? 'apagar' : 'acender') : `linha ${y + 1}, coluna ${x + 1}`), click: o.clicaPx ? () => o.clicaPx(y, x) : o.click ? () => o.click(p) : null }); }));
       blocos(g, L); if (o.sel != null && k) { const y = Math.floor(o.sel / np), x = o.sel % np, s = k * u, a = q => q * (s + gap) + s / 2 - lado / 2; moldura(g, a(x), lado / 2 - a(y), s + 0.06, s + 0.06, 0.5 + (o.calor ? 1.1 * o.calor[o.sel] / mx : 0), '#FDE68A'); }
       (o.caixas || []).forEach(({ caixa: [cx, cy, w, h], cor, txt: t, tr }, q) => { const x = (cx - 0.5) * lado, y = lado - cy * lado, z = 0.62 + q * 0.02; if (tr) { g.add(W.line([[x - w * lado / 2, y - h * lado / 2, z], [x + w * lado / 2, y - h * lado / 2, z], [x + w * lado / 2, y + h * lado / 2, z], [x - w * lado / 2, y + h * lado / 2, z], [x - w * lado / 2, y - h * lado / 2, z]], cor, { dash: 0.12 })); } else [0, 0.035, 0.07].forEach(e => moldura(g, x, y, w * lado + e, h * lado + e, z, cor)); if (t && D.det) txt(g, t, [x, y + h * lado / 2 + 0.24, z], { size: 0.32 * D.z, color: cor, weight: 700 }).userData.pri = 7; });
       titulo(g, D, o.nome, lado, o.cor0);
@@ -98,6 +98,14 @@
   const sinal = s => ({ w: 0.8, h: 1, sinal: s, f(g, D) { if (D.det) txt(g, D.empilha && s === '→' ? '↓' : s, [0, 0.5, 0], { size: 0.8, mono: false, color: '#8A94B8' }); } });
   const livre = (w, h, f) => ({ w, h, f });
 
+  /* ---------- tropa: um pontinho por palavra ou pedaço, todos andando juntos na formação da frase ou da imagem; o acompanhado é amarelo ----------
+     { n, cols, sel, antes }: antes = quantos vêm na frente, fora da grade ([CLS]) */
+  function tropa(g, t, esc = 1) {
+    const e = Math.min(0.24, 1.9 / t.cols) * esc, m = new T3.InstancedMesh(new T3.SphereGeometry(1, 10, 8), new T3.MeshBasicMaterial(), t.n), M = new T3.Matrix4(), a = t.antes || 0, lin = Math.ceil((t.n - a) / t.cols), cor = new T3.Color();
+    range(t.n).forEach(i => { const j = i - a, on = i === t.sel, r = e * (on ? 0.62 : 0.36), l = j < 0 ? -1 : Math.floor(j / t.cols), c = j < 0 ? (t.cols - 1) / 2 : j % t.cols; M.makeScale(r, r, r).setPosition(((lin - 1) / 2 - l) * e, on ? 0.1 : 0, (c - (t.cols - 1) / 2) * e); m.setMatrixAt(i, M); m.setColorAt(i, cor.set(on ? '#FDE68A' : '#FFFFFF')); });
+    m.userData.nofit = true; m.frustumCulled = false; g.add(m); return m;
+  }
+
   /* ---------- tubos ---------- */
   const curva = (a, m, b) => range(25).map(q => { const t = q / 24; return a.map((_, x) => (1 - t) * (1 - t) * a[x] + 2 * t * (1 - t) * m[x] + t * t * b[x]); });
   function tubo(g, P, color, w, op, o = {}) {
@@ -112,5 +120,5 @@
     return { w, h, f(g, D) { let y = h; L.forEach((l, r) => { y -= hs[r]; let px = -ws[r] / 2; l.forEach((p, i) => { const q = new T3.Group(); q.position.set(px + p.w / 2, y + (hs[r] - 1 - p.h) / 2, 0); g.add(q); p.f(q, Object.assign({}, D, { empilha: L.length > 1 && i === l.length - 1 && r < L.length - 1 })); if (D.fresh) { q.scale.setScalar(0.01); W.anim(420, t => q.scale.setScalar(Math.max(0.01, W.ease(t))), null, 120 * i + 200 * r); } px += p.w + gap; }); }); } };
   }
 
-  W.P3 = { blocos, mat, att, img, fichas, barras, placar, cartao, sinal, livre, tubo, curva, moldura, reserva, emPe, fileira, retrato, larg, corPx };
+  W.P3 = { blocos, mat, att, img, fichas, barras, placar, cartao, sinal, livre, tropa, tubo, curva, moldura, reserva, emPe, fileira, retrato, larg, corPx };
 })();

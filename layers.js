@@ -434,6 +434,16 @@
   }
   let hook = null;
   const stop = () => { if (hook) W.frameHooks.delete(hook); hook = null; };
+  let pileGeom = null, builtPer = 0;
+  function pickPer(G) {
+    const fr = freeRects(), mh = G.T * G.cs + 2.6, narrow = (innerWidth || 1280) <= 760; let bestS = -1, per = G.N;
+    for (let p = narrow ? 2 : 3; p <= G.N; p++) {
+      const rows = Math.ceil(G.N / p), w = p * G.cw + (p - 1) * G.gap + 2 * (narrow ? G.side : 1.9), h = rows * (G.chh + G.rowGap) + 2.2 + mh;
+      const sc = Math.max(...fr.map(q => Math.min((q.r - q.l) / w, (q.b - q.t) / h)));
+      if (sc > bestS * 1.02) { bestS = sc; per = p; }
+    }
+    return per;
+  }
   function buildPile(g, c, fresh) {
     const m = W.S.model, tr = c.tr, B = m.blocks, Lc = B.length, cw = 3.4, chh = cw * 460 / 360, gap = 1.05;
     const go = (k, l) => () => { if (l != null) W.H.D.ctx.l = l; W.H.stepTo(k); };
@@ -447,16 +457,12 @@
     const N = items.length, xs = [], ys = [], glows = [], hov = items.map(() => 0), rowGap = 2.0;
     const T = c.T, d = tr.X[0].length, cs = Math.min(1.0, 10 / d);
     // Tela larga: uma fileira só. Tela estreita (celular): os cartões quebram em linhas, quantas couberem melhor no espaço livre.
-    let per = N;
     builtNarrow = (innerWidth || 1280) <= 760;
-    {
-      const fr = freeRects(), mh = T * cs + 2.6; let bestS = -1;
-      for (let p = builtNarrow ? 2 : 3; p <= N; p++) {
-        const rows = Math.ceil(N / p), w = p * cw + (p - 1) * gap + 3.8, h = rows * (chh + rowGap) + 2.2 + mh;
-        const sc = Math.max(...fr.map(q => Math.min((q.r - q.l) / w, (q.b - q.t) / h)));
-        if (sc > bestS * 1.02) { bestS = sc; per = p; }
-      }
-    }
+    const st = stripTexture(c.words), sh = 0.62;
+    // quantos cartões por linha: o que deixa tudo maior no espaço livre (conta a faixa da frase, que sai pelos lados)
+    pileGeom = { N, T, cs, cw, chh, gap, rowGap, side: 1.9 + st.aspect * sh / 2 };
+    const per = pickPer(pileGeom);
+    builtPer = per;
     const one = per >= N;
     // posições: uma fileira, ou várias em zigue-zague (as linhas ímpares andam da direita para a esquerda, como uma serpentina)
     let x = 0;
@@ -479,6 +485,7 @@
         g.add(W.line([[a2, y, 0], [b2, y, 0]], '#8A94B8', { op: 0.9 })); g.add(W.line([[b2 - dir * 0.22, y + 0.16, 0], [b2, y, 0], [b2 - dir * 0.22, y - 0.16, 0]], '#8A94B8', { op: 0.9 }));
       }
     });
+    let topLab = null;
     const gx0 = Math.min(...xs) - cw / 2, gx1 = Math.max(...xs) + cw / 2, mx = (gx0 + gx1) / 2;
     if (one) {
       // "..." antes do desembedding: modelos de verdade têm muito mais blocos
@@ -488,7 +495,7 @@
       g.add(W.line([[xa, yb, 0], [xa, yb + 0.3, 0], [mid - 0.3, yb + 0.3, 0], [mid, yb + 0.62, 0], [mid + 0.3, yb + 0.3, 0], [xb, yb + 0.3, 0], [xb, yb, 0]], '#FFFFFF', { op: 0.9 }));
       sym(g, 'Muitas repetições', [mid, yb + 2.25, 0], 1.0); sym(g, `×${Lc} aqui  ·  ×96 no GPT-3`, [mid, yb + 1.3, 0], 0.8, '#AAB4D0');
     } else {
-      sym(g, `Atenção + Perceptron se repetem: ×${Lc} aqui, ×96 no GPT-3`, [mx, chh / 2 + 0.7, 0], 0.42, '#AAB4D0');
+      topLab = sym(g, `Atenção + Perceptron se repetem: ×${Lc} aqui, ×96 no GPT-3`, [mx, chh / 2 + 0.7, 0], 0.42, '#AAB4D0');
     }
 
     // trilho e faixa da frase: passa por baixo de cada cartão, na ordem
@@ -504,7 +511,7 @@
     path.push({ p: pEnd });
     g.add(W.line(path.map(({ p: [px, py] }) => [px, py, -0.02]), '#3A4670', { op: 0.9 }));
     const yT = Math.min(...stops.map(q => q[1]));
-    const st = stripTexture(c.words), sh = 0.62, strip = new T3.Mesh(new T3.PlaneGeometry(st.aspect * sh, sh), new T3.MeshBasicMaterial({ map: st.tex, transparent: true, depthWrite: false }));
+    const strip = new T3.Mesh(new T3.PlaneGeometry(st.aspect * sh, sh), new T3.MeshBasicMaterial({ map: st.tex, transparent: true, depthWrite: false }));
     strip.position.set(pStart[0], pStart[1], 0.05); g.add(strip);
 
     // a matriz da frase, embaixo e no centro: os números reais depois de cada camada
@@ -519,6 +526,12 @@
       .map(t => { const sp = serif(t, 0.85, '#E2E8F0'); sp.position.set(mx, capY - 0.1, 0); sp.visible = false; g.add(sp); return sp; });
     const pred = W.label(`→ próxima palavra: “${V[best]}” · ${Math.round(p[best] * 100)}%`, { size: 0.7, color: '#F9A8D4' });
     pred.position.set(mv.right() + 0.35 + pred.scale.x / 2, mv.at(T - 1, 0)[1], 0.05); pred.visible = false; g.add(pred);
+    if (!one) {
+      // em várias linhas (celular): legendas e a previsão não podem ser mais largas que os cartões, senão encolhem tudo
+      const maxW = gx1 - gx0 + 0.6, fit = sp => { if (sp.scale.x > maxW) { const k = maxW / sp.scale.x; sp.scale.set(sp.scale.x * k, sp.scale.y * k, 1); } };
+      caps.forEach(fit); fit(pred); if (topLab) fit(topLab);
+      pred.position.set(mx, mv.grp.position.y - mv.h / 2 - 0.75, 0.05);
+    }
     const link = W.line([[0, 0, 0], [0, 1, 0]], '#FDE68A', { op: 0.35 }); g.add(link); link.visible = one; // em várias linhas, a linha até a matriz cruzaria os cartões
     const lp = link.geometry.attributes.position;
 
@@ -582,6 +595,8 @@
     },
     afterRender() {
       const D = W.H.D; if (!D) return;
+      // no celular o texto aparece depois de montar a pilha e rouba altura: se outra arrumação couber maior, refaz
+      if (D.k === 0 && builtNarrow && pileGeom && builtPer) { if (pickPer(pileGeom) === builtPer) D.repiled = false; else if (!D.repiled) { D.repiled = true; builtPer = 0; W.H.rerender(); return; } }
       if (D.entered) W.fly(flatView(), 800);
       D.entered = true;
     },

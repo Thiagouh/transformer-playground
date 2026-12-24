@@ -94,7 +94,7 @@
     $('#lcancel').onclick = () => { vez.cancel(); W.S.size = before; try { localStorage.setItem('t3-tamanho', before); } catch (e) { /* ok */ } $('#loading').classList.add('gone'); $('#bmore').focus(); };
     W.S.size = size; try { localStorage.setItem('t3-tamanho', size); } catch (e) { /* ok */ }
     const where = W.curName, opts = W.curOpts || {};
-    train(size, c => { use(c); W.hist = []; if (where === 'mapa' || !where) { W.open('mapa', {}); } else W.open(where, Object.assign({}, opts, { layer: Math.min(opts.layer || 0, c.model.cfg.L - 1) })); });
+    train(size, c => { use(c); if (W.outro()) return; W.hist = []; if (where === 'mapa' || !where) { W.open('mapa', {}); } else W.open(where, Object.assign({}, opts, { layer: Math.min(opts.layer || 0, c.model.cfg.L - 1) })); });
   };
 
   // ---------- ficha do modelo ----------
@@ -162,17 +162,19 @@
     const b = e.target.closest('button.sfix'); if (!b) return;
     $('#wsent').value = W.fixWord($('#wsent').value || '', b.dataset.from, b.dataset.to); predict();
   });
+  // GPT escolhido antes de ele terminar de treinar: a tela inicial mostra o progresso e o mapa abre sozinho no fim
+  let querGPT = false; W.esperaGPT = () => { showWelcome(); querGPT = true; $('#welcome').scrollTop = 0; };
   function ready() {
     document.querySelectorAll('#welcome button').forEach(x => { x.disabled = false; });
     $('#wbar').classList.add('done'); predict();
-    W.hist = []; W.open('mapa', {});
-    bgView();
+    // quem escolheu outro modelo antes do fim deste treino já está em outra tela: o mapa do GPT não pode entrar por cima
+    if (!W.outro()) { W.hist = []; W.open('mapa', {}); bgView(); if (querGPT) leave('mapa'); }
     if (!orbit) { let off = false; orbit = () => { const on = document.body.classList.contains('welcome'), cam = W.camera;
       if (on) { if (!W.calm()) W.C.th += 0.0010; if (innerWidth > 820) { cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight); off = true; } }
       else if (off) { cam.clearViewOffset(); off = false; } }; W.frameHooks.add(orbit); }
   }
   function bgView() { const st = W.mapState && W.mapState.stations, q = st && st.find(s => s.lanes); if (q) setTimeout(() => { if (document.body.classList.contains('welcome')) W.fly({ t: new THREE.Vector3(q.group.position.x + 6, 2.2, q.group.position.z), r: 30, th: -0.9, ph: 1.08 }, 1400); }, 300); }
-  function showWelcome() { if (W.outro()) W.usaModelo('gpt', false); document.body.classList.add('welcome'); $('#welcome').classList.remove('gone'); $('#wsent').value = W.S.text || 'o gato bebeu'; predict(); if (W.S.model) { W.hist = []; W.open('mapa', {}); bgView(); } }
+  function showWelcome() { if (W.outro()) W.usaModelo('gpt', false); querGPT = false; $('#mespera').hidden = true; document.body.classList.add('welcome'); $('#welcome').classList.remove('gone'); $('#wsent').value = W.S.text || 'o gato bebeu'; predict(); if (W.S.model) { W.hist = []; W.open('mapa', {}); bgView(); } }
   function leave(go) {
     const s = ($('#wsent').value || '').trim(); if (s && s !== W.S.text) { W.S.text = s; $('#sent').value = s; W.compute(); }
     document.body.classList.remove('welcome'); $('#welcome').classList.add('gone'); W.hist = [];

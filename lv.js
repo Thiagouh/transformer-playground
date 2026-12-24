@@ -560,7 +560,7 @@
   function animateTo(target, dur = 1200) { const k = K[O.kind], t0 = tval, s0 = performance.now(); if (playT) cancelAnimationFrame(playT); if (W.calm()) dur = 1; const step = now => { const f = Math.min(1, (now - s0) / dur), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; tval = lerp(t0, target, e); $('#lvslider').value = Math.round(tval / k.tmax * 1000); drawStage(); if (f < 1) playT = requestAnimationFrame(step); else playT = null; }; playT = requestAnimationFrame(step); }
   function stopPlay() { vez.cancel(); clearTimeout(chain); if (playT) cancelAnimationFrame(playT); playT = null; playingAll = false; W.playIcon($('#lvplay'), false); }
   function playAll() {
-    stopPlay(); const k = K[O.kind], t = vez.next(); if (k.temp) return; let n = 0; playingAll = true; W.playIcon($('#lvplay'), true);
+    stopPlay(); const k = K[O.kind], t = vez.next(); if (!k || k.temp) return; let n = 0; playingAll = true; W.playIcon($('#lvplay'), true);
     if (Math.round(tval) >= k.tmax) tval = 0; else n = Math.floor(tval + 1e-6); // no fim recomeça; no meio continua de onde parou
     drawStage();
     const next = () => { if (!vez.valid(t)) return; if (n >= k.tmax) { stopPlay(); return; } n++; animateTo(n, 1400); chain = setTimeout(next, n >= k.tmax ? 1450 : 1900); };
