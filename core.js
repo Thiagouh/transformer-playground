@@ -104,11 +104,12 @@
     if (f < 1 && C.r <= 4.01) { const fwd = new T3.Vector3().subVectors(C.t, camera.position).normalize(); C.t.addScaledVector(fwd, 4 * (1 - f) * 2.5); return; }
     const k = nr / C.r; if (Number.isFinite(P.x + P.y + P.z)) C.t.lerp(P, 1 - k); C.r = nr;
   }
-  // desloca a vista acompanhando o dedo/ponteiro (dx, dy em pixels)
-  function panBy(dx, dy) {
+  // desloca a vista acompanhando o dedo/ponteiro (dx, dy em pixels). screen: sobe e desce no plano da tela, e não na vertical do mundo
+  function panBy(dx, dy, screen) {
     C.touched = true;
     if (W.isFlat()) { const k = C.r / rectOf().h; C.t.x -= dx * k; C.t.y += dy * k; return; }
-    const k = C.r * 0.0016, right = new T3.Vector3().subVectors(camera.position, C.t).cross(camera.up).normalize(); C.t.addScaledVector(right, dx * k); C.t.y += dy * k;
+    const k = C.r * 0.0016, right = new T3.Vector3().subVectors(camera.position, C.t).cross(camera.up).normalize(); C.t.addScaledVector(right, dx * k);
+    if (screen) C.t.addScaledVector(new T3.Vector3().subVectors(camera.position, C.t).normalize().cross(right).negate(), dy * k); else C.t.y += dy * k;
   }
   const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   canvas.addEventListener('pointerdown', e => {
@@ -134,8 +135,19 @@
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  // roda do mouse: aproxima na direção do ponteiro; perto do limite, continua andando para a frente em vez de travar
-  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.pow(1.0015, Math.max(-400, Math.min(400, e.deltaY)))); }, { passive: false });
+  // roda do mouse: aproxima na direção do ponteiro; perto do limite, continua andando para a frente em vez de travar.
+  // touchpad: dois dedos deslizando movem a vista; a pinça aproxima e afasta. (Um dedo arrastando gira: é o mesmo caminho do mouse.)
+  const kindOf = TPL.wheelKind(), clamp = (v, m) => Math.max(-m, Math.min(m, v));
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault(); const kind = kindOf(e, e.timeStamp);
+    if (kind === 'pad') { flight = null; $('#tip').hidden = true; panBy(-e.deltaX, -e.deltaY, true); }
+    else if (kind === 'pinch') zoomAt(e.clientX, e.clientY, Math.exp(clamp(e.deltaY, 25) * 0.01));
+    else zoomAt(e.clientX, e.clientY, Math.pow(1.0015, clamp(e.deltaY, 400)));
+  }, { passive: false });
+  // Safari no Mac: a pinça do touchpad vem em eventos próprios. No iPhone eles também existem, mas lá quem manda são os dedos na tela (pts).
+  let gs = 1;
+  canvas.addEventListener('gesturestart', e => { e.preventDefault(); gs = e.scale || 1; });
+  canvas.addEventListener('gesturechange', e => { e.preventDefault(); if (!pts.size && e.scale > 0) { zoomAt(e.clientX, e.clientY, gs / e.scale); gs = e.scale; } });
   const keys = new Set(), MOVE = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'shift']);
   addEventListener('keydown', e => {
     if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;

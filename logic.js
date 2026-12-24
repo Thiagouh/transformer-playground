@@ -47,5 +47,22 @@
   // Passos em que o treino tira um retrato do modelo: muitos no começo, quando tudo muda rápido.
   function filmSteps(steps) { const out = []; for (let k = 0; k < steps; k += k < 20 ? 2 : k < 100 ? 8 : k < 500 ? 25 : 50) out.push(k); return out.concat(steps); }
 
-  return { pickRows, place, filmSteps, turn, sentence, mapRows, wrapText };
+  // Dois dedos no touchpad e roda do mouse chegam ao navegador como o mesmo evento (wheel). Esta função diz qual foi:
+  // 'pinch' (pinça, ou Ctrl + roda), 'pad' (dois dedos deslizando) ou 'mouse' (roda).
+  // A roda anda em dentes: um eixo só, em linhas ou em múltiplos de 120 no wheelDelta. O touchpad manda valores quebrados e mistura os eixos.
+  // Reconhecido o touchpad, o gesto inteiro (eventos com menos de 250 ms entre si) continua sendo dele, mesmo que um valor caia em 120.
+  function wheelKind() {
+    let last = -Infinity, pad = false;
+    return (e, now) => {
+      const cont = now - last < 250; last = now;
+      if (e.ctrlKey) { pad = false; return 'pinch'; }
+      if (e.deltaMode) { pad = false; return 'mouse'; }
+      if (cont && pad) return 'pad';
+      const wx = e.wheelDeltaX, wy = e.wheelDeltaY, both = !!(e.deltaX && e.deltaY), w = Math.abs(wx || wy || 0);
+      const notch = w ? w % 120 === 0 : Math.abs(e.deltaY) >= 50;
+      pad = both || !notch; return pad ? 'pad' : 'mouse';
+    };
+  }
+
+  return { wheelKind, pickRows, place, filmSteps, turn, sentence, mapRows, wrapText };
 });
