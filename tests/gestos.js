@@ -27,13 +27,17 @@ let n = 0; const ok = m => { n++; console.log('  ✓ ' + m); };
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const [p, q] = await Promise.all([abrir(b, false), abrir(b, true)]);
   let a, d;
-  for (const ph of [1.1, 0.15]) {
-    await zera(p, ph); a = await ver(p); for (let i = 0; i < 10; i++) await roda(p, { deltaX: -4, deltaY: 0 }); d = await ver(p);
-    assert.ok(d.x > a.x + 15); near(d.y, a.y, 1, 'só anda de lado'); near(d.r, a.r, 1e-9, 'sem zoom'); near(d.th, a.th, 1e-9, 'sem giro');
-    await zera(p, ph); for (let i = 0; i < 10; i++) await roda(p, { deltaX: 0, deltaY: -4 }); d = await ver(p);
-    assert.ok(d.y > a.y + 15); near(d.x, a.x, 1, 'só anda na vertical'); near(d.r, a.r, 1e-9, 'sem zoom'); near(d.ph, a.ph, 1e-9, 'sem giro');
-    ok(`dois dedos movem a cena junto com os dedos (${ph < 1 ? 'de cima' : 'vista normal'}), sem zoom nem giro`);
+  // quanto a câmera andou para a frente, para a direita e na vertical, medido na direção em que ela olhava antes
+  const olho = p => p.evaluate(() => { const c = W.activeCam(), f = new THREE.Vector3(); c.updateMatrixWorld(); c.getWorldDirection(f); return { p: c.position.toArray(), f: f.toArray(), d: new THREE.Vector3().setFromMatrixColumn(c.matrixWorld, 0).toArray() }; });
+  const passo = async (deltaX, deltaY, vezes = 10) => { await ver(p); const o = await olho(p); for (let i = 0; i < vezes; i++) await roda(p, { deltaX, deltaY }); await ver(p); const n = await olho(p), v = n.p.map((x, i) => x - o.p[i]), e = u => u.reduce((s, x, i) => s + x * v[i], 0); n.f.forEach((x, i) => near(x, o.f[i], 1e-6, 'continua olhando para o mesmo lado')); return { frente: e(o.f), lado: e(o.d), total: Math.hypot(...v) }; };
+  for (const [th, ph] of [[-0.8, 1.1], [2, 1.5], [0.3, 0.3]]) {
+    const vista = () => p.evaluate(([th, ph]) => { W.fly(W.view([0, 2, 0], 18, th, ph), 1); return new Promise(r => setTimeout(r, 250)); }, [th, ph]);
+    for (const [x, y, eixo, sinal] of [[0, 4, 'frente', 1], [0, -4, 'frente', -1], [-4, 0, 'lado', 1], [4, 0, 'lado', -1]]) { await vista(); const m = await passo(x, y); assert.ok(m[eixo] * sinal > 0.5, `${eixo} ${JSON.stringify(m)}`); near(Math.abs(m[eixo]), m.total, 1e-6, 'só nesse eixo'); }
   }
+  ok('dois dedos andam para a frente, para trás e para os lados, na direção do olhar');
+  await zera(p, 1.5); { const m = await passo(0, 20, 60); assert.ok(m.frente > 30, JSON.stringify(m)); near((await ver(p)).r, 18, 1e-9, 'sem zoom'); } ok('andar para a frente passa do alvo e atravessa a cena sem travar');
+  await p.evaluate(() => { W.fly(W.view([40, 0, 28], 80, 0, 0.78), 1); return new Promise(r => setTimeout(r, 250)); }); { const o = await olho(p); await passo(0, 20, 140); const m = await olho(p); near(m.p[1], 2, 1e-6, 'para na altura dos olhos'); assert.ok(m.p[2] < o.p[2] - 60); 
+    await p.mouse.move(683, 330); await p.mouse.down(); await p.mouse.move(783, 250, { steps: 5 }); await p.mouse.up(); await ver(p); const g = await olho(p); g.p.forEach((x, i) => near(x, m.p[i], 1e-6, 'câmera no lugar')); assert.ok(Math.abs(g.f[0] - m.f[0]) > 0.2); } ok('olhando de cima, desce até o chão sem furá-lo; depois de andar, um dedo só muda o olhar');
   await zera(p); a = await ver(p); await p.mouse.move(683, 330); await p.mouse.down(); await p.mouse.move(783, 350, { steps: 5 }); await p.mouse.up(); d = await ver(p);
   near(d.th, a.th - 0.5, 1e-6, 'giro'); assert.deepEqual(d.t, a.t); ok('um dedo arrastando gira, sem mover');
   await zera(p); a = await ver(p); await roda(p, { deltaY: -10, ctrlKey: true }); d = await ver(p); assert.ok(d.r < a.r); ok('pinça aproxima');
