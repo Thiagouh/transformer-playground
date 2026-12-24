@@ -41,7 +41,7 @@ button{font:inherit;color:inherit}
 .dot.on{background:var(--c);transform:scale(1.6);box-shadow:0 0 10px var(--c)}
 .dot.b0{margin-top:6px}.dot.b1{margin-top:6px}
 .dot:hover{transform:scale(1.5)}
-#dots:has(.dot:nth-child(31)){display:none}#dots:has(.dot:nth-child(25)){gap:3px}#dots:has(.dot:nth-child(25)) .dot{width:6px;height:6px}#dots:has(.dot:nth-child(25)) .dot::before{inset:-10px -1.5px}
+#sdots:has(.dot:nth-child(25)){gap:3px}#sdots:has(.dot:nth-child(25)) .dot{width:6px;height:6px}#sdots:has(.dot:nth-child(25)) .dot::before{inset:-10px -1.5px}
 
 #card{position:fixed;z-index:4;top:72px;right:18px;width:min(380px,calc(100vw - 36px));max-height:calc(100vh - 200px);overflow:auto;background:#0B1124e6;border:1px solid #ffffff14;border-radius:18px;padding:18px 20px 16px;backdrop-filter:blur(10px);box-shadow:0 20px 50px #0008;transition:opacity .22s var(--ease-out),transform .22s var(--ease-out)}
 @starting-style{#card{opacity:0;transform:translateY(8px)}}
@@ -882,5 +882,5 @@ body[data-modelo]:not([data-modelo=gpt]) :is(.sentbox,#sentwarn,.so-gpt){display
 body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important}
 @media (max-width:760px){#qlista,#wtipos{grid-template-columns:1fr}#qpanel{top:58px}#bqual{padding:4px 8px 4px 10px;font-size:13px}}
 /* tablet: com muitas paradas a barra de passos não cabe, e o "6 / 46" do cartão já diz onde se está */
-@media (max-width:1100px){#sdots:has(.dot:nth-child(30)){display:none}}
+@media (max-width:1700px){#sdots:has(.dot:nth-child(50)){display:none}}@media (max-width:1100px){#sdots:has(.dot:nth-child(30)){display:none}}
 @media (max-width:900px){body[data-modelo=original] .brand{display:none}}
