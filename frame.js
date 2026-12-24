@@ -119,4 +119,18 @@
     if (tick++ % 6 === 0) layout();
     live.forEach(l => { const u = l.o.userData; if (u.c1) l.o.center.lerp(u.c1, 0.35); });
   });
+
+  /* ---------- painel de texto com rolagem: avisa que tem mais embaixo ---------- */
+  // No celular o #narr e o #card têm altura máxima e rolam; sem aviso, a analogia e o quiz ficavam escondidos.
+  // Enquanto houver texto abaixo da borda, a borda de baixo some num degradê (classe .more).
+  (function () {
+    const upd = e => { e.classList.toggle('more', e.scrollHeight - e.clientHeight - e.scrollTop > 6); };
+    ['#narr', '#card'].forEach(s => {
+      const e = document.querySelector(s); if (!e) return;
+      const u = () => upd(e);
+      e.addEventListener('scroll', u, { passive: true }); addEventListener('resize', u);
+      new MutationObserver(() => requestAnimationFrame(u)).observe(e, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+      if (window.ResizeObserver) new ResizeObserver(u).observe(e);
+    });
+  })();
 })();

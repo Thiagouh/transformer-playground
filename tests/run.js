@@ -135,6 +135,16 @@ test('mapa em pé: cada bloco vira duas linhas, e nenhuma estação se perde', (
 });
 test('legenda quebrada em linhas não perde nem parte palavras', () => { const s = 'nenhuma informação passa de uma coluna para outra aqui', L = UI.wrapText(s, 20); assert.equal(L.join(' '), s); assert.ok(L.every(x => x.length <= 20)); });
 
+test('touchpad, pinça e roda do mouse não se confundem', () => {
+  const ev = (deltaX, deltaY, o = {}) => ({ deltaX, deltaY, deltaMode: 0, ctrlKey: false, wheelDeltaX: -3 * deltaX, wheelDeltaY: -3 * deltaY, ...o }), roda = (y, o) => ev(0, y, { wheelDeltaX: 0, wheelDeltaY: -120 * Math.sign(y), ...o });
+  const novo = L => { const k = UI.wheelKind(); return L.map(([t, e]) => k(e, t)); };
+  assert.deepEqual(novo([[0, ev(0, 3)], [16, ev(2, 9)], [32, ev(0, 40)], [48, ev(0, 120)], [64, ev(0, 1)]]), Array(5).fill('pad')); // 40 px viram 120 no wheelDelta: continua sendo o mesmo gesto
+  assert.deepEqual(novo([[0, roda(100)], [30, roda(100)], [60, roda(-100)], [900, roda(4.000244)]]), Array(4).fill('mouse'));
+  assert.deepEqual(novo([[0, ev(0, 3, { deltaMode: 1 })]]), ['mouse']); // Firefox: a roda vem em linhas
+  assert.deepEqual(novo([[0, ev(0, -2.5, { ctrlKey: true })]]), ['pinch']);
+  assert.deepEqual(novo([[0, ev(1, 6)], [1000, roda(100)], [2000, ev(0, 5)]]), ['pad', 'mouse', 'pad']); // notebook com mouse ligado: alterna sem travar num dos dois
+});
+
 console.log('Modo Avançado (nets.js)');
 const N = require('../nets.js');
 const sum = a => a.reduce((x, y) => x + y, 0), frases = M.trainingPairs(M.corpus('mini').join('\n'));

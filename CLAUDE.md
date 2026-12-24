@@ -54,6 +54,7 @@ Erros que já aconteceram, para não repetir:
 
 ```bash
 node tests/run.js                                                    # contas e lógica
+node tests/gestos.js                                                 # mouse, touchpad e toque na câmera
 node tests/visual.js --tela 1440x900
 node tests/visual.js --tela 768x1024
 node tests/visual.js --tela 390x844 --celular
