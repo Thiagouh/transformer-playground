@@ -78,7 +78,7 @@
   let flight = null;
   // W.C.touched: a pessoa mexeu na câmera depois do último voo; nesse caso ninguém reenquadra sozinho
   W.fly = (to, dur = 1300) => {
-    C.touched = false; C.goal = to;
+    C.touched = C.look = false; C.goal = to;
     const from = { t: C.t.clone(), r: C.r, th: C.th, ph: C.ph }, t0 = performance.now();
     let dth = to.th - from.th; while (dth > Math.PI) dth -= 2 * Math.PI; while (dth < -Math.PI) dth += 2 * Math.PI;
     // duração e curva fixadas na partida: mudar a velocidade no meio do voo não faz a câmera pular. Se ela já vinha em movimento, só desacelera (não freia e arranca de novo).
@@ -104,12 +104,25 @@
     if (f < 1 && C.r <= 4.01) { const fwd = new T3.Vector3().subVectors(C.t, camera.position).normalize(); C.t.addScaledVector(fwd, 4 * (1 - f) * 2.5); return; }
     const k = nr / C.r; if (Number.isFinite(P.x + P.y + P.z)) C.t.lerp(P, 1 - k); C.r = nr;
   }
-  // desloca a vista acompanhando o dedo/ponteiro (dx, dy em pixels). screen: sobe e desce no plano da tela, e não na vertical do mundo
-  function panBy(dx, dy, screen) {
+  // desloca a vista acompanhando o dedo/ponteiro (dx, dy em pixels)
+  function panBy(dx, dy) {
     C.touched = true;
     if (W.isFlat()) { const k = C.r / rectOf().h; C.t.x -= dx * k; C.t.y += dy * k; return; }
-    const k = C.r * 0.0016, right = new T3.Vector3().subVectors(camera.position, C.t).cross(camera.up).normalize(); C.t.addScaledVector(right, dx * k);
-    if (screen) C.t.addScaledVector(new T3.Vector3().subVectors(camera.position, C.t).normalize().cross(right).negate(), dy * k); else C.t.y += dy * k;
+    const k = C.r * 0.0016, right = new T3.Vector3().subVectors(camera.position, C.t).cross(camera.up).normalize(); C.t.addScaledVector(right, dx * k); C.t.y += dy * k;
+  }
+  // Anda pela cena: para a frente na direção em que se olha, e para os lados. A câmera e o alvo andam juntos, então nada trava no alvo.
+  // Olhando para baixo, descer termina na altura dos olhos: dali em diante anda rente ao chão, sem furá-lo. Perto do chão o passo é menor.
+  const EYE = 2;
+  function walkBy(ahead, side) {
+    applyCam(); const floor = W.grid.visible, y = camera.position.y, reach = floor ? Math.min(C.r, Math.max(18, y * 1.4)) : C.r, k = Math.max(6, Math.min(40, reach * 0.55)) * 0.003;
+    const fwd = new T3.Vector3().subVectors(C.t, camera.position).normalize(), move = fwd.clone().multiplyScalar(ahead * k);
+    if (floor && move.y < 0 && y + move.y < EYE) { const len = move.length(), dy = Math.min(0, EYE - y), h = Math.sqrt(len * len - dy * dy) * Math.sign(ahead); move.set(-Math.sin(C.th) * h, dy, -Math.cos(C.th) * h); }
+    C.t.add(move).addScaledVector(fwd.cross(camera.up).normalize(), side * k); C.touched = C.look = true; applyCam();
+  }
+  // Gira. Depois de andar (C.look), quem gira é o olhar, com a câmera parada no lugar; antes disso, ela dá a volta no alvo.
+  function turnBy(dx, dy) {
+    applyCam(); const eye = camera.position.clone(); C.touched = true; C.th -= dx * 0.005; C.ph = Math.max(0.12, Math.min(1.55, C.ph - dy * 0.005));
+    if (C.look) { applyCam(); C.t.add(eye.sub(camera.position)); }
   }
   const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   canvas.addEventListener('pointerdown', e => {
@@ -124,7 +137,7 @@
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
       if (drag.touch && drag.moved < 8) return; // um toque com o dedo tremendo ainda conta como clique
       if (W.isFlat() || drag.b === 2 || e.shiftKey) panBy(dx, dy);
-      else { C.touched = true; C.th -= dx * 0.005; C.ph = Math.max(0.12, Math.min(1.55, C.ph - dy * 0.005)); }
+      else turnBy(dx, dy);
     } else if (!drag && e.pointerType !== 'touch') hover(e);
   });
   const lift = e => {
@@ -136,11 +149,11 @@
   canvas.addEventListener('pointercancel', lift);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   // roda do mouse: aproxima na direção do ponteiro; perto do limite, continua andando para a frente em vez de travar.
-  // touchpad: dois dedos deslizando movem a vista; a pinça aproxima e afasta. (Um dedo arrastando gira: é o mesmo caminho do mouse.)
+  // touchpad: dois dedos andam pela cena (para cima = frente, para a direita = direita, na rolagem natural); no 2D, que não tem frente, movem a vista. A pinça aproxima e afasta. (Um dedo arrastando gira: é o mesmo caminho do mouse.)
   const kindOf = TPL.wheelKind(), clamp = (v, m) => Math.max(-m, Math.min(m, v));
   canvas.addEventListener('wheel', e => {
     e.preventDefault(); const kind = kindOf(e, e.timeStamp);
-    if (kind === 'pad') { flight = null; $('#tip').hidden = true; panBy(-e.deltaX, -e.deltaY, true); }
+    if (kind === 'pad') { flight = null; $('#tip').hidden = true; if (W.isFlat()) panBy(-e.deltaX, -e.deltaY); else walkBy(e.deltaY, -e.deltaX); }
     else if (kind === 'pinch') zoomAt(e.clientX, e.clientY, Math.exp(clamp(e.deltaY, 25) * 0.01));
     else zoomAt(e.clientX, e.clientY, Math.pow(1.0015, clamp(e.deltaY, 400)));
   }, { passive: false });
