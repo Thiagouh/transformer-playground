@@ -128,10 +128,23 @@ test('frases difíceis sempre viram uma entrada que o modelo aceita', () => {
   });
   assert.equal(UI.sentence('  o   gato ', '', M.encode).text, 'o gato');
 });
-test('mapa em pé: cada bloco vira duas linhas, e nenhuma estação se perde', () => {
-  const nomes = ['Texto', 'Bloco 1 · Norm 1', 'Bloco 1 · Atenção', 'Bloco 1 · Norm 2', 'Bloco 1 · Residual 2', 'Bloco 2 · Norm 1', 'Bloco 2 · Norm 2', 'Logits'], st = nomes.map(name => ({ name })), reg = s => (/^Bloco/.test(s.name) ? s.name.slice(0, 7) : s.name);
-  const a = UI.mapRows(st, reg, false), b = UI.mapRows(st, reg, true); assert.equal(a.length, 4); assert.equal(b.length, 6);
-  [a, b].forEach(R => assert.deepEqual(R.flatMap(r => r.items), [...st.keys()]));
+test('fila em dominó: nenhuma estação se perde, a fileira de baixo começa onde a de cima parou e a curva fica no meio', () => {
+  const xs = [...Array(28).keys()].map(k => k * 6), proib = k => k % 10 !== 4;
+  for (let r = 1; r <= 9; r++) {
+    const d = UI.domino(xs, r, 18, proib); assert.ok(d.rows <= r); assert.equal(d.at.length, 28); assert.equal(d.at.filter(p => p.turn).length, d.rows - 1);
+    d.at.forEach((p, k) => {
+      assert.ok(p.x >= -1e-9 && p.x <= d.w + 1e-9); if (p.turn) assert.ok(proib(k)); if (!k) return;
+      const q = d.at[k - 1]; if (p.row === q.row && !p.turn) assert.equal(Math.sign(p.x - q.x), p.row % 2 ? -1 : 1); // zigue-zague, sem voltar ao começo
+      if (q.turn) { assert.equal(p.row, q.row + 1); close(p.z - q.z, 9, 1e-9); assert.ok(Math.abs(p.x - q.x) < 13); }
+      assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 22); // ninguém salta para o outro lado
+    });
+  }
+  assert.ok(UI.domino(xs, 3, 18).w < 60 && UI.domino(xs, 1, 18).w === 162);
+});
+test('fila em dominó: tela em pé pede mais fileiras que a deitada; fila curta não quebra a conta', () => {
+  const xs = [...Array(28).keys()].map(k => k * 6), o = { pitch: 18, depth: 16, high: 9, tilt: 0.6 };
+  assert.ok(UI.dominoFit(xs, { ...o, aw: 390, ah: 600 }).rows > UI.dominoFit(xs, { ...o, aw: 1440, ah: 730 }).rows);
+  [[0], [0, 6], [0, 6, 12]].forEach(a => assert.equal(UI.dominoFit(a, { ...o, aw: 390, ah: 600 }).at.length, a.length));
 });
 test('legenda quebrada em linhas não perde nem parte palavras', () => { const s = 'nenhuma informação passa de uma coluna para outra aqui', L = UI.wrapText(s, 20); assert.equal(L.join(' '), s); assert.ok(L.every(x => x.length <= 20)); });
 
