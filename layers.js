@@ -217,9 +217,9 @@
     // como eqRow, mas empilha na vertical quando isso deixa a cena mais perto do formato da tela (colunas alinhadas ajudam a ver a soma)
     const eqAuto = (mats, signs) => {
       const gy = 1.2, rowW = mats.reduce((a2, m) => a2 + m.w + m.labL, 0) + gapX * signs.length, rowH = Math.max(...mats.map(m => m.h));
-      const colW = Math.max(...mats.map(m => m.w)), colH = mats.reduce((a2, m) => a2 + m.h + 0.6, 0) + gy * signs.length, asp = freeAspect();
+      const colW = Math.max(...mats.map(m => m.w)), sobe = n => (n ? mats[n].head || 0 : 0), colH = mats.reduce((a2, m, n) => a2 + m.h + 0.6 + sobe(n), 0) + gy * signs.length, asp = freeAspect();
       if (Math.abs(Math.log(rowW / rowH / asp)) <= Math.abs(Math.log(colW / colH / asp))) return eqRow(mats, signs);
-      let y = 0; mats.forEach((mv, n) => { mv.grp.position.set(0, y - mv.h / 2, 0); y -= mv.h + 0.6; if (signs[n]) { sym(g, signs[n] === '→' ? '↓' : signs[n], [-Math.max(colW / 2 + 0.5, ...mats.slice(n + 1, n + 2).map(q => (q.titleSp ? q.titleSp.scale.x / 2 + 0.5 : 0))), y - gy / 2 + 0.3, 0.05], 0.9); y -= gy; } });
+      let y = 0; mats.forEach((mv, n) => { y -= sobe(n); mv.grp.position.set(0, y - mv.h / 2, 0); y -= mv.h + 0.6; if (signs[n]) { sym(g, signs[n] === '→' ? '↓' : signs[n], [-Math.max(colW / 2 + 0.5, ...mats.slice(n + 1, n + 2).map(q => (q.titleSp ? q.titleSp.scale.x / 2 + 0.5 : 0))), y - gy / 2 + 0.3, 0.05], 0.9); y -= gy; } });
     };
     // A·B = C no arranjo clássico: B fica em cima de C (colunas alinhadas) e A à esquerda de C (linhas alinhadas)
     // No celular em pé, se couber melhor, A vai para cima e os pares (B sobre C) ficam embaixo: a cena fica mais alta que larga

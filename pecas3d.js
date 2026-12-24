@@ -85,8 +85,8 @@
   }
   /* ---------- placar: uma linha por exemplo, com a chance dada à resposta certa: [[frase, certa, chance da certa, palpite, chance do palpite]] ---------- */
   function placar(L, o = {}) {
-    // no celular em pé, a resposta desce para uma linha própria, embaixo da barra
-    const pe = retrato(), s = 0.44, rh = pe ? 2.2 : 1.6, bw = 3.2, y1 = pe ? 0.72 : 0.42, y2 = pe ? 0.06 : -0.24, fala = ([, ce, p, ch]) => (pe ? (ce === ch ? ce : `chute: ${ch}`) : `${ce} ${W.svg.pct(p)}${ce === ch ? '' : ` · chute: ${ch}`}`);
+    // na tela em pé, a resposta desce para uma linha própria, embaixo da barra
+    const pe = innerHeight > innerWidth, s = 0.44, rh = pe ? 2.2 : 1.6, bw = 3.2, y1 = pe ? 0.72 : 0.42, y2 = pe ? 0.06 : -0.24, fala = ([, ce, p, ch]) => (pe ? (ce === ch ? ce : `chute: ${ch}`) : `${ce} ${W.svg.pct(p)}${ce === ch ? '' : ` · chute: ${ch}`}`);
     const w = Math.max(pe ? 5 : 7.4, ...L.map(r => larg(r[0], s)), ...L.map(r => larg(fala(r), s * 0.86) + (pe ? 0 : 3.6)));
     return comTitulo({ w, h: L.length * rh, f(g, D) { const n = L.length; L.forEach((r, i) => { const [fr, ce, p, ch] = r, y = (n - i - 0.5) * rh, x0 = -w / 2, col = ce === ch ? '#4ADE80' : '#F87171', diz = (t, x, yy, sz, c, pw) => { const l = txt(g, t, [x, yy, 0.2], { size: sz, weight: pw || 500, color: c }); l.center.set(0, 0.5); l.userData.pri = 5; }; diz(fr, x0, y + y1, s, '#EAF0FF', 600); g.add(W.box([x0 + bw / 2, y + y2, -0.1], [bw, 0.34, 0.08], '#141C3C', { glow: 0.1 })); g.add(W.box([x0 + Math.max(0.05, p * bw) / 2, y + y2, 0.12], [Math.max(0.05, p * bw), 0.36, 0.4], col, { glow: 0.45, tip: `chance dada a “${ce}”: ${W.svg.pct(p)}` })); if (pe) { diz(W.svg.pct(p), x0 + bw + 0.2, y + y2, s * 0.86, col); diz(fala(r), x0, y - 0.6, s * 0.86, col); } else diz(fala(r), x0 + bw + 0.2, y + y2, s * 0.86, col); }); titulo(g, D, o.nome, n * rh, o.cor); } }, o);
   }

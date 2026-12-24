@@ -7,12 +7,15 @@
    node tests/visual.js --tela 390x844 --celular --so camadas,lab
    node tests/visual.js --tamanho grande --frase "a menina viu o gato no parque ."
    node tests/visual.js --so avancado --estados [--tema rope,lora]
+   node tests/visual.js --so bert.mapa,vit.lab                 (outros modelos: bert original mixtral vit swin detr clip; seções: mapa camadas espaco treino lab avancado faq)
+   node tests/visual.js --so swin.camadas --parte 1/3          (divide as paradas entre processos)
    Grupos: welcome intro mapa mapa_geral camada_ camadas lab avancado gpt3d bert3d tradutor3d vit3d moe3d dentro treino faq espaco lookup posicao norm qkv qk values residual mlp lmhead */
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const [w, h] = arg('tela', '1366x768').split('x').map(Number), size = arg('tamanho', 'medio'), only = arg('so', ''), mobile = process.argv.includes('--celular');
+const [parte, partes] = arg('parte', '1/1').split('/').map(Number); // divide as paradas dos outros modelos entre processos: --so swin.camadas --parte 2/3
 const root = path.join(__dirname, '..'), out = path.resolve(arg('saida', path.join(root, 'tests', 'telas'))), frase = arg('frase', '');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 
@@ -137,7 +140,7 @@ const audit = p => p.evaluate(() => {
       const abre = async (o, ms) => { await p.evaluate(([s, o]) => { W.hist = []; W.open('m_' + s, o); }, [s, o]); await settle(p, ms, 80); };
       if (s === 'faq') { await p.evaluate(() => W.faq()); const n = await p.evaluate(() => document.querySelectorAll('#fqlist button').length); for (let k = 0; k < n; k++) { await p.evaluate(k => document.querySelectorAll('#fqlist button')[k].click(), k); await settle(p, 300); await snap(`${id}_faq_${k}`); } }
       else if (s === 'lab' || s === 'avancado') for (const t of await p.evaluate(([id, s]) => Object.keys(W.MODELOS[id][s]), [id, s])) { await abre({ tab: t }, 300); if (s === 'avancado') await p.waitForTimeout(250); await p.evaluate(() => W.kit.draw()); await snap(`${id}_${s}_${t}`); }
-      else for (let k = 0, n = 1; k < n; k++) { await abre({ step: k }, s === 'camadas' ? 14000 : 3500); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length); await snap(`${id}_${s}_${two(k)}`);
+      else for (let k = parte - 1, n = parte; k < n; k += partes) { await abre({ step: k }, s === 'camadas' ? 14000 : 3500); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length); await snap(`${id}_${s}_${two(k)}`);
         if (s === 'treino') { await p.evaluate(() => W.treino.setF(0, true)); await settle(p, 600); await snap(`${id}_${s}_${two(k)}_inicio`); } }
     }
     await p.evaluate(() => W.usaModelo('gpt', false));
