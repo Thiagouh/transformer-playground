@@ -82,10 +82,11 @@
   /* ================= MAPA ================= */
   // m.mapa(c) devolve { txt, faixas: [[estação…]…], pontes?, juntas? }. Estação: { id, nome, sub, reg, cor, pecas, txt, tex, ana, cap, extra }
   const estacoes = M => M.faixas.flat();
-  const VG = () => ({ th: P.retrato() ? -0.12 : -0.24, ph: P.retrato() ? 0.7 : 0.76 });
+  const emPe = () => innerWidth <= 1000 && innerHeight > innerWidth; // celular ou tablet em pé: mais fileiras, mais estreitas
+  const VG = () => ({ th: emPe() ? -0.12 : -0.24, ph: emPe() ? 0.7 : 0.76 });
   // Fila que dobra como dominó: uma fileira vai, a de baixo volta, e o caminho nunca salta. Escolhe a largura em que a cena aparece maior.
   function arruma(M) {
-    const ret = P.retrato(), max = ret ? 9 : 27, F = M.faixas.map(L => L.map(s => { const f = P.fileira(s.pecas, max); return { s, f, w: Math.max(f.w + 1.4, 3.4), h: f.h }; })), gap = 1.6, H = Math.max(...F.flat().map(q => q.h)), passo = Math.max(7.2, H * 1.72);
+    const ret = emPe(), max = ret ? 9 : 27, F = M.faixas.map(L => L.map(s => { const f = P.fileira(s.pecas, max); return { s, f, w: Math.max(f.w + 1.4, 3.4), h: f.h }; })), gap = 1.6, H = Math.max(...F.flat().map(q => q.h)), passo = Math.max(7.2, H * 1.72);
     const lado = M.juntas && !ret ? F.pop() : null, wl = lado ? lado.reduce((a, q) => a + q.w + gap, 3) : 0, v = VG(), aw = ret ? innerWidth - 24 : Math.max(300, innerWidth - 440), ah = ret ? innerHeight * 0.46 : Math.max(240, innerHeight - 210); // o lugar livre da visão geral, sempre o mesmo: a fila não pode mudar de forma quando o texto ao lado muda
     let bom = null; const um = Math.max(...F.flat().map(q => q.w)), tudo = Math.max(...F.map(L => L.reduce((a, q) => a + q.w + gap, -gap)));
     for (let n = 0; n <= 30; n++) {
@@ -106,7 +107,7 @@
     chips: ch => chips(ch, 'mapa', true), faq: c => { const s = estacoes(parte('mapa'))[c.k - 1]; return (s && s.faq) || mod().faq[0].id; },
     leave: paraPulsos,
     build(g, k, fresh) {
-      const M = parte('mapa'), A = arruma(M), ret = P.retrato(), z = ret ? 1.3 : 1, foco = k ? A.nos[k - 1] : null, tam = Math.min(1.9, Math.max(0.9, A.w * (ret ? 0.045 : 0.032))); paraPulsos();
+      const M = parte('mapa'), A = arruma(M), ret = emPe(), z = ret ? 1.3 : 1, foco = k ? A.nos[k - 1] : null, tam = Math.min(1.9, Math.max(0.9, A.w * (ret ? 0.045 : 0.032))); paraPulsos();
       A.nos.forEach((n, i) => {
         const s = n.s, eu = n === foco, q = new T3.Group(), cor = s.cor || mod().cor, ini = W.pickables.length; q.position.set(n.x, 0, n.z); g.add(q); if (foco && !eu) q.userData.nofit = true;
         q.add(W.box([0, 0, 0.2], [n.w, 0.12, 4.2], cor, { op: eu ? 0.3 : 0.2, glow: 0.3 })); q.add(W.line([[-n.w / 2, 0.08, -1.9], [n.w / 2, 0.08, -1.9], [n.w / 2, 0.08, 2.3], [-n.w / 2, 0.08, 2.3], [-n.w / 2, 0.08, -1.9]], cor, { op: eu ? 1 : 0.55 }));
