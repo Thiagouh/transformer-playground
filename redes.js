@@ -79,7 +79,7 @@
     r.n1 = pre(x, b.ln1); const a = atende(r.n1, r.n1, b.att, o.gr, { causal: o.causal, pos: o.pos, pq: o.pq, pk: o.pq }); r.heads = a.heads; r.cat = a.cat; r.att = a.out; x = r.mid = pos(AG.add(x, a.out), b.ln1);
     if (b.cruz) { r.nc = pre(x, b.lnc); const u = atende(r.nc, o.mem, b.cruz, o.cgr, { pq: o.pq, pk: o.pm }); r.cheads = u.heads; r.cgr = o.cgr; r.cout = u.out; x = r.cmid = pos(AG.add(x, u.out), b.lnc); }
     r.n2 = pre(x, b.ln2);
-    if (b.esp) { r.notas = AG.matmul(r.n2, b.Wr); r.R = N.topkSoftmax(r.notas, 2); r.saidas = b.esp.map(p => mlpDe(r.n2, p, c.ativ)); r.mlp = r.saidas.map((s, e) => N.rowScale(s, r.R, e)).reduce(AG.add); }
+    if (b.esp) { r.notas = AG.matmul(r.n2, b.Wr); if (o.fora) r.notas = AG.add(r.notas, AG.constant(range(x.r).map(() => range(c.esp).map(e => (o.fora.has(e) ? -1e9 : 0))))); r.R = N.topkSoftmax(r.notas, 2); r.saidas = b.esp.map(p => mlpDe(r.n2, p, c.ativ)); r.mlp = r.saidas.map((s, e) => N.rowScale(s, r.R, e)).reduce(AG.add); }
     else r.mlp = mlpDe(r.n2, b.mlp, c.ativ, r);
     r.out = pos(AG.add(x, r.mlp), b.ln2); return r;
   }
@@ -147,13 +147,13 @@
     const c = { d: 16, H: 2, dh: 8, dff: 8, rms: true, ativ: 'swiglu', esp: 8 }, k = criador(seed), rng = E.mulberry32(8), all = N.allPairs().map(N.pair), V = ['<fim>', '<início>'].concat([...new Set(all.flatMap(p => p.pt.concat(p.en)))], CONTA, ['+', '=']), ID = Object.fromEntries(V.map((w, i) => [w, i]));
     const contas = []; range(10).forEach(a => range(10 - a).forEach(b => contas.push([String(a), '+', String(b), '=', String(a + b)])));
     const net = { c, V, ID, assuntos: [all.map(p => p.pt), all.map(p => p.en), contas], E: k.mat(V.length, c.d, 0.3), blocks: [bloco(k, c)], lnf: { g: k.vec(c.d, 1) }, Wu: k.mat(c.d, V.length, 0.2) };
-    net.corre = seqs => { const L = lote(seqs), e = AG.gather(net.E, L.ids); let x = e; const bl = net.blocks.map(b => { const r = roda(x, b, { gr: L.gr, causal: true, pos: L.pos }); x = r.out; return r; }), h = AG.normRows(x, net.lnf.g, null, 'rms'); return { e, bl, h, logits: AG.matmul(h, net.Wu) }; };
+    net.corre = (seqs, o = {}) => { const L = lote(seqs), e = AG.gather(net.E, L.ids); let x = e; const bl = net.blocks.map(b => { const r = roda(x, b, { gr: L.gr, causal: true, pos: L.pos, fora: o.fora }); x = r.out; return r; }), h = AG.normRows(x, net.lnf.g, null, 'rms'); return { e, bl, h, logits: AG.matmul(h, net.Wu) }; };
     treino(net, k.list, 500, 0.012, () => { const b = [0, 1, 2, 2].flatMap(a => sorteia(rng, net.assuntos[a], 5)).map(w => w.map(x => ID[x])), r = net.corre(b.map(s => [1].concat(s))); return AG.crossEntropy(r.logits, b.flatMap(s => s.concat(0))); });
-    net.le = w => { const ids = [1].concat(w.map(x => ID[x])), r = net.corre([ids]); r.nomes = ids.map(i => V[i]); r.probs = i => soft(linha(r.logits, i)); r.rota = arr(r.bl[0].R); return r; };
+    net.le = (w, o) => { const ids = [1].concat(w.map(x => ID[x])), r = net.corre([ids], o); r.nomes = ids.map(i => V[i]); r.probs = i => soft(linha(r.logits, i)); r.rota = arr(r.bl[0].R); return r; };
     // quanto trabalho cada especialista recebe de cada assunto
     net.uso = () => net.assuntos.map(S => { const q = E.mulberry32(5), u = new Array(c.esp).fill(0); let n = 0; sorteia(q, S, 40).forEach(w => { net.le(w).rota.slice(1).forEach(r => { r.forEach((v, e) => { u[e] += v; }); n++; }); }); return u.map(v => v / n); });
-    net.escreve = (w, max = 9) => { w = w.slice(); const de = w.length; while (w.length < max) { const r = net.le(w), j = argmax(r.probs(w.length)); if (j < 2) break; w.push(V[j]); } return { w, de }; };
-    net.acerto = () => contas.filter(x => argmax(net.le(x.slice(0, 4)).probs(4)) === ID[x[4]]).length / contas.length;
+    net.escreve = (w, max = 9, o) => { w = w.slice(); const de = w.length; while (w.length < max) { const r = net.le(w, o), j = argmax(r.probs(w.length)); if (j < 2) break; w.push(V[j]); } return { w, de }; };
+    net.contas = contas; net.acerto = o => contas.filter(x => argmax(net.le(x.slice(0, 4), o).probs(4)) === ID[x[4]]).length / contas.length;
     return net;
   }
 

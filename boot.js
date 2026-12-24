@@ -44,6 +44,8 @@
     W.S.text = W.fixWord(W.S.text, b.dataset.from, b.dataset.to); $('#sent').value = W.S.text; applySent();
   });
 
+  W.montaModelos();
+
   // ---------- treino (por tamanho de modelo), com cache ----------
   const cache = {}, vez = W.L.turn(); // só o último tamanho pedido pode terminar o treino e virar o modelo da tela
   try { W.S.size = localStorage.getItem('t3-tamanho') || 'medio'; } catch (e) { W.S.size = 'medio'; } // o padrão é o menor que dá conta do vocabulário grande
@@ -81,7 +83,7 @@
     setTimeout(chunk, 60);
   }
   function use(c) {
-    W.S.model = c.model; W.S.train = c.train; M.setSize(c.model.cfg.size); $('#badge').textContent = c.badge;
+    W.S.model = c.model; W.S.train = c.train; M.setSize(c.model.cfg.size); W.placaGPT = c.badge; if (!W.outro()) $('#badge').textContent = c.badge;
     W.S.head = Math.min(W.S.head || 0, c.model.cfg.H - 1);
     W.compute(); $('#loading').classList.add('gone'); renderModelCard();
   }

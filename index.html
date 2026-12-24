@@ -69,6 +69,9 @@ window.MathJax = {
       <button data-go="faq" disabled><b>Dúvidas comuns</b><span>o que exatamente é Q, K e V? o que é uma cabeça? por que √d<sub>k</sub>? e outras</span></button>
     </div>
 
+    <h2 class="wtt">Oito tipos de Transformer, cada um com o seu mapa</h2>
+    <div id="wtipos"></div>
+
     <div class="wfacts">
       <div><b>Treinado aqui</b><span>549 palavras, 4 mil frases e mais de mil passos de gradiente, em poucos segundos.</span></div>
       <div><b>Contas reais</b><span>Clique em qualquer cubo para ver a fórmula com os números de verdade.</span></div>
@@ -130,6 +133,7 @@ window.MathJax = {
 <header id="topbar" class="hud">
   <div class="tbl">
     <button id="home" class="brand" title="Início">Transformer <b>3D</b></button>
+    <button id="bqual" title="Trocar o tipo de Transformer" aria-haspopup="true" aria-expanded="false" aria-controls="qpanel"><b>GPT</b><i aria-hidden="true">▾</i></button>
     <button id="back" aria-label="Voltar" class="tbback dive-only" title="Voltar (Esc)">←</button>
     <span id="dtitle" class="dtitle dive-only"></span>
   </div>
@@ -152,10 +156,10 @@ window.MathJax = {
       <button id="bmore" aria-label="Mais opções" class="ic" title="Mais opções" aria-haspopup="true" aria-expanded="false">⋯</button>
       <div id="moremenu" class="moremenu" hidden>
         <div class="mrow narrow"><span>Ir para</span><button class="pillbtn" data-go="space">Espaço</button><button class="pillbtn" data-go="btrain">Treino</button><button class="pillbtn" data-go="blab">Laboratório</button><button class="pillbtn" data-go="badv">Avançado</button><button class="pillbtn" data-go="bfaq">Dúvidas</button></div>
-        <div class="mrow"><span>Tamanho do modelo</span><button id="bmodel" class="pillbtn" title="Qual Transformer é este? Trocar o tamanho">modelo: mini</button></div>
-        <div class="mrow"><span>Vocabulário</span><button id="bvoc" class="pillbtn" title="Ver e usar as palavras que o modelo conhece">ver palavras</button></div>
+        <div class="mrow so-gpt"><span>Tamanho do modelo</span><button id="bmodel" class="pillbtn" title="Qual Transformer é este? Trocar o tamanho">modelo: mini</button></div>
+        <div class="mrow so-gpt"><span>Vocabulário</span><button id="bvoc" class="pillbtn" title="Ver e usar as palavras que o modelo conhece">ver palavras</button></div>
         <div class="mrow map-only"><span>Números do mapa</span><button id="bnum" class="pillbtn" title="Mostrar cada cubo como cor ou com o número dentro">cubos: cores</button></div>
-        <div class="mrow"><span>Vista das etapas</span><button id="b2d" class="pillbtn mode2d" title="Ver as etapas em 2D (de frente, sem perspectiva)">3D</button></div>
+        <div class="mrow so-gpt"><span>Vista das etapas</span><button id="b2d" class="pillbtn mode2d" title="Ver as etapas em 2D (de frente, sem perspectiva)">3D</button></div>
         <button id="bintro" class="mitem" title="Recomeçar a introdução">↺ Recomeçar a introdução</button>
         <button id="full" class="mitem" title="Tela cheia (f)">⛶ Tela cheia</button>
         <div class="mkeys touch"><b>No celular</b>um dedo arrastando gira a cena (no Camadas, move) · pinça com dois dedos aproxima e afasta · dois dedos arrastando deslocam · toque num bloco para abrir</div>
@@ -216,6 +220,18 @@ window.MathJax = {
 
 <div id="tip" hidden></div>
 <div id="badge" class="hud bl"></div>
+<section id="qpanel" class="hud" role="dialog" aria-labelledby="qh" hidden>
+  <button id="qclose" aria-label="Fechar" class="x" title="fechar">×</button>
+  <h2 id="qh">Qual Transformer você quer abrir?</h2>
+  <div id="qlista"></div>
+</section>
+<section id="mespera" role="status" hidden>
+  <div id="mek" class="mk2"></div>
+  <h2 id="meh"></h2>
+  <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><g id="mec"></g></svg>
+  <div class="lbar"><i id="meb"></i></div>
+  <div id="mel" class="mono"></div>
+</section>
 <section id="mpanel" class="hud" role="dialog" aria-label="Qual Transformer é este?" hidden>
   <button id="mclose" aria-label="Fechar" class="x" title="fechar">×</button>
   <div class="mk2">QUAL TRANSFORMER É ESTE?</div>
@@ -264,6 +280,12 @@ window.MathJax = {
 <script src="avancado.js"></script>
 <script src="tipos3d.js"></script>
 <script src="paper.js"></script>
+<script src="redes.js"></script>
+<script src="pecas3d.js"></script>
+<script src="modelos.js"></script>
+<script src="mod_bert.js"></script>
+<script src="mod_original.js"></script>
+<script src="mod_mixtral.js"></script>
 <script src="palavras.js"></script>
 <script src="boot.js"></script>
 </body>

@@ -127,8 +127,23 @@ const audit = p => p.evaluate(() => {
     await go(s, { step: k }, 300); await p.waitForFunction(() => !/está treinando agora/.test(document.querySelector('#ntxt').textContent), null, { timeout: 60000, polling: 100 }); await settle(p, 7000);
     n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length); await snap(`${s}_${k}`);
   }
+  // os outros modelos: cada parada do mapa, cada conta, cada etapa do espaço e do treino, cada bancada e cada dúvida
+  // --so bert (tudo dele), --so bert.mapa,vit.lab (só essas seções)
+  const quer = (id, s) => !only || only.split(',').some(x => x === id || x === `${id}.${s}`);
+  for (const id of await p.evaluate(() => Object.keys(W.MODELOS))) {
+    const S = ['mapa', 'camadas', 'espaco', 'treino', 'lab', 'avancado', 'faq'].filter(s => quer(id, s)); if (!S.length) continue;
+    await p.evaluate(id => { document.querySelector('#welcome').style.display = 'none'; W.usaModelo(id); }, id); await p.waitForFunction(() => W.curName === 'm_mapa', null, { timeout: 120000, polling: 200 });
+    for (const s of S) {
+      const abre = async (o, ms) => { await p.evaluate(([s, o]) => { W.hist = []; W.open('m_' + s, o); }, [s, o]); await settle(p, ms, 80); };
+      if (s === 'faq') { await p.evaluate(() => W.faq()); const n = await p.evaluate(() => document.querySelectorAll('#fqlist button').length); for (let k = 0; k < n; k++) { await p.evaluate(k => document.querySelectorAll('#fqlist button')[k].click(), k); await settle(p, 300); await snap(`${id}_faq_${k}`); } }
+      else if (s === 'lab' || s === 'avancado') for (const t of await p.evaluate(([id, s]) => Object.keys(W.MODELOS[id][s]), [id, s])) { await abre({ tab: t }, 300); if (s === 'avancado') await p.waitForTimeout(250); await p.evaluate(() => W.kit.draw()); await snap(`${id}_${s}_${t}`); }
+      else for (let k = 0, n = 1; k < n; k++) { await abre({ step: k }, s === 'camadas' ? 14000 : 3500); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length); await snap(`${id}_${s}_${two(k)}`);
+        if (s === 'treino') { await p.evaluate(() => W.treino.setF(0, true)); await settle(p, 600); await snap(`${id}_${s}_${two(k)}_inicio`); } }
+    }
+    await p.evaluate(() => W.usaModelo('gpt', false));
+  }
   if (want('faq')) { await go('faq'); const n = await p.evaluate(() => document.querySelectorAll('#fqlist button').length); for (let k = 0; k < n; k++) { await p.evaluate(k => document.querySelectorAll('#fqlist button')[k].click(), k); await settle(p, 2500, 200); await snap('faq_' + k); } }
-  const cenas = (await p.evaluate(() => Object.keys(W.scenes))).filter(s => !['intro', 'mapa', 'camada', 'faq', 'lab', 'avancado', 'gpt3d', 'bert3d', 'tradutor3d', 'vit3d', 'moe3d', 'dentro', 'treino'].includes(s)); // têm roteiro próprio acima
+  const cenas = (await p.evaluate(() => Object.keys(W.scenes))).filter(s => !['intro', 'mapa', 'camada', 'faq', 'lab', 'avancado', 'gpt3d', 'bert3d', 'tradutor3d', 'vit3d', 'moe3d', 'dentro', 'treino'].includes(s) && !s.startsWith('m_')); // têm roteiro próprio acima
   for (const s of cenas) if (want(s)) for (let k = 0, n = 1; k < n; k++) { await go(s, { step: k }, 9000); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length) || 1; await snap(`${s}_${two(k)}`); }
 
   await b.close();
