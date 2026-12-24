@@ -27,8 +27,8 @@ O botão com o nome do modelo, no alto, troca o site inteiro. Cada tipo tem a su
 | BERT | descobre a palavra tapada | atenção para os dois lados |
 | Transformer de 2017 | traduz português para inglês | encoder, decoder e atenção cruzada |
 | Mixtral | completa frases e somas | roteador e 8 especialistas |
-| ViT | reconhece desenhos 8×8 | imagem em pedaços, [CLS] |
-| Swin | reconhece formas 16×16 | janelas deslocadas e fusão de pedaços |
+| ViT | reconhece 4 bichos em cenas de 32×32 | imagem em pedaços, [CLS] |
+| Swin | reconhece 4 veículos em cenas de 32×32 | janelas deslocadas e fusão de pedaços |
 | DETR | acha objetos e desenha caixas | consultas, casamento húngaro, GIoU |
 | CLIP | junta imagem e legenda | duas torres, contraste, temperatura |
 
@@ -83,6 +83,7 @@ O mini fica com 30 palavras de propósito: com 4 números por palavra ele não a
 | `nets.js` | redes extras treinadas sob demanda (tradutor, BERT, imagens, assistente…), sem desenho e com teste |
 | `avancado.js` | os 20 temas do Avançado, a cena 3D do tradutor e a base das cenas por tipo (`cena`) |
 | `tipos3d.js` | GPT, BERT, imagens e especialistas em 3D |
+| `figuras.js`, `cenas.js` | figuras e lugares das imagens que os modelos de visão leem ([licença](docs/licencas.md)) |
 | `redes.js` | as sete redes dos outros modelos, sem desenho e com teste |
 | `modelos.js` | troca de modelo, tela de treino e as sete seções genéricas |
 | `pecas3d.js` | peças 3D dos mapas: matriz, atenção, imagem, barras, placar (`W.P3`) |

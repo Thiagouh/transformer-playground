@@ -41,6 +41,10 @@ Cena 3D de um tipo de Transformer vai em `tipos3d.js`, com `cena(nome, rede, …
 
 Os outros sete modelos: a rede vai em `redes.js` (com prova em `tests/redes.js`) e o conteúdo em `mod_<nome>.js`, registrado com as chaves `mapa`, `camadas`, `espaco`, `treino`, `lab`, `avancado` e `faq`. `modelos.js` desenha; não copie cena para dentro do `mod_*.js`. Use as peças de `W.P3` (3D) e `W.MB` (bancadas). Modelo novo: copie a forma do `mod_vit.js` e acrescente o `<script>` no `index.html`. Nas bancadas, `this.q`, `this.name`, `this.foot`, `this.refs` e `this.col` já têm dono.
 
+As imagens dos modelos de visão são cenas montadas: figura (`figuras.js`, Fluent Emoji, licença MIT) sobre um lugar pintado por fórmula (`cenas.js`). A rede lê 32 × 32 pontos; `P.img` e `B.img` desenham a mesma receita com mais pontos quando o array tem `.foto`. Mudou uma figura ou um lugar, rode `tests/redes.js vit swin detr clip`: o acerto muda.
+
+No mapa, cada `mapa()` devolve `tropas` (quem anda junto pelo caminho, uma por faixa) e a parada pode ter `nota`. O “entrar ▸” aparece sozinho em toda parada com `cap`.
+
 Figura no estilo de paper vai em `paper.js`, com as peças de `W.paper`. Toda afirmação sobre um artigo leva a seção ou a tabela, conferida na fonte. Se o modelo principal mudar (`engine.js`, `model.js`), atualize `PARTS` e a Tabela 1.
 
 Palavra nova vai num grupo de `vocab.js`; os moldes já a usam nas frases. Toda palavra precisa aparecer no treino (há teste). As 30 primeiras não mudam de lugar: são o vocabulário do mini. Mudou `vocab.js`, rode `tests/run.js`: ele treina o modelo e confere se ainda aprende.
@@ -71,5 +75,5 @@ Olhe também as imagens em `tests/telas/`: o teste não sabe se a cena está vaz
 
 ## Publicar
 
-- Só no artifact “Transformer 3D”, que é privado e continua privado. Vão `index.html`, `world.css` e os `.js` do site. `three.min.js`, `mathjax/`, `tests/` e `docs/` ficam só no repositório.
+- Só no artifact “Transformer 3D”, que é privado e continua privado. Vão `index.html`, `world.css` e os `.js` do site (`figuras.js` e `cenas.js` também). `three.min.js`, `mathjax/`, `tests/` e `docs/` ficam só no repositório.
 - No GitHub: branch nova e PR. O Thiago passou o merge para o Claude em 2026-12-22: junte depois de os testes passarem e de olhar as imagens.
