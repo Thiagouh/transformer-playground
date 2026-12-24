@@ -64,7 +64,8 @@
   }
   function stepsOf() { return typeof D.def.steps === 'function' ? D.def.steps(ctxFull()) : D.def.steps; }
   function ctxFull() {
-    const c = D.ctx, tr = W.S.tr, T = tr.T;
+    const c = D.ctx, tr = W.S.tr; if (!tr) return Object.assign(c, { k: D.k }); // outro modelo aberto antes de o GPT terminar de treinar
+    const T = tr.T;
     return Object.assign(c, { k: D.k, tr, T, words: W.S.words, ids: W.S.ids, i: Math.min(W.S.tok, T - 1), h: W.S.head, L: tr.layers[c.l], blk: W.S.model.blocks[c.l] });
   }
   const stepBy = k => { stopPlay(); stepTo(k); }; // passo dado à mão pausa a reprodução automática

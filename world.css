@@ -884,3 +884,7 @@ body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important
 /* tablet: com muitas paradas a barra de passos não cabe, e o "6 / 46" do cartão já diz onde se está */
 @media (max-width:1700px){#sdots:has(.dot:nth-child(50)){display:none}}@media (max-width:1100px){#sdots:has(.dot:nth-child(30)){display:none}}
 @media (max-width:900px){body[data-modelo=original] .brand{display:none}}
+/* mapa dos outros modelos: todos os pedaços andam juntos, e o amarelo é o acompanhado */
+#ntodos{display:flex;align-items:flex-start;gap:10px;margin:8px 0 0;font-size:14px;line-height:1.45;color:#C9D3F5}#ntodos[hidden]{display:none}#ntodos svg{flex:none;width:44px;height:12px;margin-top:4px}
+#ntodos em{font-style:normal}
+@media (max-width:640px){#ntodos{font-size:13px}#ntodos em,#ntodos:not([hidden])~#nana{display:none}}
