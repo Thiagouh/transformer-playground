@@ -39,6 +39,8 @@ A tabela de arquivos está no [`README.md`](README.md). Regra sem desenho (o que
 
 Cena 3D de um tipo de Transformer vai em `tipos3d.js`, com `cena(nome, rede, …)`: ela treina a rede em pedaços na chegada. Número clicável abre `W.inspect(W.R.…)`; receita nova precisa de `at` (a tabela onde o número mora) e `src` (de onde vem cada ingrediente).
 
+Os outros sete modelos: a rede vai em `redes.js` (com prova em `tests/redes.js`) e o conteúdo em `mod_<nome>.js`, registrado com as chaves `mapa`, `camadas`, `espaco`, `treino`, `lab`, `avancado` e `faq`. `modelos.js` desenha; não copie cena para dentro do `mod_*.js`. Use as peças de `W.P3` (3D) e `W.MB` (bancadas). Modelo novo: copie a forma do `mod_vit.js` e acrescente o `<script>` no `index.html`. Nas bancadas, `this.q`, `this.name`, `this.foot`, `this.refs` e `this.col` já têm dono.
+
 Figura no estilo de paper vai em `paper.js`, com as peças de `W.paper`. Toda afirmação sobre um artigo leva a seção ou a tabela, conferida na fonte. Se o modelo principal mudar (`engine.js`, `model.js`), atualize `PARTS` e a Tabela 1.
 
 Palavra nova vai num grupo de `vocab.js`; os moldes já a usam nas frases. Toda palavra precisa aparecer no treino (há teste). As 30 primeiras não mudam de lugar: são o vocabulário do mini. Mudou `vocab.js`, rode `tests/run.js`: ele treina o modelo e confere se ainda aprende.
@@ -56,6 +58,7 @@ Erros que já aconteceram, para não repetir:
 
 ```bash
 node tests/run.js                                                    # contas e lógica
+node tests/redes.js                                                  # redes dos outros modelos (aceita nomes, para dividir)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera
 node tests/visual.js --tela 1440x900
 node tests/visual.js --tela 768x1024
