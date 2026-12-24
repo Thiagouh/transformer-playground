@@ -12,15 +12,35 @@
     return text && encode(text).length ? { text, empty: false } : { text: previous, empty: true };
   }
 
-  // Linhas da visão geral do mapa. Deitada: entrada, um bloco por linha, saída. Em pé (fold): cada bloco vira duas linhas,
-  // “conversar” (até o Residual 1) e “pensar” (da Norm 2 em diante), senão as estações ficam pequenas demais no celular.
-  function mapRows(stations, regionOf, fold) {
-    const rows = [];
-    stations.forEach((st, k) => {
-      const region = regionOf(st, k), last = rows[rows.length - 1];
-      if (!last || last.region !== region || (fold && /Norm 2/.test(st.name))) rows.push({ region, items: [k] }); else last.items.push(k);
-    });
-    return rows;
+  // Visão geral do mapa: uma fila só, que dobra como dominó. A fileira de cima vai para a direita, a peça da curva fica entre
+  // as duas fileiras, e a de baixo volta para a esquerda, a partir de onde a de cima parou.
+  // xs: posição de cada estação na fila reta · rows: quantas fileiras · pitch: distância entre fileiras · canTurn(k): a estação k
+  // pode ser a da curva? (as muito grandes bateriam nas vizinhas). Devolve { at: [{ x, z, row, turn }], w, rows }.
+  function domino(xs, rows, pitch, canTurn = () => true) {
+    const n = xs.length; let turns = [0], w = xs[n - 1] - xs[0];
+    // escolhe as curvas que deixam a fileira mais longa o mais curta possível: best[k] = menor largura de uma fila que termina numa curva em k
+    let best = xs.map((x, k) => (k ? null : { w: 0, t: [0] }));
+    const step = k => best.reduce((m, b, j) => { if (!b || j >= k) return m; const c = Math.max(b.w, xs[k] - xs[j]); return !m || c < m.w - 1e-9 ? { w: c, t: b.t.concat(k) } : m; }, null);
+    for (let r = 1; r <= rows; r++) {
+      const end = step(n - 1); if (end && end.w < w - 1e-9) { w = end.w; turns = end.t.slice(0, -1); }
+      best = xs.map((x, k) => (k > 0 && k < n - 1 && canTurn(k) ? step(k) : null));
+    }
+    const at = []; let r = 0;
+    for (let k = 0; k < n; k++) {
+      while (r + 1 < turns.length && k > turns[r + 1]) r++;
+      const from = turns[r], to = turns[r + 1], last = to == null, d = xs[k] - xs[from], u = last ? d : d * w / (xs[to] - xs[from]); // toda fileira que faz curva vai de borda a borda
+      const turn = !last && k === to; at.push({ x: r % 2 ? w - u : u, z: (r + (turn ? 0.5 : 0)) * pitch, row: r, turn });
+    }
+    return { at, w, rows: turns.length };
+  }
+  // Quantas fileiras deixam a fila maior na tela. o: { pitch, depth, high, tilt } da cena e { aw, ah } da área livre.
+  function dominoFit(xs, o) {
+    let best = null, bs = -1;
+    for (let r = 1; r <= Math.max(1, Math.floor(xs.length / 3)); r++) {
+      const d = domino(xs, r, o.pitch, o.canTurn), sc = Math.min(o.aw / (d.w + 8), o.ah / (((d.rows - 1) * o.pitch + o.depth) * Math.cos(o.tilt) + o.high * Math.sin(o.tilt)));
+      if (sc > bs * 1.02) { bs = sc; best = d; }
+    }
+    return best;
   }
 
   // Quebra um texto em linhas de até `max` letras, sem partir palavras (o SVG não quebra linha sozinho).
@@ -47,5 +67,22 @@
   // Passos em que o treino tira um retrato do modelo: muitos no começo, quando tudo muda rápido.
   function filmSteps(steps) { const out = []; for (let k = 0; k < steps; k += k < 20 ? 2 : k < 100 ? 8 : k < 500 ? 25 : 50) out.push(k); return out.concat(steps); }
 
-  return { pickRows, place, filmSteps, turn, sentence, mapRows, wrapText };
+  // Dois dedos no touchpad e roda do mouse chegam ao navegador como o mesmo evento (wheel). Esta função diz qual foi:
+  // 'pinch' (pinça, ou Ctrl + roda), 'pad' (dois dedos deslizando) ou 'mouse' (roda).
+  // A roda anda em dentes: um eixo só, em linhas ou em múltiplos de 120 no wheelDelta. O touchpad manda valores quebrados e mistura os eixos.
+  // Reconhecido o touchpad, o gesto inteiro (eventos com menos de 250 ms entre si) continua sendo dele, mesmo que um valor caia em 120.
+  function wheelKind() {
+    let last = -Infinity, pad = false;
+    return (e, now) => {
+      const cont = now - last < 250; last = now;
+      if (e.ctrlKey) { pad = false; return 'pinch'; }
+      if (e.deltaMode) { pad = false; return 'mouse'; }
+      if (cont && pad) return 'pad';
+      const wx = e.wheelDeltaX, wy = e.wheelDeltaY, both = !!(e.deltaX && e.deltaY), w = Math.abs(wx || wy || 0);
+      const notch = w ? w % 120 === 0 : Math.abs(e.deltaY) >= 50;
+      pad = both || !notch; return pad ? 'pad' : 'mouse';
+    };
+  }
+
+  return { wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText };
 });

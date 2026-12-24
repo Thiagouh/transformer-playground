@@ -76,6 +76,7 @@
     draw(fresh && !measure); // mede o desenho já pronto; a versão animada vem depois, com a câmera no lugar certo
     const steps = stepsOf(), st = steps[D.k];
     $('#dtitle').textContent = typeof D.def.title === 'function' ? D.def.title(c) : D.def.title;
+    $('#dtitle').title = $('#dtitle').textContent; // se a barra cortar o título com reticências, passar o mouse mostra inteiro
     $('#nk').innerHTML = `<span class="nkt">${W.esc($('#dtitle').textContent)}</span><span>${D.k + 1} / ${steps.length}</span>`; // em tela estreita o título sai da barra de cima e aparece aqui
     $('#ntxt').textContent = W.dimText(typeof st.txt === 'function' ? st.txt(c) : st.txt);
     W.tex($('#ntex'), W.dimTex(typeof st.tex === 'function' ? st.tex(c) : st.tex || ''));

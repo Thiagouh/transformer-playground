@@ -13,7 +13,7 @@ A skill pede duas avaliações independentes, feitas por subagentes. Aqui foram 
 | alto | No tablet, a frase cobria o botão Mapa; a pílula de dúvida cobria “bloco 2” | A barra divide o espaço; a pílula desce sozinha |
 | alto | No celular, os passos da história ficavam minúsculos e cortados | Leiaute em pé: as peças se empilham |
 | alto | Trocar o modelo travava a tela, sem saída | Botão “Cancelar e manter o modelo atual” |
-| médio | Visão geral do mapa minúscula no celular | Cada bloco vira duas fileiras |
+| médio | Visão geral do mapa minúscula no celular | Cada bloco vira duas fileiras (desde 24/12, fila em curva, como dominó) |
 | médio | Rótulos do mapa atravessados pelos cubos | O rótulo fica acima do cubo que aparece mais alto |
 | médio | Nas cenas, o título sumia em telas de até 1100 px | Título no quadro de texto |
 | médio | “Entrar nesta etapa” sumia quando o cartão rolava | Botão sempre visível no cartão |
