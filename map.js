@@ -385,7 +385,8 @@
       const sts = S.stations.filter((st, k) => regionOf(st, k) === r); if (!sts.length) return;
       const x0 = sts[0].x - 2.5, x1 = sts[sts.length - 1].x + 2.5, cx = (x0 + x1) / 2;
       const pl = new T3.Mesh(new T3.PlaneGeometry(x1 - x0, S.spanZ + 2), new T3.MeshBasicMaterial({ color: REGCOL[r], transparent: true, opacity: 0.05, depthWrite: false })); pl.rotation.x = -Math.PI / 2; pl.position.set(cx, -1.22, 0.6); W.root.add(pl); st0(pl);
-      const lb = label(r === 0 ? 'Entrada' : r === REG.length - 1 ? 'Saída' : `Bloco ${r}`, { size: 3.4, color: REGCOL[r], weight: 800 }); const h0 = SNAKE.at[S.stations.indexOf(sts[0])]; lb.position.set(h0.x, 0, h0.z + rowW() / 2 + 2.4); lb.material.depthTest = false; lb.renderOrder = 15; lb.userData.pri = 3; lb.visible = S.cur === -1; W.root.add(lb); REGL.push(lb);
+      const lb = label(r === 0 ? 'Entrada' : r === REG.length - 1 ? 'Saída' : `Bloco ${r}`, { size: 3.4, color: REGCOL[r], weight: 800 }); const h0 = SNAKE.at[S.stations.indexOf(sts[0])]; lb.position.set(h0.x, 0, h0.z + rowW() / 2 + 2.4); const stem = W.line([[h0.x, -1, h0.z], [h0.x, -1, h0.z + rowW() / 2 + 0.7]], REGCOL[r], { op: 0.9 }); stem.visible = lb.visible; W.root.add(stem); REGL.push(stem); // haste: liga o nome à estação em que o trecho começa
+      lb.material.depthTest = false; lb.renderOrder = 15; lb.userData.pri = 3; lb.visible = S.cur === -1; W.root.add(lb); REGL.push(lb);
     });
   }
   const DN = ['d1', 'd2', 'd3', 'd4'];
