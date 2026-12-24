@@ -17,7 +17,24 @@ python3 -m http.server 8000
 
 three.js e MathJax vêm de CDN, com cópia local de reserva (`three.min.js`, `mathjax/`), então também funciona offline.
 
-## O que tem
+## Oito tipos de Transformer
+
+O botão com o nome do modelo, no alto, troca o site inteiro. Cada tipo tem a sua rede, treinada na hora, e as mesmas sete seções (Mapa, Camadas, Espaço, Treino, Laboratório, Avançado e Dúvidas) com conteúdo próprio:
+
+| tipo | tarefa da rede daqui | o que só ele mostra |
+|---|---|---|
+| GPT | escreve a próxima palavra | é o site principal, descrito abaixo |
+| BERT | descobre a palavra tapada | atenção para os dois lados |
+| Transformer de 2017 | traduz português para inglês | encoder, decoder e atenção cruzada |
+| Mixtral | completa frases e somas | roteador e 8 especialistas |
+| ViT | reconhece desenhos 8×8 | imagem em pedaços, [CLS] |
+| Swin | reconhece formas 16×16 | janelas deslocadas e fusão de pedaços |
+| DETR | acha objetos e desenha caixas | consultas, casamento húngaro, GIoU |
+| CLIP | junta imagem e legenda | duas torres, contraste, temperatura |
+
+São redes minúsculas (de 4 a 14 mil pesos), com a estrutura do artigo. O tema “Do mini ao real” de cada uma compara as duas.
+
+## O que tem no GPT
 
 - **Tela inicial:** a proposta do site e um teste rápido de previsão enquanto o modelo treina.
 - **Começo:** a história em 9 passos, em 2D.
@@ -66,6 +83,10 @@ O mini fica com 30 palavras de propósito: com 4 números por palavra ele não a
 | `nets.js` | redes extras treinadas sob demanda (tradutor, BERT, imagens, assistente…), sem desenho e com teste |
 | `avancado.js` | os 20 temas do Avançado, a cena 3D do tradutor e a base das cenas por tipo (`cena`) |
 | `tipos3d.js` | GPT, BERT, imagens e especialistas em 3D |
+| `redes.js` | as sete redes dos outros modelos, sem desenho e com teste |
+| `modelos.js` | troca de modelo, tela de treino e as sete seções genéricas |
+| `pecas3d.js` | peças 3D dos mapas: matriz, atenção, imagem, barras, placar (`W.P3`) |
+| `mod_*.js` | o conteúdo de cada modelo: paradas do mapa, contas, bancadas, temas e dúvidas |
 | `paper.js` | o grupo “No paper”: Figura 1, Figura 2 e Tabela 1. As peças da folha ficam em `W.paper`, para outras figuras |
 | `story.js` | o modo “começo” |
 | `faq.js` | dúvidas comuns |
@@ -77,15 +98,17 @@ Para mudar a aparência, leia antes `DESIGN.md`. Para trabalhar com o Claude, `C
 
 ```bash
 node tests/run.js
+node tests/redes.js   # as redes dos outros sete modelos
 ```
 
-São as contas do modelo e a lógica da interface. Para as telas há um teste visual, que abre o site num navegador, procura textos cortados ou sobrepostos, rótulos 3D fora da tela e fórmulas com erro, e guarda uma imagem de cada tela:
+São as contas dos modelos e a lógica da interface. Para as telas há um teste visual, que abre o site num navegador, procura textos cortados ou sobrepostos, rótulos 3D fora da tela e fórmulas com erro, e guarda uma imagem de cada tela:
 
 ```bash
 npm i -D playwright && npx playwright install chromium   # só na primeira vez
 node tests/visual.js                                     # tudo, no modelo médio
 node tests/visual.js --so avancado --estados          # Avançado, também com os controles nos extremos
 node tests/visual.js --tela 390x844 --celular --so lab   # só o Laboratório, no celular
+node tests/visual.js --so vit.mapa,swin.lab              # seções de outros modelos
 ```
 
 ## De onde vêm as ideias

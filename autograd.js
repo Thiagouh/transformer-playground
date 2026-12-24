@@ -26,7 +26,7 @@
     const n = a.r, k = a.c, m = b.c; if (b.r !== k) throw new Error('matmul shape');
     const o = new Tensor(n, m, null, [a, b]), A = a.d, B = b.d, O = o.d, m4 = m - m % 4;
     if (m === 2) for (let i = 0; i < n; i++) { let u = 0, v = 0; for (let t = 0, p = i * k; t < k; t++, p++) { u += A[p] * B[2 * t]; v += A[p] * B[2 * t + 1]; } O[2 * i] = u; O[2 * i + 1] = v; }
-    else for (let i = 0; i < n; i++) for (let t = 0; t < k; t++) { const x = A[i * k + t]; for (let j = 0, q = t * m, r = i * m; j < m; j++) O[r++] += x * B[q++]; }
+    else for (let i = 0; i < n; i++) for (let t = 0; t < k; t++) { const x = A[i * k + t]; let j = 0, q = t * m, r = i * m; if (x === 0) continue; for (; j < m4; j += 4, q += 4, r += 4) { O[r] += x * B[q]; O[r + 1] += x * B[q + 1]; O[r + 2] += x * B[q + 2]; O[r + 3] += x * B[q + 3]; } for (; j < m; j++) O[r++] += x * B[q++]; }
     // Q, K e V têm 2 colunas e são a maioria das contas: ganham um caminho curto. As outras andam de quatro em quatro
     o.back = () => {
       const g = o.g, ga = a.req ? a.G() : new Float64Array(n * k), gb = b.req ? b.G() : new Float64Array(k * m);

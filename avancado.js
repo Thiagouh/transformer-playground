@@ -517,6 +517,7 @@
   };
 
   K.seg = seg; // o grupo “No paper” (paper.js) usa o mesmo botão de escolha
+  Object.assign(K, { choose, bars, lines, smooth, legend, para, arc, tok, fmt, big }); // as bancadas dos outros modelos usam as mesmas peças
   W.tipo3d = { cena, net: k => J[k].net, info: k => J[k], be, beS, vi, ENC, DEC, pct };
   K.add('Outros Transformers', 'arquiteturas', '#C4B5FD', A);
   K.add('Peças modernas', 'pecas', COL.pos, B);

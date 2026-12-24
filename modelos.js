@@ -1,0 +1,306 @@
+/* Transformer 3D — os outros tipos de Transformer. Cada modelo (mod_*.js) tem mapa 3D, Camadas, Espaço, Treino, Laboratório, Avançado
+   e Dúvidas próprios; aqui fica o que é comum: a escolha do modelo, o treino ao abrir e as quatro cenas que desenham o que cada um descreve.
+   O GPT é o modelo principal do site e continua com as cenas dele. As redes estão em redes.js e as peças 3D em pecas3d.js. */
+(function () {
+  'use strict';
+  const { E, T3, $ } = W, R = window.TPR, K = W.kit, C = W.CAM, { txt, pop } = W.H, P = W.P3, range = n => [...Array(n).keys()], { pct } = W.svg, fmt = (x, d = 2) => W.fmt(x, d).replace('.', ',');
+  const big = n => Math.round(n).toLocaleString('pt-BR'), MODELOS = (W.MODELOS = {}), GPT = { id: 'gpt', nome: 'GPT', ano: 2018, fam: 'texto', cor: '#22D3EE', faz: 'escreve a próxima palavra' };
+  const FAM = [['texto', 'Texto'], ['imagem', 'Imagem'], ['os dois', 'Texto e imagem']], ORDEM = ['gpt', 'bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'clip'];
+  W.modelo = 'gpt';
+  const mod = () => MODELOS[W.modelo];
+
+  /* ================= registro ================= */
+  // def: nome, ano, fam, cor, faz, cria() · S (estado: frase, imagem, palavra…) · dados(net, S) · chips · mapa · camadas · espaco · treino · lab · avancado · faq
+  W.novoModelo = (id, def) => {
+    const m = (MODELOS[id] = Object.assign({ id, memo: {} }, def));
+    ['lab', 'avancado'].forEach(s => { Object.values(m[s]).forEach(b => { b.col = b.col || m.cor; if (!b.ctl) b.ctl = () => {}; }); K.sets[`${id}:${s}`] = { T: m[s], tab: Object.keys(m[s])[0], name: (s === 'lab' ? 'Bancadas do ' : 'Temas avançados do ') + m.nome }; });
+    m.faq.forEach(f => { W.faqTitles[f.id] = f.q; f.body = f.body || (() => { const d = document.createElement('div'); d.innerHTML = f.html; d.querySelectorAll('[data-vai]').forEach(b => { b.className = 'fgo'; b.onclick = () => W.abreSecao(b.dataset.vai, b.dataset.tab ? { tab: b.dataset.tab } : {}); }); return d; }); });
+    return m;
+  };
+  // o que as telas recebem: a rede, o estado e as contas da entrada atual (refeitas só quando a entrada muda)
+  const memo = (m, k, f) => { const ch = JSON.stringify(m.S); if (m.memo.ch !== ch) m.memo = { ch }; return k in m.memo ? m.memo[k] : (m.memo[k] = f()); };
+  function ctx() { const m = mod(); return { m, net: m.net, S: m.S, r: memo(m, 'r', () => m.dados(m.net, m.S)), muda: W.muda }; }
+  W.muda = o => { Object.assign(mod().S, o); if (document.body.dataset.scene === 'lab') K.draw(); else W.H.rerender(); };
+  const parte = k => { const m = mod(); return memo(m, k, () => m[k](ctx())); };
+  W.mctx = ctx;
+
+  /* ================= treino ao abrir ================= */
+  // cada rede treina na primeira visita e fica guardada. Trocar de modelo no meio pausa; ao voltar, continua de onde parou.
+  let vez = 0;
+  const pronto = m => !!(m.net && m.net.trainer.done), suave = L => { let s = L[0]; return L.map(v => (s = s * 0.93 + v * 0.07)); };
+  W.espera = { nome: null, o: null };
+  function treina(m, cb) {
+    const eu = ++vez, box = $('#mespera'); box.hidden = false; box.style.setProperty('--c', m.cor);
+    $('#mek').textContent = m.nome + ' · ' + m.ano; $('#meh').textContent = m.treinando; $('#mel').textContent = 'preparando…'; $('#mec').innerHTML = '';
+    const mostra = t => { const L = t.losses; $('#meb').style.transform = `scaleX(${t.k / t.steps})`; if (L.length < 3) return; const s = suave(L), mx = Math.max(...s); $('#mec').innerHTML = `<path d="${s.map((v, i) => `${i ? 'L' : 'M'}${(i / t.steps * 300).toFixed(1)} ${(58 - v / mx * 54).toFixed(1)}`).join(' ')}" fill="none" stroke="#F87171" stroke-width="2" vector-effect="non-scaling-stroke"/>`; $('#mel').textContent = `passo ${t.k} de ${t.steps} · erro ${fmt(s[0])} → ${fmt(s[s.length - 1])}`; };
+    const tick = () => {
+      if (eu !== vez) return; if (!m.net) m.net = m.cria(); const t = m.net.trainer, t0 = performance.now(); while (!t.done && performance.now() - t0 < 26) t.step();
+      mostra(t); if (!t.done) { setTimeout(tick, 0); return; }
+      const s = suave(m.net.perdas); m.placa = `treinado agora no navegador · ${t.steps} passos · erro ${fmt(s[0])} → ${fmt(s[s.length - 1])}`; $('#badge').textContent = m.placa; box.hidden = true; cb();
+    };
+    setTimeout(tick, 30);
+  }
+  W.scenes.m_espera = { kind: 'espera', enter() { const m = mod(), { nome, o } = W.espera, vai = () => W.open(nome, o); if (pronto(m)) { setTimeout(vai, 0); return; } W.fly(W.view([0, 4, 0], 26, -0.4, 1.1), 1); treina(m, vai); }, leave() { vez++; $('#mespera').hidden = true; }, key(e) { if (e.key === 'Escape') { W.usaModelo('gpt'); return true; } return false; } };
+
+  /* ================= escolher o modelo e as seções ================= */
+  const CENA = { mapa: 'm_mapa', camadas: 'm_camadas', espaco: 'm_espaco', treino: 'm_treino', lab: 'm_lab', avancado: 'm_avancado' };
+  const abre = (nome, o = {}, guarda) => { if (!pronto(mod())) { W.espera = { nome, o }; W.hist = []; W.open('m_espera'); } else if (guarda && W.curName !== 'm_espera') W.push(nome, o); else W.open(nome, o); };
+  W.abreSecao = (s, o = {}) => { const n = CENA[s]; if (s === 'faq') { W.faq(o.q); return; } if (s === 'mapa' && o.step == null) { if (W.curName !== n) { W.hist = []; abre(n, o); } return; } if (W.curName !== n || o.step != null || o.tab) abre(n, o, true); };
+  W.usaModelo = (id, abrir = true) => {
+    vez++; W.modelo = id; W.hist = []; document.body.dataset.modelo = id; const m = MODELOS[id] || GPT; $('#bqual b').textContent = m.nome; $('#bqual').style.setProperty('--c', m.cor); painel(false);
+    $('#badge').textContent = m === GPT ? W.placaGPT : m.placa || '';
+    document.querySelectorAll('#qlista button, #wtipos button').forEach(b => { b.classList.toggle('on', b.dataset.id === id); b.setAttribute('aria-pressed', b.dataset.id === id); });
+    if (abrir) { document.body.classList.remove('welcome'); $('#welcome').classList.add('gone'); if (m === GPT) W.open('mapa'); else abre('m_mapa'); }
+  };
+  // um desenho pequeno por modelo: o que entra e o que sai
+  const SINAL = {
+    gpt: '<path d="M4 20h9M17 20h9M30 20h9"/><path class="f" d="M43 14h11v12H43z"/><path d="M34 14c4-8 10-8 14-3"/>', bert: '<path d="M4 20h11M43 20h11"/><path class="f" d="M22 14h14v12H22z"/><path d="M9 14c4-8 12-8 16-2M49 14c-4-8-12-8-16-2"/>',
+    original: '<path d="M6 6h16v24H6zM36 6h16v24H36z"/><path class="g" d="M22 18h14m-4-4 4 4-4 4"/>', mixtral: '<path d="M29 4v7"/><path d="M5 20h8v10H5zM18 20h8v10h-8zM45 20h8v10h-8z"/><path class="f" d="M32 20h8v10h-8z"/><path class="g" d="M29 11l7 9"/>',
+    vit: '<path d="M4 5h26v26H4zM4 18h26M17 5v26"/><path class="g" d="M34 18h7"/><path class="f" d="M45 13h10v10H45z"/>', swin: '<path d="M4 5h26v26H4zM4 18h26M17 5v26"/><path class="g" d="M10.500 11.500h13v13h-13z"/><path class="f" d="M40 11h14v14H40z"/>',
+    detr: '<path d="M10 5h38v26H10z"/><path class="g" d="M15 10h12v13H15z"/><path class="f" d="M34 16h9v10h-9z"/>', clip: '<path d="M4 6h13v11H4zM4 24h13M4 29h9"/><path class="g" d="M20 12l14 4M20 26l14-5"/><path class="f" d="M38 11h15v15H38z"/>',
+  };
+  const cartao = id => { const m = MODELOS[id] || GPT; return `<button data-id="${id}" style="--c:${m.cor}"><svg viewBox="0 0 58 36" aria-hidden="true">${SINAL[id]}</svg><span><b>${m.nome}</b><small>${m.ano} · ${m.faz}</small></span></button>`; };
+  function painel(on) { const p = $('#qpanel'); p.hidden = !on; $('#bqual').setAttribute('aria-expanded', on); if (on) { const b = p.querySelector('.on') || p.querySelector('button'); if (b) b.focus({ preventScroll: true }); } }
+  W.montaModelos = () => { // depois que todos os modelos se registraram
+    const grupos = FAM.map(([f, n]) => `<div class="qg"><h3>${n}</h3>${ORDEM.filter(id => (MODELOS[id] || GPT).fam === f).map(cartao).join('')}</div>`).join('');
+    $('#qlista').innerHTML = grupos; $('#wtipos').innerHTML = grupos; document.querySelectorAll('#qlista button, #wtipos button').forEach(b => { b.onclick = () => W.usaModelo(b.dataset.id); });
+    $('#bqual').onclick = e => { e.stopPropagation(); painel($('#qpanel').hidden); }; $('#qclose').onclick = () => { painel(false); $('#bqual').focus(); };
+    document.addEventListener('click', e => { if (!$('#qpanel').hidden && !$('#qpanel').contains(e.target)) painel(false); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#qpanel').hidden) { painel(false); $('#bqual').focus(); e.stopPropagation(); } }, true);
+    W.usaModelo('gpt', false);
+  };
+
+  /* ================= botões de cima ================= */
+  const chip = (ch, s, fn, on, cor) => { const b = document.createElement('button'); b.className = 'chip stage' + (on ? ' on' : ''); if (cor) b.style.setProperty('--c', cor); b.textContent = s; b.onclick = fn; ch.append(b); return b; };
+  W.mchip = chip;
+  const sep = ch => { const s = document.createElement('span'); s.className = 'sep'; ch.append(s); };
+  function chips(ch, secao, cab) { const m = mod(), c = ctx(); if (m.chips) m.chips(ch, c, secao); if (cab && m.cabecas > 1) { if (ch.children.length) sep(ch); range(m.cabecas).forEach(h => chip(ch, `cabeça ${h + 1}`, () => W.muda({ h }), m.S.h === h, '#F472B6')); } }
+  const it = (j, k, nome, sub) => `<button data-k="${j}" class="ri${j === k ? ' on' : j < k ? ' done' : ''}"><i></i><span>${j === k ? '<em>você está aqui</em>' : ''}<b>${nome}</b>${sub && j === k ? `<small>${sub}</small>` : ''}</span></button>`;
+  // lista lateral: os itens com a mesma região ficam juntos numa caixa
+  function lista(L, k, de = 0) { let h = '', reg = null; L.forEach((s, i) => { if (s.reg !== reg) { if (reg) h += '</div>'; reg = s.reg; if (reg) h += `<div class="rblock${L.some((q, j) => q.reg === reg && j + de === k) ? ' on' : ''}"><div class="rbl">${reg}</div>`; } h += it(i + de, k, s.nome, s.sub); }); return h + (reg ? '</div>' : ''); }
+
+  /* ================= MAPA ================= */
+  // m.mapa(c) devolve { txt, faixas: [[estação…]…], pontes?, juntas? }. Estação: { id, nome, sub, reg, cor, pecas, txt, tex, ana, cap, extra }
+  const estacoes = M => M.faixas.flat();
+  const emPe = () => innerWidth <= 1000 && innerHeight > innerWidth; // celular ou tablet em pé: mais fileiras, mais estreitas
+  const VG = () => ({ th: emPe() ? -0.12 : -0.24, ph: emPe() ? 0.7 : 0.76 });
+  // Fila que dobra como dominó: uma fileira vai, a de baixo volta, e o caminho nunca salta. Escolhe a largura em que a cena aparece maior.
+  function arruma(M) {
+    const ret = emPe(), max = ret ? 9 : 27, F = M.faixas.map(L => L.map(s => { const f = P.fileira(s.pecas, max); return { s, f, w: Math.max(f.w + 1.4, 3.4), h: f.h }; })), gap = 1.6, H = Math.max(...F.flat().map(q => q.h)), passo = Math.max(7.2, H * 1.72);
+    const lado = M.juntas && !ret ? F.pop() : null, wl = lado ? lado.reduce((a, q) => a + q.w + gap, 3) : 0, v = VG(), aw = ret ? innerWidth - 24 : Math.max(300, innerWidth - 440), ah = ret ? innerHeight * 0.46 : Math.max(240, innerHeight - 210); // o lugar livre da visão geral, sempre o mesmo: a fila não pode mudar de forma quando o texto ao lado muda
+    let bom = null; const um = Math.max(...F.flat().map(q => q.w)), tudo = Math.max(...F.map(L => L.reduce((a, q) => a + q.w + gap, -gap)));
+    for (let n = 0; n <= 30; n++) {
+      const alvo = um + (tudo - um) * n / 30 + 0.01, G = F.map(L => { const g = [[]]; let x = 0; L.forEach(q => { if (x && x + q.w > alvo) { g.push([]); x = 0; } g[g.length - 1].push(q); x += q.w + gap; }); return g; }), w = Math.max(...G.flat().map(l => l.reduce((a, q) => a + q.w + gap, -gap))), nl = G.reduce((a, g) => a + g.length, 0), fundo = (nl - 1) * passo;
+      const e = Math.min(aw / ((w + wl) * Math.cos(v.th) + fundo * Math.abs(Math.sin(v.th)) + 3), ah / (fundo * Math.cos(v.ph) + H * Math.sin(v.ph) + 2)); if (!bom || e > bom.e * 1.01) bom = { e, G, w, nl };
+    }
+    const { G, w } = bom, z0 = -(bom.nl - 1) * passo / 2, x0 = -(w + wl) / 2; let l = 0; const caminhos = [], nos = [];
+    G.forEach(g => { const pts = []; g.forEach((lin, i) => { const ida = i % 2 === 0, soma = lin.reduce((a, q) => a + q.w, 0), folga = lin.length > 1 && i < g.length - 1 ? (w - soma) / (lin.length - 1) : gap, z = z0 + l * passo; let x = 0; lin.forEach((q, j) => { q.x = x0 + (ida ? x + q.w / 2 : w - x - q.w / 2); q.z = z; x += q.w + folga; nos.push(q); pts.push([q.x, 0.2, z + 1.75]); if (j === lin.length - 1 && i < g.length - 1) { const b = q.x + (ida ? 1 : -1) * (q.w / 2 + 1.5); pts.push([b, 0.2, z + 1.75 + passo * 0.25], [b, 0.2, z + 1.75 + passo * 0.75]); } }); l++; }); caminhos.push(pts); });
+    if (lado) { let x = x0 + w + 3 + gap; const pts = []; lado.forEach(q => { q.x = x + q.w / 2; q.z = 0; x += q.w + gap; nos.push(q); pts.push([q.x, 0.2, 1.75]); }); caminhos.forEach(c => { const f = c[c.length - 1]; c.push([x0 + w + 1.5, 0.2, f[2]], [pts[0][0] - lado[0].w / 2 - 0.5, 0.2, 1.75], pts[0]); }); if (pts.length > 1) caminhos.push(pts); }
+    const todas = estacoes(M); return { nos: todas.map(s => nos.find(q => q.s === s)), caminhos, H, w: w + wl };
+  }
+  let pulsos = null; const paraPulsos = () => { if (pulsos) W.frameHooks.delete(pulsos); pulsos = null; };
+  W.dive('m_mapa', {
+    get color() { return mod().cor; }, no2d: true, title: c => { const M = parte('mapa'), s = estacoes(M)[c.k - 1]; return s ? s.nome : `${mod().nome}: o mapa inteiro`; },
+    view: c => (c.k ? { th: -0.26, ph: 1.24 } : VG()),
+    rail: c => '<div class="rk">O CAMINHO</div>' + it(0, c.k, 'Visão geral') + lista(estacoes(parte('mapa')), c.k, 1),
+    steps() { const M = parte('mapa'); return [{ txt: M.txt, tex: M.tex, ana: M.ana }].concat(estacoes(M).map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null, act: s.cap ? { label: 'Ver a conta em Camadas ▸', fn: () => { const i = parte('camadas').findIndex(q => q.id === s.cap); W.abreSecao('camadas', { step: Math.max(0, i) }); } } : null }))); },
+    chips: ch => chips(ch, 'mapa', true), faq: c => { const s = estacoes(parte('mapa'))[c.k - 1]; return (s && s.faq) || mod().faq[0].id; },
+    leave: paraPulsos,
+    build(g, k, fresh) {
+      const M = parte('mapa'), A = arruma(M), ret = emPe(), z = ret ? 1.3 : 1, foco = k ? A.nos[k - 1] : null, tam = Math.min(1.9, Math.max(0.9, A.w * (ret ? 0.045 : 0.032))); paraPulsos();
+      A.nos.forEach((n, i) => {
+        const s = n.s, eu = n === foco, q = new T3.Group(), cor = s.cor || mod().cor, ini = W.pickables.length; q.position.set(n.x, 0, n.z); g.add(q); if (foco && !eu) q.userData.nofit = true;
+        q.add(W.box([0, 0, 0.2], [n.w, 0.12, 4.2], cor, { op: eu ? 0.3 : 0.2, glow: 0.3 })); q.add(W.line([[-n.w / 2, 0.08, -1.9], [n.w / 2, 0.08, -1.9], [n.w / 2, 0.08, 2.3], [-n.w / 2, 0.08, 2.3], [-n.w / 2, 0.08, -1.9]], cor, { op: eu ? 1 : 0.55 }));
+        if (!foco || Math.abs(n.z - foco.z) < 1) { // de perto, as outras fileiras deixam só o chão: atrás e na frente elas embaralhariam a leitura
+          const c = new T3.Group(); c.position.y = 0.35; q.add(c); n.f.f(c, { det: eu, z, fresh: fresh && eu }); if (eu && s.extra) s.extra(c, { det: true, z, fresh }); }
+        if (!foco) { const cabe = l => (n.w + 1.2) / (Math.max(...l.map(x => x.length)) * 0.58), pal = s.nome.split(' '), dois = pal.slice(1).map((_, i) => [pal.slice(0, i + 1).join(' '), pal.slice(i + 1).join(' ')]).sort((a, b) => cabe(b) - cabe(a))[0], L = dois && cabe([s.nome]) < tam * 0.8 ? dois : [s.nome], t = Math.min(tam, cabe(L)); L.forEach((l, i) => { const r = txt(q, l, [0, 0.5, 2.8 - (L.length - 1 - i) * t * 1.35], { size: t, mono: false, weight: 700, color: cor }); r.userData.pri = 6; r.material.depthTest = false; r.renderOrder = 8; }); } // nome comprido vai em duas linhas, para continuar grande
+        if (!eu) { const ir = () => W.H.stepTo(i + 1); W.pickables.slice(ini).forEach(o => { o.userData.tip = `${s.nome}: ver de perto`; o.userData.onClick = ir; }); }
+      });
+      // o caminho no chão, com os números andando por ele
+      const vias = A.caminhos.filter(c => c.length > 1).map((c, i) => { const cor = (M.cores || [])[i] || mod().cor, cv = new T3.CatmullRomCurve3(c.map(p => new T3.Vector3(...p)), false, 'catmullrom', 0.08), t = P.tubo(g, c, cor, 0.07, 0.75, { seg: Math.max(60, c.length * 12) }); if (foco) t.userData.nofit = true; return { cv, len: cv.getLength(), cor }; });
+      (M.pontes || []).forEach(p => { const a = A.nos.find(n => n.s.id === p.de), b = A.nos.find(n => n.s.id === p.para), y = Math.max(a.h, b.h) + 0.6, pts = P.curva([a.x, a.h * 0.55, a.z], [(a.x + b.x) / 2, y + 2.4, (a.z + b.z) / 2], [b.x, b.h * 0.8, b.z]), t = P.tubo(g, pts, p.cor, 0.12, 0.8, fresh && !foco ? { delay: 500, ms: 1200 } : {}); if (foco) t.userData.nofit = true; vias.push({ cv: new T3.CatmullRomCurve3(pts.map(q => new T3.Vector3(...q))), len: 22, cor: p.cor }); if (!foco && p.nome) txt(g, p.nome, [(a.x + b.x) / 2, (y + 2.4) * 0.62 + 1, (a.z + b.z) / 2], { size: tam * 0.8, mono: false, weight: 700, color: p.cor }).userData.pri = 5; });
+      if (!W.calm()) { const L = vias.flatMap(v => range(Math.max(1, Math.round(v.len / 22))).map((i, _, a) => { const b = W.sphere([0, 0, 0], 0.2, '#FFFFFF', { glow: 0.9 }); b.userData.nofit = true; g.add(b); return { b, v, d: i / a.length }; })); const t0 = performance.now(); pulsos = now => L.forEach(p => { const u = ((now - t0) * 0.006 * (W.S.speed || 1) / p.v.len + p.d) % 1; p.b.position.copy(p.v.cv.getPointAt(u)); }); pulsos(t0); W.frameHooks.add(pulsos); }
+    },
+  });
+
+  /* ================= CAMADAS ================= */
+  // m.camadas(c) devolve [{ id, nome, sub, reg, txt, tex, ana, f(O) }]; f desenha com a oficina: matrizes lado a lado e a conta animada
+  const COLS = 16;
+  function oficina(g) {
+    const A = C.arruma(g), mv = (M, o = {}) => C.matView(g, M, Object.assign({ tsize: M[0].length > 10 ? 0.95 : 0.66 }, o)), O = { g, C, A, mv, ms: 0 };
+    const rot = (nm, cs) => (nm ? { colLabels: nm, colRot: true, colSize: Math.min(0.34, cs * 0.7), colCol: () => '#C9D3F5' } : {}), lin = nm => (nm ? { rowLabels: nm, rowCol: '#C9D3F5' } : {});
+    O.rot = rot; O.lin = lin;
+    // cada pixel ou pedaço é uma célula colorida, sem número
+    O.imagem = (px, o = {}) => mv(px.map(r => r.map(v => (Array.isArray(v) ? v[0] + v[1] + v[2] : v))), Object.assign({ cell: Math.min(0.5, 5 / px.length), special: (i, j) => ({ bg: '#' + P.corPx(px[i][j]).getHexString(), text: '' }) }, o));
+    O.soma = (a, b, r, n, o = {}) => { const cs = A.fitCell(a[0].length * 3, 34), m = [[a, n[0]], [b, n[1]], [r, n[2]]].map(([M, t], i) => mv(M, Object.assign({ title: t, cell: cs, hidden: i === 2, tcol: (o.cor || [])[i] }, i === 0 || a[0].length > 8 ? lin(o.nomes) : {}))); A.eqAuto(m, ['+', '=']); O.ms = C.animAdd(g, m[0], m[1], m[2]); return m; };
+    // X vezes uma ou mais matrizes de pesos: pares = [[W, nome, saída, nome, cor]]
+    O.mul = (x, xn, pares, o = {}) => { const cs = o.cs || A.fitCell(x[0].length + pares.reduce((s, p) => s + p[0][0].length, 0), 25), X = mv(x, Object.assign({ title: xn, cell: cs }, lin(o.nomes), o.x || {})), Ws = pares.map(p => mv(p[0], Object.assign({ title: p[1], tcol: p[4], cell: cs }, o.w || {}))), Rs = pares.map(p => mv(p[2], Object.assign({ title: p[3], tcol: p[4], cell: cs, hidden: true }, o.r || {}))); if (o.colLab) Ws.forEach(w => { w.colLab = 1; }); A.mulLayout(X, Ws, Rs); let t = 0; pares.forEach((_, i) => { t = C.animMatmul(g, X, Ws[i], Rs[i], { delay: t, rowMs: i ? 380 : o.rowMs }); }); O.ms = t; return { X, Ws, Rs }; };
+    O.nota = (Q, Kt, S, o = {}) => { const cs = o.cs || A.fitCell(Q[0].length + S[0].length, 20); return O.mul(Q, o.qn || 'Q', [[Kt, o.kn || 'Kᵀ', S, o.sn || `Q·Kᵀ / √${Q[0].length}`, '#F472B6']], { cs, nomes: o.q, w: rot(o.k, cs) }); };
+    const prob = { text: '−∞', bg: '#1B1030', fg: '#7C6A9A' }, zero = { text: '0', bg: '#121a33', fg: '#4A5578' };
+    O.soft = (S, a, o = {}) => {
+      const cs = A.fitCell(S[0].length * 2, 24), st = { m: false }, no = (i, j) => o.m && o.m(i, j), s = mv(S, Object.assign({ title: o.tn || (o.m ? 'notas, com a máscara' : 'notas'), cell: cs, tcol: '#F472B6', special: (i, j) => (st.m && no(i, j) ? prob : null) }, lin(o.q), rot(o.k, cs))), p = mv(a, Object.assign({ title: 'pesos: cada linha soma 1', cell: cs, tcol: '#F472B6', hidden: true, range: 1, special: (i, j) => (no(i, j) ? zero : null) }, S[0].length > 6 ? lin(o.q) : {}, rot(o.k, cs))); A.eqAuto([s, p], ['→']);
+      C.later(300, () => { st.m = true; s.redraw(); }); const rm = Math.min(900, 3800 / S.length); S.forEach((_, i) => { const d = 1100 + i * rm; C.later(d, () => { s.hlRow = p.hlRow = i; s.redraw(); p.redraw(); }); a[i].forEach((v, j) => { if (v > 0.03) C.fly(g, s.at(i, j), p.at(i, j), '#F472B6', 0.05 + 0.1 * v, d, 520); }); C.later(d + 540, () => { p.shown[i] = p.shown[i].map(() => 1); p.redraw(); }); }); O.ms = 1100 + S.length * rm + 700; C.later(O.ms, () => { s.hlRow = p.hlRow = -1; s.redraw(); p.redraw(); });
+    };
+    O.mistura = (a, V, r, o = {}) => {
+      const cs = A.fitCell(a[0].length + V[0].length, 20), a1 = mv(a, Object.assign({ title: 'pesos', cell: cs, range: 1, tcol: '#F472B6', special: (i, j) => (o.m && o.m(i, j) ? zero : null) }, lin(o.q))), v = mv(V, Object.assign({ title: 'V', cell: cs, tcol: '#34D399' }, lin(o.k))), s = mv(r, { title: 'pesos · V', cell: cs, tcol: '#34D399', hidden: true }); A.mulLayout(a1, [v], [s]);
+      const rm = Math.min(1300, 5200 / a.length); a.forEach((l, i) => { const d = i * rm; C.later(d, () => { a1.hlRow = s.hlRow = i; a1.redraw(); s.redraw(); }); l.forEach((p, j) => { if (p > 0.03) C.fly(g, v.at(j, (v.cols - 1) / 2), s.at(i, (s.cols - 1) / 2), W.tokColor(j), 0.04 + 0.16 * Math.sqrt(p), d + Math.min(400, j * 50), 640); }); C.later(d + 900, () => { s.shown[i] = s.shown[i].map(() => 1); s.redraw(); }); }); O.ms = a.length * rm + 1000; C.later(O.ms, () => { a1.hlRow = s.hlRow = -1; a1.redraw(); s.redraw(); });
+    };
+    // uma matriz vira outra no lugar, linha por linha (norma, ativação, giro)
+    O.vira = (a, b, n, o = {}) => { const cs = A.fitCell(a[0].length * 2, 30), m1 = mv(a, Object.assign({ title: n[0], cell: cs }, lin(o.nomes))), m2 = mv(a, Object.assign({ title: n[1], cell: cs, tcol: o.cor, range: W.maxAbs(a) }, a[0].length > 8 ? lin(o.nomes) : {})); A.eqAuto([m1, m2], [o.sinal || '→']); O.ms = C.animMorph(m2, a, b, { rangeTo: W.maxAbs(b) }); return [m1, m2]; };
+    // matrizes lado a lado, com sinais; as marcadas surgem linha por linha
+    O.lado = (L, sinais) => { const cs = A.fitCell(L.reduce((s, q) => s + q.M[0].length, 0), 30), m = L.map(q => mv(q.M, Object.assign({ title: q.n, tcol: q.cor, cell: q.cs || cs, hidden: q.surge }, lin(q.nomes), q.o || {}))); A.eqAuto(m, sinais); let t = 200; L.forEach((q, i) => { if (!q.surge) return; m[i].shown.forEach((_, l) => { C.later(t, () => { m[i].shown[l] = m[i].shown[l].map(() => 1); m[i].redraw(); }); t += Math.min(300, 2400 / m[i].rows); }); }); O.ms = t; return m; };
+    // notas em cima, chances embaixo, na mesma coluna
+    O.chances = (z, p, nm) => { const cs = 0.75, a = mv([z], Object.assign({ cell: cs, shape: false }, rot(nm, cs))), b = mv([p], { cell: cs, shape: false, range: 1, hidden: true, special: (i, j, v) => ({ text: pct(v) }) }); b.grp.position.y = -2; { const h = Math.max(...nm.map(s => s.length)) * Math.min(0.34, cs * 0.7) * 0.66; P.reserva(g, 0, cs / 2 + h / 2 + 0.1, 0, 0.1, h); } O.rotulo('notas', [-a.w / 2 - 1.3, 0, 0], 0.7, '#E879F9'); O.rotulo('chances', [-a.w / 2 - 1.5, -2, 0], 0.7, '#4ADE80'); p.forEach((_, j) => { C.fly(g, a.at(0, j), b.at(0, j), '#FDE68A', 0.07, 250 + j * 130, 500, () => b.reveal(0, j)); }); O.ms = 900 + p.length * 130; };
+    O.rotulo = (s, p, size = 0.5, cor = '#C9D3F5') => C.sym(g, s, p, size, cor);
+    return O;
+  }
+  W.dive('m_camadas', {
+    get color() { return mod().cor; }, flat: true, selfFrame: true, grid: false, fixedLabels: true,
+    title: c => { const L = parte('camadas'), s = L[c.k]; return s.nome; }, view: () => C.flatView(), beforeRender: () => C.nova(), leave: () => C.esquece(), onExplain: () => C.refit(400),
+    enter(c) { c.k = W.H.D.k = Math.min(c.k, parte('camadas').length - 1); },
+    rail: c => '<div class="rk">A CONTA, CAMADA POR CAMADA</div>' + lista(parte('camadas'), c.k), chips: ch => chips(ch, 'camadas', true), faq: c => parte('camadas')[c.k].faq || null,
+    steps: () => parte('camadas').map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null, act: { label: '↻ repetir a animação', fn: () => W.H.replay() } })),
+    build(g, k) { C.nova(); const O = oficina(g); parte('camadas')[k].f(O); if (W.H.D) W.H.D.animMs = O.ms; C.measure(g); },
+    afterRender() { const D = W.H.D; if (!D) return; if (D.entered) W.fly(C.flatView(), 800); D.entered = true; },
+  });
+
+  /* ================= ESPAÇO ================= */
+  // m.espaco(c) devolve [{ nome, sub, reg, txt, tex, ana, grupo, pts: [{ v, de, nome, cor, r, pri, tip, click }], nuvem, liga }]
+  // Etapas do mesmo grupo usam as mesmas 3 direções (PCA de tudo que aparece nelas), para o movimento entre elas ser de verdade.
+  function direcoes(L, grupo) { return memo(mod(), 'pca:' + grupo, () => { const V = L.filter(s => (s.grupo || 0) === grupo).flatMap(s => s.pts.flatMap(p => (p.de ? [p.v, p.de] : [p.v])).concat((s.nuvem || []).map(p => p.v))), p = E.pca(V, 3), m = V[0].map((_, d) => V.reduce((a, v) => a + v[d], 0) / V.length), cs = p.components; return { d: V[0].length, ex: p.explained.slice(0, 3).reduce((a, b) => a + b, 0), P: v => { const u = v.map((x, d) => x - m[d]); return range(3).map(k => (cs[k] ? E.dot(u, cs[k]) : 0)); } }; }); }
+  W.dive('m_espaco', {
+    get color() { return mod().cor; }, no2d: true, title: c => `Espaço · ${parte('espaco')[c.k].nome}`, view: () => ({ th: -0.5, ph: 1.2 }), rail: c => '<div class="rk">O ESPAÇO DOS VETORES</div>' + lista(parte('espaco'), c.k),
+    steps: () => parte('espaco').map(s => ({ txt: s.txt, tex: s.tex || '', ana: s.ana || null })), chips: ch => chips(ch, 'espaco'), faq: c => parte('espaco')[c.k].faq || null,
+    build(g, k, fresh) {
+      const L = parte('espaco'), s = L[k], D = direcoes(L, s.grupo || 0), z = P.retrato() ? 1.35 : 1, b = new T3.Group(); b.position.y = 5; g.add(b); W.H.axes3(b, 5.6);
+      const todos = s.pts.flatMap(p => (p.de ? [p.v, p.de] : [p.v])).concat((s.nuvem || []).map(p => p.v)), e = 5.2 / Math.max(1e-9, ...todos.map(v => Math.hypot(...D.P(v)))), at = v => D.P(v).map(x => x * e);
+      if (s.nuvem && s.nuvem.length) { const Q = s.nuvem.map(p => at(p.v)), lo = [0, 1, 2].map(d => Math.min(...Q.map(q => q[d]))), hi = [0, 1, 2].map(d => Math.max(...Q.map(q => q[d]))); [lo, hi].forEach(([x, y, w]) => P.reserva(b, x, y, w, 0.6, 0.6)); P.reserva(b, (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0, hi[0] - lo[0] + 0.6, hi[1] - lo[1] + 0.6); } // a nuvem inteira entra no enquadramento
+      if (s.nuvem && s.nuvem.length) b.add(W.cloud(s.nuvem.length, i => s.nuvem[i].cor || '#64748B', 0.24, 0.7).set(i => at(s.nuvem[i].v)));
+      s.pts.forEach((p, i) => { const q = at(p.v), r = p.r || 0.2, bola = W.sphere(q, r, p.cor || W.tokColor(i), { glow: 0.45, tip: p.tip || p.nome, onClick: p.click }); b.add(bola); let l = null; if (p.nome) { l = txt(b, p.nome, [q[0], q[1] + r + 0.26, q[2]], { size: (p.tam || 0.44) * z, weight: 700, color: p.cor || W.tokColor(i) }); l.userData.pri = p.pri == null ? 4 : p.pri; }
+        if (p.de) { const a = at(p.de); if (Math.hypot(...a.map((x, d) => x - q[d])) > 0.12) { W.H.grow(b, a, q, '#FACC15', { r: 0.03, head: 0.2, op: 0.85 }, fresh, i * 40); b.add(W.sphere(a, r * 0.5, p.cor || W.tokColor(i), { op: 0.35, glow: 0.1 })); } if (fresh) W.anim(750, t => { const u = W.ease(t), c = a.map((x, d) => x + (q[d] - x) * u); bola.position.set(...c); if (l) l.position.set(c[0], c[1] + r + 0.26, c[2]); }, null, i * 40); } else if (fresh) pop(bola, true, i * 30); });
+      (s.liga || []).forEach(([i, j, cor, op]) => b.add(W.line([at(s.pts[i].v), at(s.pts[j].v)], cor || '#FDE68A', { op: op == null ? 0.7 : op })));
+      W.note(`3 das ${D.d} direções (PCA), que guardam ${pct(Math.min(1, D.ex))} das diferenças${s.pts.some(p => p.de) ? ' · seta amarela: de onde o vetor veio' : ''}`);
+    },
+  });
+
+  /* ================= TREINO ================= */
+  // m.treino(c) devolve [{ nome, txt, tex, ana, view, chips, pecas(net, i) }]. O filme guarda os pesos; uma segunda rede (sombra) os recebe de volta.
+  W.dive('m_treino', {
+    get color() { return mod().cor; }, no2d: true, title: c => `Treino · ${parte('treino')[c.k].nome}`, view: c => parte('treino')[c.k].view || { th: -0.24, ph: 1.24 }, grid: false,
+    rail: c => '<div class="rk">COMO APRENDEU</div>' + lista(parte('treino'), c.k), steps: () => parte('treino').map(s => ({ txt: s.txt, tex: s.tex || '', ana: s.ana || null })), faq: c => parte('treino')[c.k].faq || null,
+    enter() { const m = mod(); if (!m.sombra) m.sombra = m.cria(); W.treino.abre({ film: m.net.filme, losses: (m.curva = m.curva || suave(m.net.perdas)) }); }, leave() { W.treino.fecha(); },
+    build(g, k) {
+      const m = mod(), s = parte('treino')[k], z = P.retrato() ? 1.3 : 1, dyn = new T3.Group(); g.add(dyn); let ult = -1; const antes = W.pickables.slice();
+      const poe = f => { const i = Math.round(f); if (i === ult) return; ult = i; W.clear(dyn); W.pickables = antes.slice(); const q = P.fileira(s.pecas(m.sombra.poe(m.net.filme[i].w), i), P.retrato() ? 9 : 24); q.f(dyn, { det: true, z, fresh: false }); };
+      W.treino.S.play = false; W.treino.desenha(poe);
+    },
+    chips(ch, c) { W.treino.timeline(ch); const s = parte('treino')[c.k]; if (s.chips) s.chips(ch, ctx()); if (s.cab && mod().cabecas > 1) range(mod().cabecas).forEach(h => chip(ch, `cabeça ${h + 1}`, () => W.muda({ h }), mod().S.h === h, '#F472B6')); },
+    afterRender(c, fresh) { if (fresh && !W.calm()) W.treino.roda(); },
+  });
+
+  /* ================= LABORATÓRIO E AVANÇADO ================= */
+  W.scenes.m_lab = K.page(() => W.modelo + ':lab'); W.scenes.m_avancado = K.page(() => W.modelo + ':avancado');
+
+  /* ================= um bloco de Transformer, para o mapa e para as Camadas ================= */
+  // o: { id, reg, nomes (quem pergunta), kn (quem responde), g (grupo), h, causal, cruz, quem ('palavra'), lin (linhas mostradas nas contas), sel, cor }
+  const linhas = (t, idx) => idx.map(i => R.linha(t, i)), corte = M => M.map(r => r.slice(0, COLS)), neur = n => (n > COLS ? ` · ${COLS} de ${n}` : '');
+  function pecasDe(r, o) {
+    const g = o.g || 0, G = (o.cruz ? r.cgr : r.gr)[g], q = G.q, k = G.k, H = (o.cruz ? r.cheads : r.heads)[o.h || 0], post = r.b.c.post, ent = o.cruz ? r.nc : r.n1, X0 = o.cruz ? r.mid : r.x, fim = o.cruz ? r.cmid : r.mid, dlt = o.cruz ? r.cout : r.att;
+    return { q, k, H, post, ent, X0, fim, dlt, hs: o.cruz ? r.cheads : r.heads, W: (o.cruz ? r.b.cruz : r.b.att) };
+  }
+  const proib = (r, o) => { const G = (o.cruz ? r.cgr : r.gr)[o.g || 0]; return o.causal ? (i, j) => j > i : G.m ? (i, j) => !!G.m[i * G.k.length + j] : null; };
+  // estações do mapa: Q, K e V · atenção · soma · rede densa
+  W.estBloco = (r, o) => {
+    const p = pecasDe(r, o), nm = o.nomes, kn = o.kn || nm, A = p.hs.map((_, h) => R.A(r, h, o.g || 0, o.cruz)), sel = o.sel, cl = o.click, id = o.id, h = o.h || 0, quem = o.quem || 'palavra', cores = o.cores, ate = p.hs.length > 2 ? [h] : range(p.hs.length), out = [];
+    const S = { nomes: nm, sel, click: cl, cores }, SK = o.cruz ? { nomes: kn, cores: o.coresK } : S;
+    out.push({ id: id + '-qkv', nome: o.cruz ? 'Pergunta de um lado, resposta do outro' : 'Q, K e V', sub: `cabeça ${h + 1}`, reg: o.reg, cor: '#22D3EE', cap: id + '-qkv', txt: o.tqkv || `Cada ${quem} vira três vetores menores: o que procura (Q), como se apresenta (K) e o que entrega (V).`, tex: o.cruz ? 'Q = X_{dec}W_Q,\\ \\ K = X_{enc}W_K,\\ \\ V = X_{enc}W_V' : 'Q = XW_Q,\\quad K = XW_K,\\quad V = XW_V', ana: o.aqkv,
+      pecas: [P.mat(linhas(p.ent, p.q), Object.assign({ nome: 'entrada', cor: '#E2E8F0' }, S)), P.sinal('→'), P.mat(linhas(p.H.Q, p.q), Object.assign({ nome: 'Q', cor: '#22D3EE' }, S)), P.mat(linhas(p.H.K, p.k), Object.assign({ nome: 'K', cor: '#F59E0B' }, SK)), P.mat(linhas(p.H.V, p.k), Object.assign({ nome: 'V', cor: '#34D399' }, SK))] });
+    out.push({ id: id + '-at', nome: o.nomeAt || 'Atenção', sub: 'quem olha para quem', reg: o.reg, cor: '#F472B6', cap: id + '-soft', faq: o.faqAt, txt: o.tat || `Cada linha é uma ${quem} olhando. Quanto mais o bloco salta, mais ela presta atenção ali.`, tex: 'A = \\operatorname{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)', ana: o.aat,
+      pecas: ate.map(i => P.att(A[i], { q: nm, k: kn, sel, click: cl, nome: `cabeça ${i + 1}`, m: proib(r, o) })) });
+    out.push({ id: id + '-soma', nome: 'Mistura e soma', sub: p.post ? 'soma e depois normaliza' : 'soma ao que já havia', reg: o.reg, cor: '#FB923C', cap: id + '-mist', txt: o.tsoma || `Cada ${quem} recebe a mistura dos V que escolheu. O resultado é somado ao vetor que ela já tinha${p.post ? ', e só depois vem a normalização' : ''}.`, tex: p.post ? "X' = \\operatorname{LN}(X + A V W_O)" : "X' = X + A V W_O",
+      pecas: [P.mat(linhas(p.X0, p.q), Object.assign({ nome: 'antes', cor: '#E2E8F0' }, S)), P.sinal('+'), P.mat(linhas(p.dlt, p.q), Object.assign({ nome: 'o que recebeu', cor: '#F472B6' }, S)), P.sinal('→'), P.mat(linhas(p.fim, p.q), Object.assign({ nome: 'depois', cor: '#FB923C' }, S))] });
+    if (!o.semMlp) out.push(W.estMlp(r, o)); return out;
+  };
+  const NA = { relu: 'ReLU', gelu: 'GELU', swiglu: 'SwiGLU' };
+  W.estMlp = (r, o) => { const q = r.gr[o.g || 0].q, S = { nomes: o.nomes, sel: o.sel, click: o.click, cores: o.cores }, c = r.b.c, quem = o.quem || 'palavra'; return { id: o.id + '-mlp', nome: 'Rede densa', sub: `${c.d} → ${c.dff} → ${c.d}`, reg: o.reg, cor: '#A3E635', cap: o.id + '-w1', txt: `Agora cada ${quem} passa sozinha por uma rede pequena: abre para ${c.dff} números, corta com ${NA[c.ativ]} e volta para ${c.d}.`, tex: `\\operatorname{MLP}(x) = \\operatorname{${NA[c.ativ]}}(xW_1 + b_1)\\,W_2 + b_2`, ana: 'Depois da conversa em grupo, cada um pensa por conta própria.', pecas: [P.mat(linhas(r.n2, q), Object.assign({ nome: 'entrada', cor: '#E2E8F0' }, S)), P.sinal('→'), P.mat(linhas(r.hid, q), Object.assign({ nome: `${c.dff} neurônios`, cor: '#A3E635' }, S)), P.sinal('→'), P.mat(linhas(r.out, q), Object.assign({ nome: 'saída do bloco', cor: '#FB923C' }, S))] }; };
+  // capítulos das Camadas para o mesmo bloco, conta por conta
+  W.capBloco = (r, o) => {
+    const p = pecasDe(r, o), lin = o.lin || range(Math.min(8, p.q.length)), q = lin.map(i => p.q[i]), qn = lin.map(i => o.nomes[i]), kn = o.kn || o.nomes, h = o.h || 0, Wh = p.W.heads[h], dh = r.b.c.dh, d = r.b.c.d, id = o.id, reg = o.reg, quem = o.quem || 'palavra', no = proib(r, o), m = no ? (i, j) => no(lin[i], j) : null, post = p.post, c = r.b.c, out = [];
+    const cap = (x, nome, sub, txt, tex, f, e = {}) => out.push(Object.assign({ id: `${id}-${x}`, nome, sub, reg, txt, tex, f }, e)), arr = R.arr, alguns = lin.length < p.q.length ? ` Aqui aparecem ${lin.length} das ${p.q.length} linhas.` : '';
+    const norma = c.rms ? 'RMSNorm' : 'LayerNorm', texN = c.rms ? '\\hat x = \\gamma\\,\\frac{x}{\\sqrt{\\text{média}(x^2)}}' : '\\hat x = \\gamma\\,\\frac{x-\\mu}{\\sigma}+\\beta';
+    if (!post) cap('n1', 'Norma', norma, `Antes da atenção, os números de cada ${quem} voltam para uma escala parecida.${alguns}`, texN, O => O.vira(linhas(p.X0, q), linhas(p.ent, q), ['X', norma], { nomes: qn, cor: '#C4B5FD' }));
+    const Xq = o.pq ? AGsoma(linhas(p.ent, q), linhas(o.pq, q)) : linhas(p.ent, q), kq = o.cruz ? p.k.slice(0, 8) : q, knq = o.cruz ? kn.slice(0, 8) : qn, Xk = linhas(o.cruz ? o.mem : p.ent, kq), Xkp = o.pk ? AGsoma(Xk, linhas(o.pk, kq)) : Xk, mm = E.matmul, Qr = mm(Xq, arr(Wh.Wq)), Kr = mm(Xkp, arr(Wh.Wk)), mais = o.pq ? ' + posição' : '';
+    if (o.cruz) { cap('qkv', 'Q sai do decoder', `cabeça ${h + 1}`, `As perguntas (Q) saem de quem está ${o.fazendo || 'escrevendo'}.`, 'Q = X_{dec}\\,W_Q', O => O.mul(Xq, 'decoder' + mais, [[arr(Wh.Wq), 'W_Q', Qr, 'Q', '#22D3EE']], { nomes: qn }));
+      cap('kv', 'K e V saem do encoder', `cabeça ${h + 1}`, `As etiquetas (K) e os conteúdos (V) saem de quem ${o.lido || 'foi lido'}: é outra sequência.`, 'K = X_{enc}\\,W_K,\\quad V = X_{enc}\\,W_V', O => (o.pk ? O.mul(Xkp, 'encoder + posição', [[arr(Wh.Wk), 'W_K', Kr, 'K', '#F59E0B']], { nomes: knq }) : O.mul(Xk, 'encoder', [[arr(Wh.Wk), 'W_K', Kr, 'K', '#F59E0B'], [arr(Wh.Wv), 'W_V', linhas(p.H.V, kq), 'V', '#34D399']], { nomes: knq })));
+    } else if (o.pq) { cap('qkv', 'Q e K, com a posição', `cabeça ${h + 1}`, `A posição é somada só para fazer Q e K. O conteúdo (V) sai do vetor puro.`, 'Q = (X+P)\\,W_Q,\\quad K = (X+P)\\,W_K', O => O.mul(Xq, 'X + posição', [[arr(Wh.Wq), 'W_Q', Qr, 'Q', '#22D3EE'], [arr(Wh.Wk), 'W_K', Kr, 'K', '#F59E0B']], { nomes: qn }));
+    } else cap('qkv', 'Q, K e V', `cabeça ${h + 1}`, `Três multiplicações com a mesma entrada. Cada ${quem} ganha uma pergunta (Q), uma etiqueta (K) e um conteúdo (V).${post ? alguns : ''}`, `Q = XW_Q,\\ \\ K = XW_K,\\ \\ V = XW_V \\qquad ${d} \\to ${dh}`, O => O.mul(Xq, post ? 'X' : 'X normalizado', [[arr(Wh.Wq), 'W_Q', Qr, 'Q', '#22D3EE'], [arr(Wh.Wk), 'W_K', Kr, 'K', '#F59E0B'], [arr(Wh.Wv), 'W_V', linhas(p.H.V, q), 'V', '#34D399']], { nomes: qn }));
+    if (o.antesNota) o.antesNota(cap, { lin, q, qn, Qr, Kr, h });
+    const Q = linhas(p.H.Q, q), Ka = linhas(p.H.K, p.k), bruto = mm(Q, E.transpose(Ka)).map(l => l.map(v => v / Math.sqrt(dh))), a = R.A(r, h, o.g || 0, o.cruz), Al = lin.map(i => a[i]), Sf = R.Smat(r, h, o.g || 0, o.cruz), Sl = lin.map((i, x) => Sf[i].map((v, j) => (Number.isFinite(v) ? v : bruto[x][j])));
+    cap('nota', 'Notas', 'Q contra K', o.cruz ? 'Cada pergunta do decoder é comparada com cada etiqueta do encoder.' : `Cada pergunta é comparada com cada etiqueta. Nota alta: combinam.`, `S = \\frac{QK^\\top}{\\sqrt{${dh}}}`, O => O.nota(Q, E.transpose(Ka), bruto, { q: qn, k: kn }), { faq: o.faqNota });
+    if (o.depoisNota) o.depoisNota(cap, { lin, bruto, Sl, qn, kn, h });
+    cap('soft', no ? 'Máscara e softmax' : 'Softmax', 'notas viram pesos', no ? o.tmask || 'O futuro é proibido: essas notas viram −∞. O softmax transforma as outras em pesos que somam 1.' : `Sem máscara: cada ${quem} pode olhar para ${o.cruz ? 'toda a entrada' : 'todas, antes e depois dela'}. Cada linha soma 1.`, 'A_{ij} = \\frac{e^{S_{ij}}}{\\sum_k e^{S_{ik}}}', O => O.soft(Sl, Al, { q: qn, k: kn, m }), { faq: o.faqAt });
+    cap('mist', 'Mistura', 'pesos vezes V', `Cada ${quem} leva uma média dos V, na proporção dos pesos dela.`, 'O = A\\,V', O => O.mistura(Al, linhas(p.H.V, p.k), linhas(p.H.O, q), { q: qn, k: kn, m }));
+    const cat = linhas(o.cruz ? { c: dh * p.hs.length, d: catDe(p.hs), r: 0 } : r.cat, q);
+    cap('junta', 'Junta as cabeças', 'W_O', `As ${p.hs.length} cabeças são coladas lado a lado e misturadas por W_O.`, `\\Delta = [O_1\\,|\\dots|\\,O_{${p.hs.length}}]\\,W_O${p.W.bo ? ' + b' : ''}`, O => O.mul(cat, 'cabeças coladas', [[arr(p.W.Wo), 'W_O', linhas(p.dlt, q), 'ajuste', '#F472B6']], { nomes: qn }));
+    const s1 = AGsoma(linhas(p.X0, q), linhas(p.dlt, q)); cap('soma', 'Soma', 'conexão residual', 'O ajuste é somado ao vetor que entrou. Nada é apagado.', "X' = X + \\Delta", O => O.soma(linhas(p.X0, q), linhas(p.dlt, q), s1, ['X', 'ajuste', post ? 'soma' : "X'"], { nomes: qn }));
+    if (post) cap('n1', 'Norma depois da soma', norma, 'Aqui a normalização vem depois da soma, como no artigo de 2017.', texN, O => O.vira(s1, linhas(p.fim, q), ['soma', norma], { nomes: qn, cor: '#C4B5FD' }));
+    if (o.semMlp) return out;
+    const x2 = o.antesMlp || (r.b.cruz ? r.cmid : r.mid);
+    if (!post) cap('n2', 'Norma 2', norma, 'Mais uma normalização, antes da rede densa.', texN, O => O.vira(linhas(x2, q), linhas(r.n2, q), ["X'", norma], { nomes: qn, cor: '#C4B5FD' }));
+    if (o.esp) { o.esp(cap, { q, qn, lin }); return out; }
+    const W1 = arr(r.b.mlp.W1), W2 = arr(r.b.mlp.W2), at = NA[c.ativ];
+    cap('w1', 'Rede densa abre', `${d} → ${c.dff}`, `Cada ${quem} é tratada sozinha: ${d} números viram ${c.dff}, um por neurônio.`, 'Z = XW_1 + b_1', O => O.mul(linhas(r.n2, q), 'entrada', [[corte(W1), 'W₁' + neur(c.dff), corte(linhas(r.z, q)), 'Z', '#A3E635']], { nomes: qn }));
+    cap('ativ', at, 'a dobra', c.ativ === 'relu' ? 'ReLU: o que é negativo vira zero, o resto passa igual.' : 'GELU: o que é negativo quase some, o que é positivo passa.', c.ativ === 'relu' ? '\\operatorname{ReLU}(z) = \\max(0, z)' : '\\operatorname{GELU}(z) = z\\,\\Phi(z)', O => O.vira(corte(linhas(r.z, q)), corte(linhas(r.hid, q)), ['Z' + neur(c.dff), at], { nomes: qn, cor: '#A3E635' }));
+    cap('w2', 'Rede densa fecha', `${c.dff} → ${d}`, `Os neurônios votam e o vetor volta a ter ${d} números.`, '\\Delta = HW_2 + b_2', O => O.mul(corte(linhas(r.hid, q)), 'H' + neur(c.dff), [[W2.slice(0, COLS), 'W₂', linhas(r.mlp, q), 'ajuste', '#A3E635']], { nomes: qn }));
+    const s2 = AGsoma(linhas(x2, q), linhas(r.mlp, q)); cap('soma2', post ? 'Soma e norma' : 'Soma 2', 'fim do bloco', post ? 'Mais uma soma, e a normalização fecha o bloco. Na tela, a soma.' : 'Mais uma soma, e o bloco acabou.', post ? 'X_{saída} = \\operatorname{LN}(X + \\Delta)' : "X_{saída} = X' + \\Delta", O => O.soma(linhas(x2, q), linhas(r.mlp, q), s2, ['X', 'ajuste', 'soma'], { nomes: qn }));
+    return out;
+  };
+  const AGsoma = (a, b) => a.map((r, i) => r.map((v, j) => v + b[i][j]));
+  const catDe = hs => { const n = hs[0].O.r, c = hs[0].O.c, H = hs.length, o = new Float64Array(n * c * H); hs.forEach((h, k) => { for (let i = 0; i < n; i++) for (let t = 0; t < c; t++) o[i * c * H + k * c + t] = h.O.d[i * c + t]; }); return o; };
+  W.mutil = { linhas, soma: AGsoma, corte, big, fmt, range };
+
+  /* ================= peças das bancadas 2D ================= */
+  const { el, vcol, mix } = W.svg, box = (...a) => K.box(...a), tx = (...a) => K.tx(...a);
+  const U = (W.MB = {
+    // imagem: clique num pixel (toca) ou num pedaço (pedaco)
+    img(g, px, x, y, lado, o = {}) { const n = px.length, u = lado / n, k = o.corte, np = k ? n / k : 1; box(g, x - 3, y - 3, lado + 6, lado + 6, { fill: '#0B1124', stroke: o.borda || '#2A3560', rx: 8 });
+      px.forEach((r, i) => r.forEach((v, j) => { const p = k ? (i / k | 0) * np + (j / k | 0) : 0, c = '#' + P.corPx(v).getHexString(), q = box(g, x + j * u + 0.6, y + i * u + 0.6, u - 1.2, u - 1.2, { fill: o.cor ? o.cor(p, c, i, j) : c, rx: Math.min(3, u / 5) }); if (o.toca) K.click(q, () => o.toca(i, j), `pixel ${i + 1}, ${j + 1}`); }));
+      if (k) range(np + 1).forEach(i => { const s = i * k * u; el('path', { d: `M ${x + s} ${y} v ${lado} M ${x} ${y + s} h ${lado}`, stroke: '#070B16', 'stroke-width': 2.5 }, g); });
+      if (o.pedaco) range(np * np).forEach(p => { const s = k * u, q = box(g, x + (p % np) * s, y + (p / np | 0) * s, s, s, { fill: 'transparent', stroke: o.sel === p ? '#FDE68A' : 'none', 'stroke-width': 3, rx: 4 }); K.click(q, () => o.pedaco(p), `pedaço ${p + 1}`); });
+      return y + lado; },
+    caixa(g, [cx, cy, w, h], x, y, lado, cor, s, o = {}) { const X = x + (cx - w / 2) * lado, Y = y + (cy - h / 2) * lado; box(g, X, Y, w * lado, h * lado, { fill: 'none', stroke: cor, 'stroke-width': o.w || 3, 'stroke-dasharray': o.tr ? '7 5' : 'none', rx: 3 }); if (s) { const f = 12.5 * K.F(), L = s.length * f * 0.58 + 10, yy = Y < y + 22 ? Y + h * lado + 1 : Y - f - 7; box(g, Math.min(X, x + lado - L), yy, L, f + 6, { fill: cor, rx: 4 }); tx(g, s, Math.min(X, x + lado - L) + L / 2, yy + f / 2 + 4, { size: 12.5, weight: 700, fill: '#070B16' }); } },
+    // mapa de calor com nomes: linha = quem olha
+    calor(g, M, x, y, cs, o = {}) { const mx = o.max || Math.max(1e-9, ...M.flat().map(Math.abs)); M.forEach((r, i) => r.forEach((v, j) => { const q = box(g, x + j * cs, y + i * cs, cs - 1.5, cs - 1.5, { fill: o.div ? vcol(v, mx) : mix('#111833', o.cor || '#F472B6', Math.pow(Math.max(0, v) / mx, 0.7)), rx: Math.min(4, cs / 6), stroke: o.marca && o.marca(i, j) ? '#FDE68A' : 'none', 'stroke-width': 2.5 }); if (o.click) K.click(q, () => o.click(i, j), `${o.ln ? o.ln[i] : i + 1}, ${o.cn ? o.cn[j] : j + 1}: ${o.f ? o.f(v) : pct(v)}`); else if (o.f || o.ln) el('title', {}, q).textContent = `${o.ln ? o.ln[i] : ''} → ${o.cn ? o.cn[j] : ''}: ${o.f ? o.f(v) : pct(v)}`; if (o.num) tx(g, o.f ? o.f(v) : pct(v), x + (j + 0.5) * cs - 0.7, y + (i + 0.5) * cs, { size: Math.min(13, cs * 0.3 / K.F()), mono: true, fill: '#FFFFFF' }).setAttribute('pointer-events', 'none'); }));
+      if (o.ln) o.ln.forEach((s, i) => tx(g, s, x - 7, y + (i + 0.5) * cs, { anchor: 'end', size: Math.min(13, cs * 0.6 / K.F()), mono: true, fill: o.sl === i ? '#FDE68A' : '#C9D3F5' })); if (o.cn) o.cn.forEach((s, j) => { const X = x + (j + 0.5) * cs, t = tx(g, s, X, y - 7, { anchor: 'start', size: Math.min(13, cs * 0.6 / K.F()), mono: true, fill: '#C9D3F5' }); if (s.length * 0.6 * Math.min(13 * K.F(), cs * 0.6) > cs - 3) t.setAttribute('transform', `rotate(${K.narrow() ? -90 : -55} ${X} ${y - 7})`); else t.setAttribute('text-anchor', 'middle'); }); return y + M.length * cs; },
+    // fichas de palavras clicáveis; devolve o x do meio de cada uma e o y de baixo
+    fichas(g, L, x, y, w, o = {}) { const F = K.F(), s = o.size || 15, X = []; let px = x, py = y, h = 38; L.forEach((t, i) => { const lw = Math.max(34, String(t).length * s * F * 0.61 + 20); if (px + lw > x + w && px > x) { px = x; py += h + (o.gy || 10); } const col = o.cor ? o.cor(i) : W.tokColor(i), b = K.tok(g, t, px + lw / 2, py, lw, { col, tcol: '#EAF0FF', fill: o.fundo ? o.fundo(i) : o.on && o.on(i) ? mix('#0D1430', col, 0.45) : '#0D1430', on: o.on && o.on(i), size: s, op: o.op ? o.op(i) : null }); if (o.click) K.click(b, () => o.click(i), o.dica ? o.dica(i) : String(t)); X.push([px + lw / 2, py, lw]); px += lw + 7; }); return { X, y: py + h }; },
+    barras: (g, L, x, y, w, o) => K.bars(g, L, x, y, w, o),
+    // tabela "daqui × do artigo": linhas = [o quê, aqui, no artigo, igual?]
+    tabela(ref, linhas, nota) {
+      const PP = W.paper; return { folha: true, name: 'Do mini ao real', q: `O que este ${ref.nome} tem de igual e de diferente do publicado?`, foot: nota, refs: ref.refs, ctl() {}, draw(g) {
+        const n = K.narrow(), S = K.SW(), bg = PP.sheet(g, 100), x0 = n ? 14 : 70, x1 = S - x0, rh = n ? 36 : 31, X = n ? [x0, 330, x1 - 22] : [x0, 640, 930], st = PP.st, ln = (y, w) => el('line', { x1: x0, x2: x1, y1: y, y2: y, stroke: PP.INK, 'stroke-width': w }, g), L = linhas(W.mctx().net);
+        let y = PP.para(g, `Tabela 1: a miniatura deste site ao lado ${/^o /.test(ref.real) ? 'd' + ref.real : 'de ' + ref.real}.`, x0, 30, x1 - x0, { size: 14 }) + 4; ln(y, 2); y += rh / 2 + 3; ['aqui', ref.curto].forEach((s, i) => st(g, s, X[i + 1], y, { anchor: 'end', size: n ? 13 : 14.5, weight: 700 })); y += rh / 2 + 3; ln(y, 1);
+        L.forEach((r, i) => { const yy = y + (i + 0.5) * rh; [r[0], r[1], r[2]].forEach((s, k) => st(g, String(s), X[k], yy, { anchor: k ? 'end' : 'start', size: n ? 12 : 14.5, weight: k === 1 ? 700 : 500 })); const mk = [['=', '#047857'], ['↕', '#1D4ED8'], ['≠', '#B91C1C']][r[3]]; st(g, mk[0], n ? x1 : X[2] + 40, yy, { anchor: n ? 'end' : 'middle', size: 16, weight: 700, fill: mk[1] }); }); y += L.length * rh + 8; ln(y, 2); y += 24;
+        [['=', '#047857', 'igual'], ['↕', '#1D4ED8', 'só muda o tamanho'], ['≠', '#B91C1C', 'diferente']].forEach(([s, c, t], i) => { const xx = x0 + i * (n ? 150 : 200); st(g, s, xx + 6, y, { size: 16, weight: 700, fill: c }); st(g, t, xx + 22, y, { anchor: 'start', size: 13 }); }); bg.setAttribute('height', y + 22);
+      } };
+    },
+    /* desenho no estilo do paper: cols = colunas de caixas, de baixo para cima. Caixa: { k, t: [linhas], c: cor } ou { soma: 1 }; blocos: { col, de, ate, n } cercam um trecho repetido.
+       setas = [[colA, iA, colB, iB, texto?]] ligam caixas de colunas diferentes. pecas[k] = { en, pt, tex, s, vai } aparece ao lado quando a caixa é escolhida */
+    figura(o) {
+      const PP = W.paper, S = { sel: o.ini }, ordem = o.cols.flatMap(c => c.map(q => q.k)).filter(k => k && o.pecas[k]).filter((k, i, a) => a.indexOf(k) === i);
+      return { folha: true, name: 'Figura do paper', q: o.q, foot: o.foot, refs: o.refs, ctl(c) { K.btn(c, 'ver esta parte no mapa', () => { const L = estacoes(parte('mapa')), i = L.findIndex(s => s.id === (o.pecas[S.sel] || {}).vai); W.abreSecao('mapa', { step: i + 1 }); }, true); }, play() { PP.step(S, ordem, 1900); },
+        draw(g) {
+          const n = K.narrow(), F = K.F(), bg = PP.sheet(g, 100), nc = o.cols.length, LG = 520, cw = LG / nc, bw = Math.min(196, cw - (nc > 1 ? 44 : 60)), H = q => (q.soma ? 18 : q.img ? 62 : 14 + 17 * F * q.t.length), gap = 16, extra = (i, j) => ((o.blocos || []).some(b => b.col === i && b.ate === j) ? 14 * F : 0), alt = (c, i) => c.reduce((s, q, j) => s + H(q) + gap + extra(i, j), -gap), Hm = Math.max(...o.cols.map(alt)), y0 = 44, pos = o.cols.map((c, i) => { let y = y0 + Hm; const cx = 10 + cw * (i + 0.5); return c.map((q, j) => { y -= H(q); const r = { x: cx, y, h: H(q), w: q.soma ? 18 : bw }; y -= gap + extra(i, j); return r; }); });
+          (o.blocos || []).forEach(b => { const a = pos[b.col][b.de], z = pos[b.col][b.ate]; box(g, a.x - bw / 2 - 16, z.y - 9, bw + 32, a.y + a.h - z.y + 18, { fill: '#E6E9F2', stroke: PP.INK, 'stroke-width': 1.4, rx: 14 }); PP.st(g, b.n, a.x + bw / 2 + 12, z.y - 19, { anchor: 'end', size: 15, it: true }); });
+          pos.forEach(c => c.forEach((p, i) => { if (i) PP.arrow(g, [[p.x, c[i - 1].y], [p.x, p.y + p.h + 1]]); }));
+          o.cols.forEach((c, i) => c.forEach((q, j) => { if (!q.soma || q.de == null) return; const p = pos[i][j], a = pos[i][q.de], yb = a.y + a.h + gap / 2, xs = p.x - bw / 2 - 8; PP.arrow(g, [[p.x, yb], [xs, yb], [xs, p.y + 9], [p.x - 10, p.y + 9]], { col: '#C2410C', w: 1.8 }); }));
+          (o.setas || []).forEach(([a, i, b, j, dx]) => { const p = pos[a][i], q = pos[b][j], s = b > a ? 1 : -1, xm = q.x - s * (bw / 2 + (dx || 22)); PP.arrow(g, [[p.x + s * p.w / 2, p.y + p.h / 2], [xm, p.y + p.h / 2], [xm, q.y + q.h / 2], [q.x - s * (q.w / 2 + 1), q.y + q.h / 2]], { col: '#1D4ED8', w: 2 }); });
+          o.cols.forEach((c, i) => c.forEach((q, j) => { const p = pos[i][j]; if (q.soma) { el('circle', { cx: p.x, cy: p.y + 9, r: 9, fill: '#FFFFFF', stroke: PP.INK, 'stroke-width': 1.5 }, g); el('path', { d: `M ${p.x - 5} ${p.y + 9} h 10 M ${p.x} ${p.y + 4} v 10`, stroke: PP.INK, 'stroke-width': 1.5 }, g); return; } PP.node(g, S, q.k, q.t, p.x, p.y, bw, p.h, q.c, q.t.join(' ')); }));
+          (o.topo || []).forEach((s, i) => PP.st(g, s, 10 + cw * (i + 0.5), pos[i][pos[i].length - 1].y - 16, { it: true, size: 14 })); (o.base || []).forEach((s, i) => PP.st(g, s, 10 + cw * (i + 0.5), y0 + Hm + 18, { it: true, size: 14 }));
+          const cap = PP.para(g, o.legenda, 20, y0 + Hm + 48, n ? 480 : 500, { size: 13 }), Q = o.pecas[S.sel], x = n ? 20 : 566, w = n ? 480 : 506; let y = n ? cap + 24 : 34; if (n) el('line', { x1: x, x2: x + w, y1: cap, y2: cap, stroke: PP.RULE }, g);
+          PP.st(g, Q.en, x, y, { anchor: 'start', size: n ? 20 : 23, weight: 700 }); PP.st(g, Q.pt, x, y + 28 * F, { anchor: 'start', size: 15, it: true, fill: PP.SOFT }); y += 58 * F; [].concat(Q.tex || []).forEach(s => { y = PP.formula(g, s, x, y, w) + 14; }); y = PP.para(g, Q.s, x, y + 16, w, { size: 15 });
+          const fim = Math.max(cap, y) + 6; if (!n) el('line', { x1: 542, x2: 542, y1: 24, y2: fim - 20, stroke: PP.RULE }, g); bg.setAttribute('height', fim);
+        } };
+    },
+  });
+})();

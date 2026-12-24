@@ -41,6 +41,7 @@ button{font:inherit;color:inherit}
 .dot.on{background:var(--c);transform:scale(1.6);box-shadow:0 0 10px var(--c)}
 .dot.b0{margin-top:6px}.dot.b1{margin-top:6px}
 .dot:hover{transform:scale(1.5)}
+#sdots:has(.dot:nth-child(25)){gap:3px}#sdots:has(.dot:nth-child(25)) .dot{width:6px;height:6px}#sdots:has(.dot:nth-child(25)) .dot::before{inset:-10px -1.5px}
 
 #card{position:fixed;z-index:4;top:72px;right:18px;width:min(380px,calc(100vw - 36px));max-height:calc(100vh - 200px);overflow:auto;background:#0B1124e6;border:1px solid #ffffff14;border-radius:18px;padding:18px 20px 16px;backdrop-filter:blur(10px);box-shadow:0 20px 50px #0008;transition:opacity .22s var(--ease-out),transform .22s var(--ease-out)}
 @starting-style{#card{opacity:0;transform:translateY(8px)}}
@@ -582,6 +583,8 @@ html.mobile #topbar #sent,html.mobile #sent{font-size:16px} /* evita o zoom auto
 @media (max-width:400px){
   body[data-scene=dive] .brand{display:none}
 }
+/* nome de modelo é mais longo que "GPT": no celular ele fica com o lugar da marca */
+@media (max-width:640px){body[data-modelo]:not([data-modelo=gpt]) .brand{display:none}}
 /* deitado: a barra de cima volta a ser uma linha só e os painéis ficam ao lado */
 @media (max-height:500px) and (orientation:landscape){
   #topbar{height:50px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"l c r";padding:0 8px;row-gap:0}
@@ -848,3 +851,36 @@ h1,h2{text-wrap:balance}
 #narr.more,#card.more{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 34px),#0000);mask-image:linear-gradient(180deg,#000 calc(100% - 34px),#0000)}
 /* celular deitado: Avançado e Dúvidas saem da barra (continuam no menu ⋯ "Ir para") para a frase não ficar cortada em "o ga" */
 @media (max-height:500px) and (orientation:landscape) and (max-width:900px){#topnav #badv,#topnav #bfaq{display:none}}
+
+/* ---------- escolha do tipo de Transformer ---------- */
+#bqual{--c:#22D3EE;display:flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px 4px 12px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 14%,#0F1630);color:#EAF0FF;font:700 13.5px Inter,"Inter reserva",system-ui,sans-serif;white-space:nowrap;cursor:pointer;flex:none}
+#bqual:hover{background:color-mix(in srgb,var(--c) 26%,#0F1630)}
+#bqual i{font-style:normal;font-size:11px;color:#AAB4D0}
+#qpanel{display:block;top:66px;left:14px;width:min(760px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow:auto;padding:18px 20px 20px;background:#0B1124f7;border:1px solid #ffffff1f;border-radius:16px;z-index:40;box-shadow:0 18px 60px #000a}
+#qpanel h2{font:700 19px "Space Grotesk","Space Grotesk reserva",sans-serif;margin:0 40px 12px 0;color:#EAF0FF}
+#qlista,#wtipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.qg{display:flex;flex-direction:column;gap:8px}
+.qg h3{margin:0;font:600 13px Inter,"Inter reserva",system-ui,sans-serif;color:#AAB4D0}
+.qg button{--c:#22D3EE;display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:58px;padding:8px 12px;border-radius:12px;border:1.5px solid #ffffff16;background:#0F1630;color:#EAF0FF;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.qg button:hover{border-color:color-mix(in srgb,var(--c) 60%,transparent)}
+.qg button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,#0F1630)}
+.qg button:disabled{opacity:.5;cursor:default}
+.qg svg{width:58px;height:36px;flex:none;fill:none;stroke:#8A94B8;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qg svg .f{fill:color-mix(in srgb,var(--c) 55%,transparent);stroke:var(--c)}.qg svg .g{stroke:var(--c)}
+.qg b{display:block;font:700 15px Inter,"Inter reserva",system-ui,sans-serif}
+.qg small{display:block;font:400 12.5px/1.35 Inter,"Inter reserva",system-ui,sans-serif;color:#AAB4D0;margin-top:2px}
+.wtt{font:700 20px "Space Grotesk","Space Grotesk reserva",sans-serif;color:#EAF0FF;margin:26px 0 12px}
+#wtipos{margin-bottom:22px}
+#mespera{--c:#22D3EE;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));padding:22px 24px;background:#0B1124f2;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:18px;z-index:20}
+#mespera h2{font:700 20px/1.25 "Space Grotesk","Space Grotesk reserva",sans-serif;margin:4px 0 14px;color:#EAF0FF}
+#mespera svg{width:100%;height:70px;display:block;margin-bottom:10px}
+#mespera .lbar i{background:var(--c)}
+#mel{font-size:13px;color:#AAB4D0;margin-top:10px}
+#mespera[hidden],#qpanel[hidden]{display:none}
+/* fora do GPT não há frase digitada, tamanho nem vocabulário para trocar */
+body[data-modelo]:not([data-modelo=gpt]) :is(.sentbox,#sentwarn,.so-gpt){display:none!important}
+body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important}
+@media (max-width:760px){#qlista,#wtipos{grid-template-columns:1fr}#qpanel{top:58px}#bqual{padding:4px 8px 4px 10px;font-size:13px}}
+/* tablet: com muitas paradas a barra de passos não cabe, e o "6 / 46" do cartão já diz onde se está */
+@media (max-width:1700px){#sdots:has(.dot:nth-child(50)){display:none}}@media (max-width:1100px){#sdots:has(.dot:nth-child(30)){display:none}}
+@media (max-width:900px){body[data-modelo=original] .brand{display:none}}

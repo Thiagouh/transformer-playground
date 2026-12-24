@@ -1,0 +1,46 @@
+/* Testes das redes dos outros modelos (redes.js): as operações novas têm gradiente certo e cada rede aprende a sua tarefa.
+   node tests/redes.js            (tudo)
+   node tests/redes.js vit swin   (só essas redes; "contas" = só as operações; dá para rodar em processos separados) */
+'use strict';
+const assert = require('node:assert/strict'), E = require('../engine.js'), AG = require('../autograd.js'), R = require('../redes.js');
+let pass = 0, fail = 0; const so = process.argv.slice(2);
+function test(name, fn) { try { const s = fn(); pass++; console.log('  ✓', name, s || ''); } catch (e) { fail++; console.log('  ✗', name, '\n     ', e.message); } }
+const rng = E.mulberry32(1), range = n => [...Array(n).keys()], ruido = (r, c) => AG.param(range(r).map(() => range(c).map(() => rng() * 2 - 1)));
+// compara o gradiente com o empurrão medido em cada número de cada entrada
+function confere(entradas, f) {
+  entradas.forEach(t => { t.g = null; });
+  const alvo = z => R.ce(z, range(z.r).map(i => i % z.c)), L = alvo(f()); AG.backward(L); const G = entradas.map(t => Array.from(t.G()));
+  entradas.forEach((t, a) => t.d.forEach((v, i) => { const h = 1e-5; t.d[i] = v + h; const p = alvo(f()).d[0]; t.d[i] = v - h; const m = alvo(f()).d[0]; t.d[i] = v; assert.ok(Math.abs((p - m) / (2 * h) - G[a][i]) < 1e-6, `entrada ${a}, número ${i}: ${(p - m) / (2 * h)} ≠ ${G[a][i]}`); }));
+}
+if (!so.length || so.includes('contas')) {
+  console.log('Operações novas: gradiente × empurrão medido');
+  test('atenção', () => { const [q, k, v] = [ruido(3, 4), ruido(4, 4), ruido(4, 5)]; confere([q, k, v], () => R.atencao(q, k, v, [{ q: [0, 1, 2], k: [0, 1, 2, 3] }])); });
+  test('atenção causal', () => { const [q, k, v] = [ruido(4, 4), ruido(4, 4), ruido(4, 5)]; const g = [{ q: [0, 1, 2, 3], k: [0, 1, 2, 3] }]; confere([q, k, v], () => R.atencao(q, k, v, g, { causal: true })); const A = R.atencao(q, k, v, g, { causal: true }).A[0]; range(4).forEach(i => range(4).forEach(j => { if (j > i) assert.equal(A[i * 4 + j], 0); })); });
+  test('atenção em janelas deslocadas, com o viés de posição', () => { const J = R.janelas(4, 2, 1), [q, k, v] = [ruido(16, 3), ruido(16, 3), ruido(16, 4)], b = ruido(9, 1); confere([q, k, v, b], () => R.atencao(q, k, v, J, { vies: b })); });
+  test('RoPE', () => { const x = ruido(3, 4); confere([x], () => R.rope(x, [0, 1, 2])); });
+  test('empilhar, média, colar, vetor de tamanho 1, deitar e multiplicar por um número', () => {
+    const a = ruido(4, 3), b = ruido(2, 3), s = ruido(1, 1);
+    confere([a, b], () => R.pilha([a, b])); confere([a], () => R.media(a, [[0, 1], [2, 3]])); confere([a], () => R.cola(a, [[0, 1], [2, 3]])); confere([a], () => R.unit(a)); confere([a], () => R.deitada(a)); confere([a, s], () => R.vezes(a, s));
+  });
+  console.log('Peças do DETR e do Swin');
+  test('húngaro: sempre acha o casamento mais barato (contra a força bruta)', () => {
+    const melhor = (C, i = 0, us = []) => (i === C.length ? 0 : Math.min(...C[0].map((_, j) => (us.includes(j) ? Infinity : C[i][j] + melhor(C, i + 1, us.concat(j))))));
+    range(200).forEach(t => { const n = 1 + (t % 4), C = range(n).map(() => range(n + (t % 3)).map(() => rng() * 10 - 5)), p = R.hungaro(C); assert.equal(new Set(p).size, n); assert.ok(Math.abs(p.reduce((s, j, i) => s + C[i][j], 0) - melhor(C)) < 1e-9); });
+  });
+  test('IoU e GIoU de caixas conhecidas', () => { const a = [0.5, 0.5, 0.2, 0.2]; assert.ok(Math.abs(R.giou(a, a).giou - 1) < 1e-9); const m = R.giou(a, [0.6, 0.5, 0.2, 0.2]); assert.ok(Math.abs(m.iou - 1 / 3) < 1e-9 && Math.abs(m.giou - 1 / 3) < 1e-9); const l = R.giou([0.1, 0.5, 0.2, 0.2], [0.9, 0.5, 0.2, 0.2]); assert.equal(l.iou, 0); assert.ok(l.giou < 0); });
+  test('janelas: cada pedaço cai em uma só, e as deslocadas não misturam bordas opostas', () => { [0, 2].forEach(s => { const J = R.janelas(8, 4, s); assert.equal(J.length, 4); assert.deepEqual(J.flatMap(j => j.q).sort((a, b) => a - b), range(64)); if (s) J.forEach(j => j.q.forEach((a, i) => j.q.forEach((b, k) => { const longe = Math.abs((a % 8) - (b % 8)) > 3 || Math.abs((a >> 3) - (b >> 3)) > 3; assert.equal(!!j.m[i * 16 + k], longe); }))); }); });
+}
+console.log('Cada rede aprende a sua tarefa (o mesmo treino que roda no navegador)');
+const pc = v => `${Math.round(v * 100)}%`;
+const PROVAS = {
+  bert: n => { const p = n.le('o gato bebeu leite .'.split(' '), [3]).probs(3); assert.ok(Math.abs(p.reduce((a, b) => a + b, 0) - 1) < 1e-9); },
+  original: n => { const a = n.acerto(60); assert.ok(a > 0.8, a); return pc(a > 1 ? a / 60 : a); },
+  mixtral: n => { const a = n.acerto(); assert.ok(a > 0.9, a); return pc(a) + ' das somas'; },
+  vit: n => { const a = n.acerto(); assert.ok(a > 0.9, a); return pc(a); },
+  swin: n => { const a = n.acerto(); assert.ok(a > 0.9, a); return pc(a); },
+  detr: n => { const a = n.nota(); assert.ok(a.prec > 0.7 && a.rec > 0.8 && a.iou > 0.6, JSON.stringify(a)); return `precisão ${pc(a.prec)}, cobertura ${pc(a.rec)}`; },
+  clip: n => { const a = n.acerto(); assert.ok(a > 0.8, a); return pc(a) + ' entre 24 legendas'; },
+};
+for (const id of Object.keys(PROVAS)) if (!so.length || so.includes(id)) test(id, () => { const n = R[id](); n.trainer.all(); const P = n.perdas, m = a => a.reduce((x, y) => x + y, 0) / a.length; assert.ok(P.every(Number.isFinite)); assert.ok(m(P.slice(-20)) < m(P.slice(0, 5)) * 0.6, 'o erro não caiu'); return PROVAS[id](n) || ''; });
+console.log(`\n${pass} passaram, ${fail} falharam`);
+process.exit(fail ? 1 : 0);
