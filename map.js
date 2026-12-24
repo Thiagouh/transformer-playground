@@ -300,7 +300,7 @@
   }
   function overview() {
     renderHud();
-    const objs = S.stations.map(st => st.group).concat(REGL), v = atHome(() => W.fitView(objs, 0, innerHeight > innerWidth ? 0.45 : 0.78, { fill: 0.98, near: 0.7 })) || W.view([40, 0, 20], 90, 0, 0.8);
+    const objs = S.stations.map(st => st.group).concat(REGL), v = atHome(() => W.fitView(objs, 0, tilt(), { fill: 0.98, near: 0.7 })) || W.view([40, 0, 20], 90, 0, 0.8);
     v.r *= S.zoom;
     return v;
   }
@@ -344,16 +344,17 @@
   let REG = [], REGCOL = [], REGL = [];
   const regionOf = (st, k) => (st.block != null ? st.block + 1 : k < 5 ? 0 : REG.length - 1);
   function setRegions() { const L = S.model.cfg.L; REG = ['1 · Palavras viram números'].concat([...Array(L).keys()].map(l => `${l + 2} · Bloco ${l + 1}: ${l ? 'de novo, com mais contexto' : 'conversar e pensar'}`), [`${L + 2} · Escolher a próxima palavra`]); REGCOL = ['#60A5FA'].concat([...Array(L).keys()].map(l => ['#A78BFA', '#C084FC', '#818CF8', '#E879F9'][l % 4]), ['#F472B6']); }
-  /* visão geral dobrada em linhas: entrada, um bloco por linha (dá para ver que se repetem) e saída.
+  /* visão geral: uma fila só, dobrada como dominó (contas em logic.js). A cor do fio diz de que bloco é cada trecho.
      Só as estações mudam de lugar; estradas e pisos do caminho reto somem enquanto isso. */
   let straight = [], rowsOn = false;
   const st0 = o => { straight.push(o); o.visible = !rowsOn; };
-  const rowW = () => Math.min(S.spanZ, 12), rowGap = () => { const h = S.stations.map(st => st.top).sort((a, b) => a - b); return Math.max(5.5, 1.3 * h[Math.floor(h.length * 0.8)]); }, rowZ = r => r * (rowW() + rowGap()); // pilhas mais altas (modelo grande) pedem fileiras mais afastadas
-  const foldNow = () => innerWidth <= 640 && innerHeight > innerWidth; // celular em pé: cada bloco em duas linhas
-  let ROWS = [], fold = false;
-  const rowOf = k => ROWS.findIndex(r => r.items.includes(k));
+  const rowW = () => Math.min(S.spanZ, 12), rowGap = () => { const h = S.stations.map(st => st.top).sort((a, b) => a - b); return Math.max(5.5, 1.3 * h[Math.floor(h.length * 0.8)]) + 3; }; // pilhas mais altas (modelo grande) pedem fileiras mais afastadas; o 3 é o lugar do nome do bloco
+  const tilt = () => (innerHeight > innerWidth ? 0.45 : 0.78);
+  const big = k => !!S.stations[k] && /expansão/.test(S.stations[k].name);
+  const plan = () => W.L.dominoFit(S.stations.map(st => st.x), { pitch: rowW() + rowGap(), depth: rowW() + 4, high: Math.max(...S.stations.map(st => st.top)), tilt: tilt(), canTurn: k => !big(k - 1) && !big(k) && !big(k + 1), aw: innerWidth, ah: Math.max(120, innerHeight - (innerWidth <= 640 ? 230 : 170)) });
+  let SNAKE = null;
   const SHORT = [[/Tabela/, 'Tabela E'], [/Mistura/, 'Mistura'], [/W_O/, 'W_O'], [/expansão/, 'MLP: abre'], [/projeção/, 'MLP: fecha']];
-  const homeOf = (st, k) => { const r = rowOf(k); return rowsOn ? [st.x - S.stations[ROWS[r].items[0]].x, rowZ(r)] : [st.x, 0]; };
+  const homeOf = (st, k) => (rowsOn ? [SNAKE.at[k].x, SNAKE.at[k].z] : [st.x, 0]);
   function setRows(on, ms) {
     if (on === rowsOn && ms) return; rowsOn = on;
     straight.forEach(o => { o.visible = !on; });
@@ -366,18 +367,25 @@
       // o rótulo fica acima do cubo que aparece mais alto na tela (a câmera vê de cima, então o que está no fundo sobe)
       const sz = st.wide ? 0.5 : st.lanes ? rowW() / S.spanZ : 1, cz = st.cubes.map(c => c.position.z * sz), z0 = Math.min(0, ...cz), up = Math.max(st.top, ...st.cubes.map((c, j) => c.position.y - cz[j] + z0));
       l.position.set(0, up + 1.7, z0 / sz); Object.assign(l.userData, { pri: 2, tip: `ir para: ${st.name}`, onClick: () => goBy(k) }); W.pickables.push(l); l.visible = S.cur === -1; st.group.add(l); st.short = l; });
-    // liga o fim de cada linha ao começo da seguinte
-    for (let r = 0; r + 1 < ROWS.length; r++) { const row = ROWS[r].items.map(k => S.stations[k]), col = REGCOL[ROWS[r + 1].region], x1 = row[row.length - 1].x - row[0].x + 3, z0 = rowZ(r), z1 = rowZ(r + 1), zm = z0 + rowW() / 2 + 0.9;
-      const g = new T3.Group(); g.add(W.line([[x1 - 1, -1, z0], [x1 + 1.2, -1, z0], [x1 + 1.2, -1, zm], [-5.5, -1, zm], [-5.5, -1, z1]], col, { op: 0.9 }), W.arrow([-5.5, -1, z1], [-2.6, -1, z1], col, { r: 0.12, head: 0.9 })); g.visible = rowsOn; W.root.add(g); REGL.push(g); }
+    // o fio da fila: passa por todas as estações, faz a curva junto com elas e tem uma seta em cada vão
+    const A = SNAKE.at, y = -1, V3 = (x, z) => new T3.Vector3(x, y, z);
+    const arc = (p, q, t) => (q.turn ? V3(p.x + (q.x - p.x) * Math.sin(t * Math.PI / 2), p.z + (q.z - p.z) * (1 - Math.cos(t * Math.PI / 2))) : p.turn ? V3(q.x + (p.x - q.x) * Math.cos(t * Math.PI / 2), p.z + (q.z - p.z) * Math.sin(t * Math.PI / 2)) : V3(p.x + (q.x - p.x) * t, p.z));
+    REG.forEach((_, r) => {
+      const mat = new T3.MeshBasicMaterial({ color: REGCOL[r], transparent: true, opacity: 0.85 }), g = new T3.Group();
+      S.stations.forEach((st, k) => { if (!k || regionOf(st, k) !== r) return; const p = A[k - 1], q = A[k], bend = p.turn || q.turn, pts = [...Array(bend ? 13 : 2).keys()].map((i, _j, a) => arc(p, q, i / (a.length - 1)));
+        g.add(new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts), bend ? 24 : 1, 0.13, 6), mat));
+        const c = new T3.Mesh(new T3.ConeGeometry(0.42, 1.1, 14), mat), m = arc(p, q, 0.5); c.position.copy(m); c.quaternion.setFromUnitVectors(new T3.Vector3(0, 1, 0), arc(p, q, 0.52).sub(arc(p, q, 0.48)).normalize()); g.add(c); });
+      g.visible = rowsOn; W.root.add(g); REGL.push(g);
+    });
   }
   function addRegions() {
-    setRegions(); fold = foldNow(); ROWS = W.L.mapRows(S.stations, regionOf, fold); rowsOn = false; straight = S.floors.slice();
+    setRegions(); SNAKE = plan(); rowsOn = false; straight = S.floors.slice();
     const zf = S.spanZ / 2 + 1.4;
     REG.forEach((name, r) => {
       const sts = S.stations.filter((st, k) => regionOf(st, k) === r); if (!sts.length) return;
       const x0 = sts[0].x - 2.5, x1 = sts[sts.length - 1].x + 2.5, cx = (x0 + x1) / 2;
       const pl = new T3.Mesh(new T3.PlaneGeometry(x1 - x0, S.spanZ + 2), new T3.MeshBasicMaterial({ color: REGCOL[r], transparent: true, opacity: 0.05, depthWrite: false })); pl.rotation.x = -Math.PI / 2; pl.position.set(cx, -1.22, 0.6); W.root.add(pl); st0(pl);
-      const lb = label(r === 0 ? 'Entrada' : r === REG.length - 1 ? 'Saída' : `Bloco ${r}`, { size: 3.4, color: REGCOL[r], weight: 800 }); lb.center.set(1, 0.5); lb.position.set(-7, 1.5, rowZ(ROWS.findIndex(q => q.region === r))); lb.userData.pri = 3; lb.visible = S.cur === -1; W.root.add(lb); REGL.push(lb);
+      const lb = label(r === 0 ? 'Entrada' : r === REG.length - 1 ? 'Saída' : `Bloco ${r}`, { size: 3.4, color: REGCOL[r], weight: 800 }); const h0 = SNAKE.at[S.stations.indexOf(sts[0])]; lb.position.set(h0.x, 0, h0.z + rowW() / 2 + 2.4); lb.material.depthTest = false; lb.renderOrder = 15; lb.userData.pri = 3; lb.visible = S.cur === -1; W.root.add(lb); REGL.push(lb);
     });
   }
   const DN = ['d1', 'd2', 'd3', 'd4'];
@@ -657,7 +665,8 @@
     },
     leave() { W.frameHooks.delete(runAnims); W.frameHooks.delete(roadHook); unhl(); W.inset.active = false; $('#insetbox').hidden = true; clearAnims(); S.playing = false; clearTimeout(playTimer); $('#card').hidden = true; },
     onExplain() { renderHud(); W.refit(500); },
-    refit(ms) { if (fold !== foldNow()) { again(ms); return; } W.fly(S.cur >= 0 ? viewOf(S.stations[S.cur]) : overview(), ms); },
+    refit(ms) { if (SNAKE && SNAKE.rows !== plan().rows) { again(ms); return; } // a tela mudou de forma: a fila dobra em outro lugar
+      W.fly(S.cur >= 0 ? viewOf(S.stations[S.cur]) : overview(), ms); },
     recenter() { S.zoom = 1; this.refit(600); },
     rebuild() { build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); }); S.cur = -1; go(-1); },
     key(e) {

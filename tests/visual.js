@@ -7,7 +7,7 @@
    node tests/visual.js --tela 390x844 --celular --so camadas,lab
    node tests/visual.js --tamanho grande --frase "a menina viu o gato no parque ."
    node tests/visual.js --so avancado --estados [--tema rope,lora]
-   Grupos: welcome intro mapa camada_ camadas lab avancado gpt3d bert3d tradutor3d vit3d moe3d dentro treino faq espaco lookup posicao norm qkv qk values residual mlp lmhead */
+   Grupos: welcome intro mapa mapa_geral camada_ camadas lab avancado gpt3d bert3d tradutor3d vit3d moe3d dentro treino faq espaco lookup posicao norm qkv qk values residual mlp lmhead */
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -83,6 +83,7 @@ const audit = p => p.evaluate(() => {
 
   if (want('welcome')) { await settle(p, 1500, 400); await snap('welcome'); }
   if (want('intro')) for (let k = 0; k < 9; k++) { await go('intro', { step: k }); await p.waitForTimeout(1500); await settle(p, 1500); await snap('intro_' + k); }
+  if (want('mapa_geral')) { await go('mapa'); await snap('mapa_geral'); }
   if (want('mapa')) {
     await go('mapa'); await snap('mapa_geral');
     const n = await p.evaluate(() => W.mapState.stations.length);
