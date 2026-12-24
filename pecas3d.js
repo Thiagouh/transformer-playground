@@ -88,6 +88,11 @@
     const s = 0.44, rh = 1.6, w = Math.max(7.4, ...L.map(r => larg(r[0], s)), ...L.map(r => larg(`${r[1]} 100% · chute: ${r[3]}`, s * 0.86) + 3.6));
     return comTitulo({ w, h: L.length * rh, f(g, D) { const n = L.length; L.forEach(([fr, ce, p, ch], i) => { const y = (n - i - 0.5) * rh, x0 = -w / 2, ok = ce === ch, col = ok ? '#4ADE80' : '#F87171', bw = 3.2; const a = txt(g, fr, [x0, y + 0.42, 0.2], { size: s, weight: 600, color: '#EAF0FF' }); a.center.set(0, 0.5); a.userData.pri = 5; g.add(W.box([x0 + bw / 2, y - 0.24, -0.1], [bw, 0.34, 0.08], '#141C3C', { glow: 0.1 })); g.add(W.box([x0 + Math.max(0.05, p * bw) / 2, y - 0.24, 0.12], [Math.max(0.05, p * bw), 0.36, 0.4], col, { glow: 0.45, tip: `chance dada a “${ce}”: ${W.svg.pct(p)}` })); const b = txt(g, `${ce} ${W.svg.pct(p)}${ok ? '' : ` · chute: ${ch}`}`, [x0 + bw + 0.2, y - 0.24, 0.2], { size: s * 0.86, color: col }); b.center.set(0, 0.5); b.userData.pri = 5; }); titulo(g, D, o.nome, n * rh, o.cor); } }, o);
   }
+  /* ---------- cartão: uma imagem com até duas linhas de texto embaixo: [[texto, cor]] ---------- */
+  function cartao(px, L, o = {}) {
+    const p = img(px, Object.assign({ h: 3.4 }, o)), s = 0.5, w = Math.max(p.w, ...L.map(l => larg(l[0], s))) + 0.3, b = L.length * 0.72 + 0.2;
+    return { w, h: p.h + b, f(g, D) { const q = new T3.Group(); q.position.y = b; g.add(q); p.f(q, D); L.forEach(([t, c], i) => { txt(g, t, [0, b - 0.5 - i * 0.72, 0.2], { size: s, weight: i ? 600 : 800, color: c }).userData.pri = 6; }); } };
+  }
   const sinal = s => ({ w: 0.8, h: 1, sinal: s, f(g, D) { if (D.det) txt(g, D.empilha && s === '→' ? '↓' : s, [0, 0.5, 0], { size: 0.8, mono: false, color: '#8A94B8' }); } });
   const livre = (w, h, f) => ({ w, h, f });
 
@@ -105,5 +110,5 @@
     return { w, h, f(g, D) { let y = h; L.forEach((l, r) => { y -= hs[r]; let px = -ws[r] / 2; l.forEach((p, i) => { const q = new T3.Group(); q.position.set(px + p.w / 2, y + (hs[r] - 1 - p.h) / 2, 0); g.add(q); p.f(q, Object.assign({}, D, { empilha: L.length > 1 && i === l.length - 1 && r < L.length - 1 })); if (D.fresh) { q.scale.setScalar(0.01); W.anim(420, t => q.scale.setScalar(Math.max(0.01, W.ease(t))), null, 120 * i + 200 * r); } px += p.w + gap; }); }); } };
   }
 
-  W.P3 = { blocos, mat, att, img, fichas, barras, placar, sinal, livre, tubo, curva, moldura, reserva, emPe, fileira, retrato, larg, corPx };
+  W.P3 = { blocos, mat, att, img, fichas, barras, placar, cartao, sinal, livre, tubo, curva, moldura, reserva, emPe, fileira, retrato, larg, corPx };
 })();

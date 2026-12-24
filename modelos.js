@@ -82,10 +82,10 @@
   /* ================= MAPA ================= */
   // m.mapa(c) devolve { txt, faixas: [[estação…]…], pontes?, juntas? }. Estação: { id, nome, sub, reg, cor, pecas, txt, tex, ana, cap, extra }
   const estacoes = M => M.faixas.flat();
-  const VG = () => ({ th: P.retrato() ? -0.12 : -0.24, ph: P.retrato() ? 0.78 : 0.92 });
+  const VG = () => ({ th: P.retrato() ? -0.12 : -0.24, ph: P.retrato() ? 0.7 : 0.76 });
   // Fila que dobra como dominó: uma fileira vai, a de baixo volta, e o caminho nunca salta. Escolhe a largura em que a cena aparece maior.
   function arruma(M) {
-    const ret = P.retrato(), max = ret ? 9 : 23, F = M.faixas.map(L => L.map(s => { const f = P.fileira(s.pecas, max); return { s, f, w: Math.max(f.w + 1.4, 3.4), h: f.h }; })), gap = 1.6, H = Math.max(...F.flat().map(q => q.h)), passo = Math.max(6.4, H * 1.42);
+    const ret = P.retrato(), max = ret ? 9 : 27, F = M.faixas.map(L => L.map(s => { const f = P.fileira(s.pecas, max); return { s, f, w: Math.max(f.w + 1.4, 3.4), h: f.h }; })), gap = 1.6, H = Math.max(...F.flat().map(q => q.h)), passo = Math.max(6.8, H * 1.6);
     const lado = M.juntas && !ret ? F.pop() : null, wl = lado ? lado.reduce((a, q) => a + q.w + gap, 3) : 0, v = VG(), aw = ret ? innerWidth - 24 : Math.max(300, innerWidth - 440), ah = ret ? innerHeight * 0.46 : Math.max(240, innerHeight - 210); // o lugar livre da visão geral, sempre o mesmo: a fila não pode mudar de forma quando o texto ao lado muda
     let bom = null; const um = Math.max(...F.flat().map(q => q.w)), tudo = Math.max(...F.map(L => L.reduce((a, q) => a + q.w + gap, -gap)));
     for (let n = 0; n <= 30; n++) {
@@ -137,7 +137,7 @@
     O.nota = (Q, Kt, S, o = {}) => { const cs = o.cs || A.fitCell(Q[0].length + S[0].length, 20); return O.mul(Q, o.qn || 'Q', [[Kt, o.kn || 'Kᵀ', S, o.sn || `Q·Kᵀ / √${Q[0].length}`, '#F472B6']], { cs, nomes: o.q, w: rot(o.k, cs) }); };
     const prob = { text: '−∞', bg: '#1B1030', fg: '#7C6A9A' }, zero = { text: '0', bg: '#121a33', fg: '#4A5578' };
     O.soft = (S, a, o = {}) => {
-      const cs = A.fitCell(S[0].length * 2, 24), st = { m: false }, no = (i, j) => o.m && o.m(i, j), s = mv(S, Object.assign({ title: o.m ? 'notas, com a máscara' : 'notas', cell: cs, tcol: '#F472B6', special: (i, j) => (st.m && no(i, j) ? prob : null) }, lin(o.q), rot(o.k, cs))), p = mv(a, Object.assign({ title: 'pesos: cada linha soma 1', cell: cs, tcol: '#F472B6', hidden: true, range: 1, special: (i, j) => (no(i, j) ? zero : null) }, S[0].length > 6 ? lin(o.q) : {}, rot(o.k, cs))); A.eqAuto([s, p], ['→']);
+      const cs = A.fitCell(S[0].length * 2, 24), st = { m: false }, no = (i, j) => o.m && o.m(i, j), s = mv(S, Object.assign({ title: o.tn || (o.m ? 'notas, com a máscara' : 'notas'), cell: cs, tcol: '#F472B6', special: (i, j) => (st.m && no(i, j) ? prob : null) }, lin(o.q), rot(o.k, cs))), p = mv(a, Object.assign({ title: 'pesos: cada linha soma 1', cell: cs, tcol: '#F472B6', hidden: true, range: 1, special: (i, j) => (no(i, j) ? zero : null) }, S[0].length > 6 ? lin(o.q) : {}, rot(o.k, cs))); A.eqAuto([s, p], ['→']);
       C.later(300, () => { st.m = true; s.redraw(); }); const rm = Math.min(900, 3800 / S.length); S.forEach((_, i) => { const d = 1100 + i * rm; C.later(d, () => { s.hlRow = p.hlRow = i; s.redraw(); p.redraw(); }); a[i].forEach((v, j) => { if (v > 0.03) C.fly(g, s.at(i, j), p.at(i, j), '#F472B6', 0.05 + 0.1 * v, d, 520); }); C.later(d + 540, () => { p.shown[i] = p.shown[i].map(() => 1); p.redraw(); }); }); O.ms = 1100 + S.length * rm + 700; C.later(O.ms, () => { s.hlRow = p.hlRow = -1; s.redraw(); p.redraw(); });
     };
     O.mistura = (a, V, r, o = {}) => {
@@ -149,7 +149,7 @@
     // matrizes lado a lado, com sinais; as marcadas surgem linha por linha
     O.lado = (L, sinais) => { const cs = A.fitCell(L.reduce((s, q) => s + q.M[0].length, 0), 30), m = L.map(q => mv(q.M, Object.assign({ title: q.n, tcol: q.cor, cell: q.cs || cs, hidden: q.surge }, lin(q.nomes), q.o || {}))); A.eqAuto(m, sinais); let t = 200; L.forEach((q, i) => { if (!q.surge) return; m[i].shown.forEach((_, l) => { C.later(t, () => { m[i].shown[l] = m[i].shown[l].map(() => 1); m[i].redraw(); }); t += Math.min(300, 2400 / m[i].rows); }); }); O.ms = t; return m; };
     // notas em cima, chances embaixo, na mesma coluna
-    O.chances = (z, p, nm) => { const cs = 0.75, a = mv([z], Object.assign({ cell: cs, shape: false }, rot(nm, cs))), b = mv([p], { cell: cs, shape: false, range: 1, hidden: true, special: (i, j, v) => ({ text: pct(v) }) }); b.grp.position.y = -2; O.rotulo('notas', [-a.w / 2 - 1.3, 0, 0], 0.7, '#E879F9'); O.rotulo('chances', [-a.w / 2 - 1.5, -2, 0], 0.7, '#4ADE80'); p.forEach((_, j) => { C.fly(g, a.at(0, j), b.at(0, j), '#FDE68A', 0.07, 250 + j * 130, 500, () => b.reveal(0, j)); }); O.ms = 900 + p.length * 130; };
+    O.chances = (z, p, nm) => { const cs = 0.75, a = mv([z], Object.assign({ cell: cs, shape: false }, rot(nm, cs))), b = mv([p], { cell: cs, shape: false, range: 1, hidden: true, special: (i, j, v) => ({ text: pct(v) }) }); b.grp.position.y = -2; { const h = Math.max(...nm.map(s => s.length)) * Math.min(0.34, cs * 0.7) * 0.66; P.reserva(g, 0, cs / 2 + h / 2 + 0.1, 0, 0.1, h); } O.rotulo('notas', [-a.w / 2 - 1.3, 0, 0], 0.7, '#E879F9'); O.rotulo('chances', [-a.w / 2 - 1.5, -2, 0], 0.7, '#4ADE80'); p.forEach((_, j) => { C.fly(g, a.at(0, j), b.at(0, j), '#FDE68A', 0.07, 250 + j * 130, 500, () => b.reveal(0, j)); }); O.ms = 900 + p.length * 130; };
     O.rotulo = (s, p, size = 0.5, cor = '#C9D3F5') => C.sym(g, s, p, size, cor);
     return O;
   }
@@ -173,6 +173,7 @@
     build(g, k, fresh) {
       const L = parte('espaco'), s = L[k], D = direcoes(L, s.grupo || 0), z = P.retrato() ? 1.35 : 1, b = new T3.Group(); b.position.y = 5; g.add(b); W.H.axes3(b, 5.6);
       const todos = s.pts.flatMap(p => (p.de ? [p.v, p.de] : [p.v])).concat((s.nuvem || []).map(p => p.v)), e = 5.2 / Math.max(1e-9, ...todos.map(v => Math.hypot(...D.P(v)))), at = v => D.P(v).map(x => x * e);
+      if (s.nuvem && s.nuvem.length) { const Q = s.nuvem.map(p => at(p.v)), lo = [0, 1, 2].map(d => Math.min(...Q.map(q => q[d]))), hi = [0, 1, 2].map(d => Math.max(...Q.map(q => q[d]))); [lo, hi].forEach(([x, y, w]) => P.reserva(b, x, y, w, 0.6, 0.6)); P.reserva(b, (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0, hi[0] - lo[0] + 0.6, hi[1] - lo[1] + 0.6); } // a nuvem inteira entra no enquadramento
       if (s.nuvem && s.nuvem.length) b.add(W.cloud(s.nuvem.length, i => s.nuvem[i].cor || '#64748B', 0.24, 0.7).set(i => at(s.nuvem[i].v)));
       s.pts.forEach((p, i) => { const q = at(p.v), r = p.r || 0.2, bola = W.sphere(q, r, p.cor || W.tokColor(i), { glow: 0.45, tip: p.tip || p.nome, onClick: p.click }); b.add(bola); let l = null; if (p.nome) { l = txt(b, p.nome, [q[0], q[1] + r + 0.26, q[2]], { size: (p.tam || 0.44) * z, weight: 700, color: p.cor || W.tokColor(i) }); l.userData.pri = p.pri == null ? 4 : p.pri; }
         if (p.de) { const a = at(p.de); if (Math.hypot(...a.map((x, d) => x - q[d])) > 0.12) { W.H.grow(b, a, q, '#FACC15', { r: 0.03, head: 0.2, op: 0.85 }, fresh, i * 40); b.add(W.sphere(a, r * 0.5, p.cor || W.tokColor(i), { op: 0.35, glow: 0.1 })); } if (fresh) W.anim(750, t => { const u = W.ease(t), c = a.map((x, d) => x + (q[d] - x) * u); bola.position.set(...c); if (l) l.position.set(c[0], c[1] + r + 0.26, c[2]); }, null, i * 40); } else if (fresh) pop(bola, true, i * 30); });

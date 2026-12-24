@@ -190,7 +190,7 @@
     net.corre = (gs, o = {}) => { const B = gs.length, b = range(B), r = { e: AG.normRows(AG.matmul(AG.constant(gs.flatMap(net.pedacos)), net.We), net.ln0.g, net.ln0.b, 'layer') }; let x = r.e;
       r.b1 = roda(x, net.est1[0], { gr: b.flatMap(i => janelas(8, W, 0, i * 64)) }); r.b2 = roda(r.b1.out, net.est1[1], { gr: b.flatMap(i => janelas(8, W, o.semDesloca ? 0 : W / 2, i * 64)) });
       const q = b.flatMap(i => range(16).map(p => { const y = (p >> 2) * 2, x0 = (p % 4) * 2, at = (a, z) => i * 64 + a * 8 + z; return [at(y, x0), at(y + 1, x0), at(y, x0 + 1), at(y + 1, x0 + 1)]; }));
-      r.cola = cola(r.b2.out, q); r.fus = AG.matmul(AG.normRows(r.cola, net.lnm.g, net.lnm.b, 'layer'), net.Wm); r.b3 = roda(r.fus, net.est2[0], { gr: b.flatMap(i => janelas(4, W, 0, i * 16)) });
+      r.cola = cola(r.b2.out, q); r.colaN = AG.normRows(r.cola, net.lnm.g, net.lnm.b, 'layer'); r.fus = AG.matmul(r.colaN, net.Wm); r.b3 = roda(r.fus, net.est2[0], { gr: b.flatMap(i => janelas(4, W, 0, i * 16)) });
       r.h = AG.normRows(r.b3.out, net.lnf.g, net.lnf.b, 'layer'); r.media = media(r.h, b.map(i => range(16).map(p => i * 16 + p))); r.logits = AG.addBias(AG.matmul(r.media, net.Wc), net.bc); return r; };
     treino(net, k.list, 330, 0.012, () => { const g = range(8).map(i => forma16(i % 4, rng)); return AG.crossEntropy(net.corre(g).logits, g.map((_, i) => i % 4)); });
     net.ve = (g, o) => { const r = net.corre([g], o); r.probs = soft(r.logits.d); return r; };
