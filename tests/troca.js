@@ -1,7 +1,7 @@
 /* Troca de modelo com cliques e relógio de verdade (o visual.js controla o relógio e não pega defeito de ordem):
    cada modelo abre o próprio mapa, mesmo escolhido antes de o GPT acabar de treinar, e nenhum mapa fica com plataforma vazia ao se afastar.
    node tests/troca.js              (tudo)
-   node tests/troca.js cedo vit     (partes: cedo, ou nomes de modelos; dá para rodar em processos separados)      (precisa do playwright, como o visual.js) */
+   node tests/troca.js cedo vit     (partes: cedo, cenas, ou nomes de modelos; dá para rodar em processos separados)      (precisa do playwright, como o visual.js) */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert/strict'), { chromium } = require('playwright');
 const root = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, so = process.argv.slice(2), TODOS = ['bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'clip'];
@@ -26,6 +26,17 @@ let n = 0; const ok = m => { n++; console.log('  ✓ ' + m); };
     await escolhe(p, 'gpt'); await cena(p, 'mapa'); ok('e dá para voltar ao GPT'); assert.deepEqual(p.errs, []);
     const q = await abrir(b); await q.waitForTimeout(400); await q.click('#wtipos [data-id=clip]'); await q.waitForTimeout(300); assert.ok(await q.evaluate(() => !W.S.model)); await escolhe(q, 'gpt');
     assert.ok(await q.isHidden('#mespera')); assert.ok(await q.isVisible('#welcome')); await cena(q, 'mapa'); await q.waitForFunction(() => !document.body.classList.contains('welcome'), null, { timeout: 60000 }); assert.equal(await q.evaluate(() => W.modelo), 'gpt'); assert.deepEqual(q.errs, []); ok('GPT escolhido antes da hora: espera e abre sozinho');
+  }
+  if (!so.length || so.includes('cenas')) { // montar a cena com cliques: a figura anda, some e volta, e as outras seções continuam abrindo
+    const p = await abrir(b); await gptPronto(p); await p.click('#wmap'); await p.waitForTimeout(800);
+    for (const id of ['vit', 'swin', 'detr']) {
+      await escolhe(p, id); await cena(p, 'm_mapa'); await p.evaluate(() => W.open('m_lab', {})); await p.waitForTimeout(900); const obj = () => p.evaluate(() => JSON.stringify(W.mctx().S.g.foto)), antes = await obj();
+      await p.locator('[aria-label="linha 2, coluna 2"]').first().click(); await p.waitForTimeout(400); const meio = await obj(); assert.notEqual(meio, antes, id + ': o clique não mudou a cena');
+      if (id !== 'detr') { await p.getByLabel('lugar').selectOption({ label: 'espaço' }); await p.waitForTimeout(300); assert.equal(JSON.parse(await obj()).f, 'espaco'); }
+      await p.getByRole('button', { name: id === 'detr' ? 'limpar' : 'só o lugar' }).click(); await p.waitForTimeout(300); assert.equal(JSON.parse(await obj()).obj.length, 0);
+      for (const s of ['m_mapa', 'm_camadas', 'm_espaco', 'm_lab']) { await p.evaluate(s => W.open(s, {}), s); await p.waitForTimeout(500); }
+      assert.deepEqual(p.errs, []); await p.locator('[aria-label="linha 6, coluna 6"]').first().click(); await p.waitForTimeout(300); assert.equal(JSON.parse(await obj()).obj.length, 1); await p.evaluate(() => W.open('m_mapa', {})); await p.waitForTimeout(500); assert.deepEqual(p.errs, []); ok(`${id}: montar a cena com cliques, tirar tudo e pôr de volta`);
+    }
   }
   const L = TODOS.filter(id => !so.length || so.includes(id));
   if (L.length) {

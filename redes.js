@@ -2,9 +2,9 @@
    Cada uma segue a receita do próprio artigo (onde fica a norma, que posição usa, que ativação), em miniatura, e treina no navegador.
    Todas usam o mesmo bloco (roda) e devolvem um registro com cada conta do caminho, que as telas desenham. Sem DOM: testado em tests/redes.js. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'), require('./autograd.js'), require('./model.js'), require('./nets.js'));
-  else root.TPR = factory(root.TPE, root.TPAG, root.TPM, root.TPN);
-})(typeof self !== 'undefined' ? self : this, function (E, AG, M, N) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'), require('./autograd.js'), require('./model.js'), require('./nets.js'), require('./cenas.js'));
+  else root.TPR = factory(root.TPE, root.TPAG, root.TPM, root.TPN, root.TPC);
+})(typeof self !== 'undefined' ? self : this, function (E, AG, M, N, C) {
   'use strict';
   const T = AG.Tensor, range = n => [...Array(n).keys()], sum = a => a.reduce((s, v) => s + v, 0);
 
@@ -158,26 +158,24 @@
   }
 
   /* ===== 4. ViT (Dosovitskiy et al., 2020): encoder, pre-LN, GELU, [CLS] e posição aprendida ===== */
+  const BICHOS = [['gato', 'gato'], ['coelho', 'coelho'], ['elefante', 'elefante'], ['tartaruga', 'tartaruga']], TERRAS = ['parque', 'praia', 'neve', 'deserto'], fotoVit = (k, rng) => C.uma(BICHOS[k][0], TERRAS, rng);
   function vit(seed = 9) {
-    const c = { d: 16, H: 2, dh: 8, dff: 32, ativ: 'gelu' }, k = criador(seed), rng = E.mulberry32(31), n = N.NP + 1;
-    const net = { c, classes: N.SHAPES, We: k.mat(4, c.d, 0.4), cls: k.mat(1, c.d, 0.3), P: k.mat(n, c.d, 0.2), blocks: range(2).map(() => bloco(k, c)), lnf: { g: k.vec(c.d, 1), b: k.vec(c.d, 0) }, Wc: k.mat(c.d, 4, 0.2), bc: k.vec(4, 0) };
-    net.corre = (gs, o = {}) => { const B = gs.length, pe = AG.matmul(AG.constant(gs.flatMap(N.patches)), net.We), all = pilha([net.cls, pe]), e = AG.gather(all, range(B).flatMap(b => [0].concat(range(N.NP).map(i => 1 + b * N.NP + i)))), p = AG.gather(net.P, range(B).flatMap(() => range(n))); let x = o.semPos ? e : AG.add(e, p); const r = { e, p, x, bl: [] };
+    const c = { d: 16, H: 2, dh: 8, dff: 32, ativ: 'gelu' }, k = criador(seed), rng = E.mulberry32(31), NP = 16, n = NP + 1;
+    const net = { c, classes: BICHOS.map(b => b[1]), We: k.mat(192, c.d, 0.06), cls: k.mat(1, c.d, 0.3), P: k.mat(n, c.d, 0.2), blocks: range(2).map(() => bloco(k, c)), lnf: { g: k.vec(c.d, 1), b: k.vec(c.d, 0) }, Wc: k.mat(c.d, 4, 0.2), bc: k.vec(4, 0) };
+    net.pedacos = g => C.pedacos(g, 8);
+    net.corre = (gs, o = {}) => { const B = gs.length, pe = AG.matmul(AG.constant(gs.flatMap(net.pedacos)), net.We), all = pilha([net.cls, pe]), e = AG.gather(all, range(B).flatMap(b => [0].concat(range(NP).map(i => 1 + b * NP + i)))), p = AG.gather(net.P, range(B).flatMap(() => range(n))); let x = o.semPos ? e : AG.add(e, p); const r = { e, p, x, bl: [] };
       let gr = grupos(B, n); if (o.fora) gr = gr.map(g => { const q = g.k.filter((_, i) => !o.fora.has(i - 1)); return { q: g.q, k: q }; });
       net.blocks.forEach(b => { const q = roda(x, b, { gr }); r.bl.push(q); x = q.out; }); r.h = AG.normRows(x, net.lnf.g, net.lnf.b, 'layer'); r.logits = AG.addBias(AG.matmul(AG.gather(r.h, range(B).map(b => b * n)), net.Wc), net.bc); return r; };
-    treino(net, k.list, 300, 0.008, () => { const g = range(8).map(i => N.shapeImage(i % 4, rng)); return AG.crossEntropy(net.corre(g).logits, g.map((_, i) => i % 4)); });
+    treino(net, k.list, 400, 0.008, () => { const g = range(8).map(i => fotoVit(i % 4, rng)); return AG.crossEntropy(net.corre(g).logits, g.map((_, i) => i % 4)); });
     net.ve = (g, o) => { const r = net.corre([g], o); r.probs = soft(r.logits.d); return r; };
     // para onde o [CLS] olha, seguindo a atenção por todos os blocos (attention rollout: Abnar e Zuidema, 2020)
     net.trilha = r => { let R = E.zeros(n, n).map((x, i) => x.map((_, j) => +(i === j))); r.bl.forEach(b => { const a = mediaA(b).map((x, i) => x.map((v, j) => 0.5 * v + 0.5 * (i === j))); R = E.matmul(a, R); }); const v = R[0].slice(1), s = sum(v); return v.map(x => x / s); };
-    net.acerto = (m = 200, o) => { const q = E.mulberry32(77); let ok = 0; for (let i = 0; i < m; i++) if (argmax(net.ve(N.shapeImage(i % 4, q), o).probs) === i % 4) ok++; return ok / m; };
+    net.acerto = (m = 200, o) => { const q = E.mulberry32(77); let ok = 0; for (let i = 0; i < m; i++) if (argmax(net.ve(fotoVit(i % 4, q), o).probs) === i % 4) ok++; return ok / m; };
     return net;
   }
 
   /* ===== 5. Swin (Liu et al., 2021): janelas, janelas deslocadas e fusão de pedaços ===== */
-  const FORMAS = ['quadrado', 'triângulo', 'círculo', 'xis'];
-  function forma16(q, rng) { // desenho 16×16, só o contorno, com posição e tamanho sorteados
-    const n = 16, g = E.zeros(n, n), s = 6 + Math.floor(rng() * 6), y0 = Math.floor(rng() * (n - s)), x0 = Math.floor(rng() * (n - s)), on = (y, x) => { y = Math.round(y); x = Math.round(x); if (g[y] && x >= 0 && x < n) g[y][x] = 1; };
-    for (let i = 0; i <= s * 4; i++) { const t = i / 4; if (q === 0) { on(y0, x0 + t); on(y0 + s, x0 + t); on(y0 + t, x0); on(y0 + t, x0 + s); } if (q === 1) { on(y0 + s, x0 + t); on(y0 + t, x0 + s / 2 - t / 2); on(y0 + t, x0 + s / 2 + t / 2); } if (q === 2) { const a = i / (s * 4) * 2 * Math.PI; on(y0 + s / 2 + s / 2 * Math.sin(a), x0 + s / 2 + s / 2 * Math.cos(a)); } if (q === 3) { on(y0 + t, x0 + t); on(y0 + t, x0 + s - t); } } return g;
-  }
+  const CARROS = [['carro', 'carro'], ['onibus', 'ônibus'], ['aviao', 'avião'], ['barco', 'barco']], CHAOS = ['cidade', 'parque', 'praia', 'neve'], fotoSwin = (k, rng) => C.uma(CARROS[k][0], CHAOS, rng, { min: 0.45, max: 0.72 });
   // janelas de lado w numa grade n×n. Deslocada: a grade gira s casas (o que sai de um lado entra no outro) e a máscara separa quem não era vizinho
   function janelas(n, w, s, base = 0) {
     const out = []; for (let Y = 0; Y < n; Y += w) for (let X = 0; X < n; X += w) { const q = [], reg = []; for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const a = (Y + y + s) % n, b = (X + x + s) % n; q.push(base + a * n + b); reg.push((Y + y + s >= n ? 2 : 0) + (X + x + s >= n ? 1 : 0)); }
@@ -185,26 +183,28 @@
   }
   function swin(seed = 7) {
     const k = criador(seed), rng = E.mulberry32(41), W = 4, viesN = (2 * W - 1) ** 2, c1 = { d: 8, H: 2, dh: 4, dff: 16, ativ: 'gelu', vies: viesN }, c2 = { d: 16, H: 4, dh: 4, dff: 32, ativ: 'gelu', vies: viesN };
-    const net = { W, c1, c2, classes: FORMAS, We: k.mat(4, 8, 0.4), ln0: { g: k.vec(8, 1), b: k.vec(8, 0) }, est1: [bloco(k, c1), bloco(k, c1)], lnm: { g: k.vec(32, 1), b: k.vec(32, 0) }, Wm: k.mat(32, 16, 0.18), est2: [bloco(k, c2)], lnf: { g: k.vec(16, 1), b: k.vec(16, 0) }, Wc: k.mat(16, 4, 0.2), bc: k.vec(4, 0) };
-    net.pedacos = g => range(64).map(p => { const y = (p >> 3) * 2, x = (p % 8) * 2; return [g[y][x], g[y][x + 1], g[y + 1][x], g[y + 1][x + 1]]; });
+    const net = { W, c1, c2, classes: CARROS.map(b => b[1]), We: k.mat(48, 8, 0.12), ln0: { g: k.vec(8, 1), b: k.vec(8, 0) }, est1: [bloco(k, c1), bloco(k, c1)], lnm: { g: k.vec(32, 1), b: k.vec(32, 0) }, Wm: k.mat(32, 16, 0.18), est2: [bloco(k, c2)], lnf: { g: k.vec(16, 1), b: k.vec(16, 0) }, Wc: k.mat(16, 4, 0.2), bc: k.vec(4, 0) };
+    net.pedacos = g => C.pedacos(g, 4);
     net.corre = (gs, o = {}) => { const B = gs.length, b = range(B), r = { e: AG.normRows(AG.matmul(AG.constant(gs.flatMap(net.pedacos)), net.We), net.ln0.g, net.ln0.b, 'layer') }; let x = r.e;
       r.b1 = roda(x, net.est1[0], { gr: b.flatMap(i => janelas(8, W, 0, i * 64)) }); r.b2 = roda(r.b1.out, net.est1[1], { gr: b.flatMap(i => janelas(8, W, o.semDesloca ? 0 : W / 2, i * 64)) });
       const q = b.flatMap(i => range(16).map(p => { const y = (p >> 2) * 2, x0 = (p % 4) * 2, at = (a, z) => i * 64 + a * 8 + z; return [at(y, x0), at(y + 1, x0), at(y, x0 + 1), at(y + 1, x0 + 1)]; }));
       r.cola = cola(r.b2.out, q); r.colaN = AG.normRows(r.cola, net.lnm.g, net.lnm.b, 'layer'); r.fus = AG.matmul(r.colaN, net.Wm); r.b3 = roda(r.fus, net.est2[0], { gr: b.flatMap(i => janelas(4, W, 0, i * 16)) });
       r.h = AG.normRows(r.b3.out, net.lnf.g, net.lnf.b, 'layer'); r.media = media(r.h, b.map(i => range(16).map(p => i * 16 + p))); r.logits = AG.addBias(AG.matmul(r.media, net.Wc), net.bc); return r; };
-    treino(net, k.list, 330, 0.012, () => { const g = range(8).map(i => forma16(i % 4, rng)); return AG.crossEntropy(net.corre(g).logits, g.map((_, i) => i % 4)); });
+    treino(net, k.list, 330, 0.012, () => { const g = range(8).map(i => fotoSwin(i % 4, rng)); return AG.crossEntropy(net.corre(g).logits, g.map((_, i) => i % 4)); });
     net.ve = (g, o) => { const r = net.corre([g], o); r.probs = soft(r.logits.d); return r; };
-    net.acerto = (m = 200, o) => { const q = E.mulberry32(77); let ok = 0; for (let i = 0; i < m; i++) if (argmax(net.ve(forma16(i % 4, q), o).probs) === i % 4) ok++; return ok / m; };
+    net.acerto = (m = 200, o) => { const q = E.mulberry32(77); let ok = 0; for (let i = 0; i < m; i++) if (argmax(net.ve(fotoSwin(i % 4, q), o).probs) === i % 4) ok++; return ok / m; };
     return net;
   }
 
   /* ===== 6. DETR (Carion et al., 2020): CNN + encoder + decoder com consultas, casamento húngaro ===== */
-  const OBJ = ['quadrado', 'cruz', 'disco'], VAZIO = 3, COR = [[0.2, 0.6, 1], [1, 0.35, 0.3], [1, 0.8, 0.1]];
-  function cena(rng, n) { // 1 ou 2 objetos que não se tocam, numa imagem 16×16; caixas em fração da imagem [cx, cy, w, h]
-    const g = range(16).map(() => range(16).map(() => [0, 0, 0])), obj = []; let tent = 0; n = n || 1 + Math.floor(rng() * 2);
-    while (obj.length < n && tent++ < 60) { const s = 4 + Math.floor(rng() * 4), y = Math.floor(rng() * (17 - s)), x = Math.floor(rng() * (17 - s)), c = Math.floor(rng() * 3); if (obj.some(o => x < o.x + o.s + 1 && o.x < x + s + 1 && y < o.y + o.s + 1 && o.y < y + s + 1)) continue; poeObj(g, { c, x, y, s }); obj.push({ c, x, y, s, caixa: [(x + s / 2) / 16, (y + s / 2) / 16, s / 16, s / 16] }); } return { g, obj };
+  const OBJ = ['cachorro', 'bola', 'carro'], VAZIO = 3, PATIO = 'parque';
+  // um objeto da cena: classe, canto de cima à esquerda e tamanho (lado maior), tudo em fração da imagem. A caixa é [centro x, centro y, largura, altura]
+  function objeto(c, x, y, s, vira) { const [w, h] = C.medida(OBJ[c], s); return { c, n: OBJ[c], x, y, s, vira: !!vira, caixa: [x + w / 2, y + h / 2, w, h] }; }
+  function cena(rng, n) { // 1 ou 2 objetos que não se tocam. A bola pode estar no ar; cachorro e carro ficam no chão
+    const obj = []; let tent = 0; n = n || 1 + Math.floor(rng() * 2);
+    while (obj.length < n && tent++ < 60) { const c = Math.floor(rng() * 3), s = 0.34 + rng() * 0.2, [w, h] = C.medida(OBJ[c], s), o = objeto(c, rng() * (1 - w), OBJ[c] === 'bola' ? 0.02 + rng() * (0.96 - h) : 0.62 + rng() * 0.35 - h, s, rng() < 0.5), B = o.caixa; if (obj.some(({ caixa: q }) => Math.abs(q[0] - B[0]) < (q[2] + B[2]) / 2 + 0.05 && Math.abs(q[1] - B[1]) < (q[3] + B[3]) / 2 + 0.05)) continue; obj.push(o); }
+    const rc = { f: PATIO, v: Math.floor(rng() * C.VAR), obj }; return { g: C.faz(rc), obj, rc };
   }
-  function poeObj(g, { c, x, y, s }) { for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) { const m = (s - 1) / 2, on = c === 0 ? i === 0 || j === 0 || i === s - 1 || j === s - 1 : c === 1 ? Math.abs(i - m) < 0.8 || Math.abs(j - m) < 0.8 : Math.hypot(i - m, j - m) <= s / 2 - 0.1; if (on && g[y + i] && x + j < 16) g[y + i][x + j] = COR[c]; } }
   const cantos = ([x, y, w, h]) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
   function giou(a, b) { const [ax, ay, aX, aY] = cantos(a), [bx, by, bX, bY] = cantos(b), iw = Math.max(0, Math.min(aX, bX) - Math.max(ax, bx)), ih = Math.max(0, Math.min(aY, bY) - Math.max(ay, by)), I = iw * ih, U = a[2] * a[3] + b[2] * b[3] - I, C = (Math.max(aX, bX) - Math.min(ax, bx)) * (Math.max(aY, bY) - Math.min(ay, by)); return { iou: I / U, giou: I / U - (C - U) / C }; }
   // casamento de menor custo entre objetos (linhas) e consultas (colunas), n ≤ m: algoritmo húngaro
@@ -219,11 +219,11 @@
   function erroCaixa(b, li, alvo, div) { const o = new T(1, 1, null, [b]), f = (v, t) => 5 * sum(v.map((x, i) => Math.abs(x - t[i]))) + 2 * (1 - giou(v, t).giou); let L = 0; li.forEach((l, i) => { L += f(linha(b, l), alvo[i]); }); o.d[0] = L / div; o.back = () => { const g = b.G(); li.forEach((l, i) => { const v = linha(b, l); for (let t = 0; t < 4; t++) { const a = v.slice(), z = v.slice(); a[t] += 1e-5; z[t] -= 1e-5; g[l * 4 + t] += o.g[0] * (f(a, alvo[i]) - f(z, alvo[i])) / 2e-5 / div; } }); }; return o; }
   function detr(seed = 2) {
     const c = { d: 16, H: 4, dh: 4, dff: 32, post: true, ativ: 'relu' }, NQ = 4, k = criador(seed), rng = E.mulberry32(51), ND = 2;
-    const net = { c, NQ, classes: OBJ.concat('nada'), C1: k.mat(12, 12, 0.4), b1: k.vec(12, 0), C2: k.mat(48, c.d, 0.2), b2: k.vec(c.d, 0), enc: [bloco(k, c)], dec: range(ND).map(() => bloco(k, Object.assign({ cruz: true }, c))), Qe: k.mat(NQ, c.d, 0.5), lnd: { g: k.vec(c.d, 1), b: k.vec(c.d, 0) }, Wc: k.mat(c.d, 4, 0.2), bc: k.vec(4, 0), Wb1: k.mat(c.d, c.d, 0.2), bb1: k.vec(c.d, 0), Wb2: k.mat(c.d, 4, 0.2), bb2: k.vec(4, 0) };
+    const net = { c, NQ, classes: OBJ.concat('nada'), C1: k.mat(48, 24, 0.12), b1: k.vec(24, 0), C2: k.mat(96, c.d, 0.2), b2: k.vec(c.d, 0), enc: [bloco(k, c)], dec: range(ND).map(() => bloco(k, Object.assign({ cruz: true }, c))), Qe: k.mat(NQ, c.d, 0.5), lnd: { g: k.vec(c.d, 1), b: k.vec(c.d, 0) }, Wc: k.mat(c.d, 4, 0.2), bc: k.vec(4, 0), Wb1: k.mat(c.d, c.d, 0.2), bb1: k.vec(c.d, 0), Wb2: k.mat(c.d, 4, 0.2), bb2: k.vec(4, 0) };
     // posição fixa 2D: metade das coordenadas conta a linha, metade a coluna
     { const F = c.d / 4, s = range(4).map(i => range(F).flatMap(f => { const w = (i + 0.5) / 4 * Math.PI * (f + 1); return [Math.sin(w), Math.cos(w)]; })); net.P2 = range(16).map(p => s[p >> 2].concat(s[p % 4])); }
     const peq = range(16).map(p => { const y = (p >> 2) * 2, x = (p % 4) * 2; return [y * 8 + x, y * 8 + x + 1, (y + 1) * 8 + x, (y + 1) * 8 + x + 1]; });
-    net.pedacos = g => range(64).map(p => { const y = (p >> 3) * 2, x = (p % 8) * 2; return [g[y][x], g[y][x + 1], g[y + 1][x], g[y + 1][x + 1]].flat(); });
+    net.pedacos = g => C.pedacos(g, 4);
     net.corre = gs => { const B = gs.length, r = { c1: relu(AG.addBias(AG.matmul(AG.constant(gs.flatMap(net.pedacos)), net.C1), net.b1)) }; r.feat = AG.addBias(AG.matmul(cola(r.c1, range(B).flatMap(b => peq.map(q => q.map(i => i + b * 64)))), net.C2), net.b2);
       const pm = AG.constant(range(B).flatMap(() => net.P2)), gr = grupos(B, 16), gq = grupos(B, NQ), cgr = gq.map((g, i) => ({ q: g.q, k: gr[i].k })), pq = AG.gather(net.Qe, range(B).flatMap(() => range(NQ))); r.pos = pm; r.pq = pq; let x = r.feat;
       r.enc = net.enc.map(b => { const q = roda(x, b, { gr, pq: pm }); x = q.out; return q; }); r.mem = x; let y = AG.scale(pq, 0); r.dec = []; r.saida = [];
@@ -237,17 +237,13 @@
   }
 
   /* ===== 7. CLIP (Radford et al., 2021): uma torre para imagens, outra para textos, um espaço só ===== */
-  const CF = [['quadrado', 'm'], ['cruz', 'f'], ['círculo', 'm'], ['faixa', 'f']], CC = [['vermelho', 'vermelha', [1, 0.25, 0.25]], ['verde', 'verde', [0.2, 0.9, 0.4]], ['azul', 'azul', [0.3, 0.5, 1]], ['amarelo', 'amarela', [1, 0.85, 0.15]], ['branco', 'branca', [0.95, 0.95, 0.95]], ['roxo', 'roxa', [0.7, 0.3, 0.95]]], NC = CC.length;
-  const legenda = (f, q) => [CF[f][1] === 'm' ? 'um' : 'uma', CF[f][0], CC[q][CF[f][1] === 'm' ? 0 : 1]];
-  function figura(f, q, rng) { // 8×8 com 3 canais
-    const g = range(8).map(() => range(8).map(() => [0, 0, 0])), s = 5 + Math.floor(rng() * 2), y = Math.floor(rng() * (9 - s)), x = Math.floor(rng() * (9 - s)), m = (s - 1) / 2, cor = CC[q][2].map(v => Math.max(0, Math.min(1, v + (rng() - 0.5) * 0.15)));
-    for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) { const on = f === 0 ? i === 0 || j === 0 || i === s - 1 || j === s - 1 : f === 1 ? Math.abs(i - m) < 0.8 || Math.abs(j - m) < 0.8 : f === 2 ? Math.hypot(i - m, j - m) <= s / 2 - 0.1 : false; if (on) g[y + i][x + j] = cor; } if (f === 3) { const a = Math.floor(rng() * 7); for (let j = 0; j < 8; j++) g[a][j] = g[a + 1][j] = cor.slice(); } return g;
-  }
+  const CF = [['gato', 'gato'], ['pinguim', 'pinguim'], ['cavalo', 'cavalo'], ['pato', 'pato']], CC = [['deserto', 'no'], ['floresta', 'na'], ['mar', 'no'], ['praia', 'na'], ['neve', 'na'], ['espaço', 'no']], NC = CC.length;
+  const legenda = (f, q) => [CF[f][1], CC[q][1], CC[q][0]], figura = (f, q, rng) => C.uma(CF[f][0], [CC[q][0].replace('ç', 'c')], rng);
   function clip(seed = 6) {
     const c = { d: 16, H: 2, dh: 8, dff: 32, ativ: 'gelu' }, DE = 8, k = criador(seed), rng = E.mulberry32(61), V = ['[fim]'].concat([...new Set(range(4 * NC).flatMap(i => legenda(i / NC | 0, i % NC)))]), ID = Object.fromEntries(V.map((w, i) => [w, i]));
-    const ln = d => ({ g: k.vec(d, 1), b: k.vec(d, 0) }), net = { c, DE, V, ID, img: { We: k.mat(12, c.d, 0.4), cls: k.mat(1, c.d, 0.3), P: k.mat(17, c.d, 0.2), blocks: [bloco(k, c)], ln: ln(c.d), W: k.mat(c.d, DE, 0.25) }, txt: { E: k.mat(V.length, c.d, 0.3), P: k.mat(4, c.d, 0.1), blocks: [bloco(k, c)], ln: ln(c.d), W: k.mat(c.d, DE, 0.25) }, t: k.vec(1, Math.log(1 / 0.07)) };
+    const ln = d => ({ g: k.vec(d, 1), b: k.vec(d, 0) }), net = { c, DE, V, ID, img: { We: k.mat(192, c.d, 0.03), cls: k.mat(1, c.d, 0.3), P: k.mat(17, c.d, 0.2), blocks: [bloco(k, c)], ln: ln(c.d), W: k.mat(c.d, DE, 0.25) }, txt: { E: k.mat(V.length, c.d, 0.3), P: k.mat(4, c.d, 0.1), blocks: [bloco(k, c)], ln: ln(c.d), W: k.mat(c.d, DE, 0.25) }, t: k.vec(1, Math.log(1 / 0.07)) };
     net.fora = [[0, 2], [1, 3], [2, 0], [3, 1]]; net.pares = range(4 * NC).map(i => [i / NC | 0, i % NC]); net.vistos = net.pares.filter(p => !net.fora.some(f => f[0] === p[0] && f[1] === p[1]));
-    net.pedacos = g => range(16).map(p => { const y = (p >> 2) * 2, x = (p % 4) * 2; return [g[y][x], g[y][x + 1], g[y + 1][x], g[y + 1][x + 1]].flat(); });
+    net.pedacos = g => C.pedacos(g, 8);
     net.imagens = gs => { const B = gs.length, m = net.img, pe = AG.matmul(AG.constant(gs.flatMap(net.pedacos)), m.We), e = AG.gather(pilha([m.cls, pe]), range(B).flatMap(b => [0].concat(range(16).map(i => 1 + b * 16 + i)))), p = AG.gather(m.P, range(B).flatMap(() => range(17))); let x = AG.add(e, p); const r = { e, p, x }; r.bl = m.blocks.map(b => { const q = roda(x, b, { gr: grupos(B, 17) }); x = q.out; return q; }); r.h = AG.normRows(AG.gather(x, range(B).map(b => b * 17)), m.ln.g, m.ln.b, 'layer'); r.proj = AG.matmul(r.h, m.W); r.v = unit(r.proj); return r; };
     net.textos = ts => { const m = net.txt, L = lote(ts.map(t => t.map(w => ID[w]).concat(0))), e = AG.gather(m.E, L.ids), p = AG.gather(m.P, L.pos); let x = AG.add(e, p); const r = { e, p, x, nomes: ts.map(t => t.concat('[fim]')) }; r.bl = m.blocks.map(b => { const q = roda(x, b, { gr: L.gr, causal: true }); x = q.out; return q; }); r.h = AG.normRows(AG.gather(x, L.gr.map(g => g.q[g.q.length - 1])), m.ln.g, m.ln.b, 'layer'); r.proj = AG.matmul(r.h, m.W); r.v = unit(r.proj); return r; };
     net.escala = () => Math.exp(net.t.d[0]);
@@ -260,5 +256,5 @@
     return net;
   }
 
-  return { NC, atencao, rope, pilha, media, cola, unit, deitada, vezes, ce, criador, bloco, roda, A, Smat, mediaA, arr, soft, argmax, linha, mat, treino, janelas, FORMAS, forma16, OBJ, VAZIO, cena, COR, poeObj, giou, cantos, hungaro, custo, erroCaixa, CF, CC, legenda, figura, bert, original, mixtral, vit, swin, detr, clip };
+  return { NC, atencao, rope, pilha, media, cola, unit, deitada, vezes, ce, criador, bloco, roda, A, Smat, mediaA, arr, soft, argmax, linha, mat, treino, janelas, BICHOS, fotoVit, CARROS, fotoSwin, OBJ, VAZIO, objeto, cena, giou, cantos, hungaro, custo, erroCaixa, CF, CC, legenda, figura, bert, original, mixtral, vit, swin, detr, clip };
 });
