@@ -204,6 +204,11 @@ test('treinar em lote dá o mesmo erro e os mesmos gradientes que frase por fras
   const [g1, e1] = run(P => b.reduce((s, p) => { const l = AG.crossEntropy(AG.forward(P, p.x, {}), p.y); AG.backward(l); return s + l.d[0] / 9; }, 0)), [g2, e2] = run(P => { const l = AG.batchLoss(P, b, {}); AG.backward(l); return l.d[0]; });
   close(e1, e2, 1e-9); g1.forEach((v, i) => assert.ok(Math.abs(v / 9 - g2[i]) < 1e-9));
 });
+test('contagem de parâmetros por peça: bate com o GPT-2 small publicado e com os três modelos daqui', () => {
+  assert.equal(UI.paramCount({ V: 50257, d: 768, H: 12, dh: 64, dff: 3072, L: 12, T: 1024, qkvBias: true }).total, 124439808);
+  const conta = x => (Array.isArray(x) ? x.reduce((s, y) => s + conta(y), 0) : typeof x === 'number' ? 1 : Object.values(x).reduce((s, y) => s + conta(y), 0));
+  Object.keys(M.SIZES).forEach(z => { const m = M.randomModel(1, z); assert.equal(UI.paramCount(Object.assign({ outBias: true }, m.cfg)).total, conta([m.E, m.P, m.blocks, m.lnf, m.bout]), z); });
+});
 test('e^x rápido: 9 casas certas em toda a faixa', () => { for (let x = 0; x > -42; x -= 0.0137) assert.ok(Math.abs(AG.expNeg(x) / Math.exp(x) - 1) < 1e-9); assert.equal(AG.expNeg(-100), 0); });
 test('erro em lote = erro pelo forward completo', () => { const m = M.randomModel(2, 'medio'), b = M.treino('medio').slice(0, 6); let s = 0, n = 0; b.forEach(p => { const t = E.forward(m, p.x); p.y.forEach((y, i) => { s -= Math.log(t.probs[i][y]); n++; }); }); close(require('../nets.js').lossOf(m, b, {}), s / n, 1e-9); });
 test('linhas mostradas: as da frase sempre entram, sem repetir e na ordem da tabela', () => { const r = UI.pickRows(549, [500, 3, 0, 3], [7, 900, 8, 9, 10], 6); assert.deepEqual(r, [0, 3, 7, 8, 9, 500]); assert.equal(UI.pickRows(30, [1], [], 30).length, 30); assert.equal(UI.pickRows(549, [], [], 10).length, 10); });

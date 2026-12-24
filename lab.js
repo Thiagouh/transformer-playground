@@ -277,7 +277,7 @@
     $('#labgroups').hidden = !G;
     if (G) { $('#labgroups').innerHTML = S.groups.map((x, n) => `<button aria-pressed="${x === G}" class="${x === G ? 'on' : ''}" data-n="${n}">${x.name}</button>`).join(''); $('#labgroups').querySelectorAll('button').forEach(b => { b.onclick = () => { const had = document.activeElement === b, n = b.dataset.n; go(S.groups[n].last || S.groups[n].keys[0]); if (had) $(`#labgroups [data-n="${n}"]`).focus(); }; }); G.last = tab; const on = $('#labgroups .on'); if (on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     $('#labtabs').setAttribute('aria-label', S.name);
-    $('#labpage').style.setProperty('--lc', t.col);
+    $('#labpage').style.setProperty('--lc', t.col); $('#labpage').toggleAttribute('data-folha', !!t.folha);
     $('#labtabs').innerHTML = (G ? G.keys : Object.keys(cur())).map(k => [k, cur()[k]]).map(([k, x]) => `<button role="tab" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${x.name}</button>`).join('');
     $('#labtabs').querySelectorAll('button').forEach(b => { b.onclick = () => go(b.dataset.tab); });
     const on = $('#labtabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });

@@ -698,6 +698,10 @@ body[data-scene=lab] .map-only,body[data-scene=lab] .dive-only,body[data-scene=l
 .on:focus-visible,.pri:focus-visible,.enterbtn:focus-visible,.ic.big:focus-visible,.labpri:focus-visible{outline-color:#EAF0FF}
 svg [data-press]:focus{outline:none}
 svg [data-press]:focus-visible{outline:2px solid #EAF0FF;outline-offset:3px;border-radius:6px}
+#labpage[data-folha] svg [data-press]:focus-visible{outline-color:#0E7490} /* foco escuro: a folha do paper é clara */
+#mpaper{margin-top:4px}
+#mpanel{background:#0B1124} /* opaco: por cima da folha clara o texto apagava */
+#msizes button span{display:block} /* “d=8” e “4 cabeças” colavam e viravam “d=84” */
 ::selection{background:#22D3EE55;color:#fff}
 button,summary,[role=button]{touch-action:manipulation}
 h1,h2{text-wrap:balance}
