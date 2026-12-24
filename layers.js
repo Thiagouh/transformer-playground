@@ -555,7 +555,7 @@
 
   /* ================= a cena ================= */
   W.dive('camadas', {
-    title: c => (CH[c.k].blk ? `Camadas · bloco ${c.l + 1} · ${CH[c.k].name}` : `Camadas · ${CH[c.k].name}`), color: '#E2E8F0', flat: true, selfFrame: true, grid: false, fitted: true,
+    title: c => (CH[c.k].blk ? `Bloco ${c.l + 1} · ${CH[c.k].name}` : CH[c.k].name), color: '#E2E8F0', flat: true, selfFrame: true, grid: false, fitted: true,
     heads: c => ['qkv', 'sc', 'sm', 'mix'].includes(CH[c.k].id), layers: c => !!CH[c.k].blk, fixedLabels: true,
     faq: c => ({ qkv: 'qkv', sc: 'sqrt', sm: 'mask', mix: 'qkv', wo: 'heads', r1: 'residual', r2: 'residual' })[CH[c.k].id] || null,
     // sempre em 2D: o enquadramento é calculado depois que o texto da etapa já está na tela
