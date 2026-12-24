@@ -27,7 +27,8 @@ three.js e MathJax vêm de CDN, com cópia local de reserva (`three.min.js`, `ma
 - **Camadas:** a pilha de pesos vista de longe.
 - **Treino:** uma linha do tempo com a curva de erro comanda quatro cenas: o jogo de adivinhar, a montanha do erro (calculada com o modelo; dá para soltar uma bola nela), os pesos crescendo e as palavras se agrupando.
 - **Por dentro de um número:** a tabela onde ele mora, a posição dele numa régua, os pares que o formaram e, clicando, cada ingrediente até os pesos aprendidos. Um peso mostra a própria história no treino e o erro se ele fosse outro.
-- **Avançado:** 20 temas em quatro grupos (outros Transformers, peças modernas, treino a fundo, uso e escala). As redes pequenas treinam no navegador quando o tema é aberto. Cinco tipos têm cena 3D própria: GPT, BERT, tradutor, imagens e especialistas. O que entrou, o que ficou de fora e as fontes: [`docs/pesquisa-lacunas.md`](docs/pesquisa-lacunas.md).
+- **No paper** (primeiro grupo do Avançado)**:** o modelo principal como numa publicação científica. Figura 1 (arquitetura, com fórmula, formato e parâmetros de cada peça), Figura 2 (atenção, com as matrizes de verdade) e Tabela 1 (o que é igual ou diferente do GPT-2 e do Transformer de 2017).
+- **Avançado:** mais 20 temas em quatro grupos (outros Transformers, peças modernas, treino a fundo, uso e escala). As redes pequenas treinam no navegador quando o tema é aberto. Cinco tipos têm cena 3D própria: GPT, BERT, tradutor, imagens e especialistas. O que entrou, o que ficou de fora e as fontes: [`docs/pesquisa-lacunas.md`](docs/pesquisa-lacunas.md).
 - **Laboratório:** sete bancadas para mexer no modelo:
   tokens (BPE treinado passo a passo), todas as cabeças com botão de desligar, lente de logits (o palpite depois de cada etapa),
   sorteio (temperatura, top-k, top-p), cache de K e V, previsto × certo ao longo do treino, e escala (daqui ao GPT-3).
@@ -65,6 +66,7 @@ O mini fica com 30 palavras de propósito: com 4 números por palavra ele não a
 | `nets.js` | redes extras treinadas sob demanda (tradutor, BERT, imagens, assistente…), sem desenho e com teste |
 | `avancado.js` | os 20 temas do Avançado, a cena 3D do tradutor e a base das cenas por tipo (`cena`) |
 | `tipos3d.js` | GPT, BERT, imagens e especialistas em 3D |
+| `paper.js` | o grupo “No paper”: Figura 1, Figura 2 e Tabela 1. As peças da folha ficam em `W.paper`, para outras figuras |
 | `story.js` | o modo “começo” |
 | `faq.js` | dúvidas comuns |
 | `boot.js` | tela inicial e treino |

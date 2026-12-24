@@ -84,5 +84,11 @@
     };
   }
 
-  return { wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText };
+  // Quantos parâmetros cada peça de um Transformer estilo GPT-2 tem. att, ffn e norm são de um bloco (norm: uma das duas).
+  function paramCount({ V, d, H, dh, dff, L, T, qkvBias, outBias }) {
+    const p = { emb: V * d, pos: T * d, norm: 2 * d, att: 3 * H * dh * (d + (qkvBias ? 1 : 0)) + H * dh * d + d, ffn: d * dff + dff + dff * d + d, normf: 2 * d, out: outBias ? V : 0 };
+    p.block = 2 * p.norm + p.att + p.ffn; p.total = p.emb + p.pos + L * p.block + p.normf + p.out; return p;
+  }
+
+  return { wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
 });

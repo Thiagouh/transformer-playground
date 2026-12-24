@@ -47,3 +47,12 @@ Também foram consultados o Transformer Explainer (o artigo lista como lacunas o
 - Superposição e autoencoders esparsos: pesquisa de interpretabilidade, exigiria um modelo maior.
 - Busca de documentos (RAG), ferramentas e agentes: ficam em volta do modelo.
 - Paralelismo entre placas e kernels: engenharia, sem efeito nas contas.
+
+## A representação no estilo do paper (2026-12-24)
+
+O modelo principal é da família do GPT-2, e o artigo do GPT-2 só descreve a arquitetura em texto. Por isso a Figura 1 é nossa, no estilo da Figura 1 do Transformer de 2017. Conferido em:
+
+- [GPT-2](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf), seção 2.3 (Pre-LN, normalização final, escala 1/√N, vocabulário, contexto) e tabela 2.
+- [Código do GPT-2](https://github.com/openai/gpt-2/blob/master/src/model.py): GELU, viés em Q, K e V, saída sem viés, tabela de palavras reaproveitada. A soma dos pesos dá 124.439.808 (há teste).
+- [GPT-1](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf), equação 2 e seção 4.1 (posição aprendida, GELU).
+- [Transformer, 2017](https://arxiv.org/abs/1706.03762), Figuras 1 e 2, seção 3 e tabela 3.

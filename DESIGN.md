@@ -29,6 +29,10 @@ Leia antes de mexer em qualquer tela. O que está aqui já foi decidido: refine,
 
 As cores das etapas moram em `W.COL` (`core.js`); as das palavras, em `W.tokColor`. Cor nunca é o único sinal: há também rótulo ou número.
 
+### Folha do paper
+
+Só no grupo “No paper” (`paper.js`): folha clara `#F4F6FB`, tinta `#1B1F2E`, letra com serifa, legenda “Figura N: …”. As caixas usam a cor da etapa clareada, para a mesma cor continuar querendo dizer a mesma coisa. Nomes das peças em inglês, como no artigo; a explicação ao lado, em português. Figura de outro modelo: use as peças de `W.paper`, `folha: true` na bancada, e diga na legenda ou no rodapé se é redesenho ou figura nossa.
+
 ## Tipografia
 
 - **Space Grotesk** 700: títulos. **Inter** 400 a 700: texto e botões. **JetBrains Mono**: números, tokens e frases.
