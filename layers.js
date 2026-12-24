@@ -158,10 +158,11 @@
     const cx = (q.l + q.r) / 2, cy = (q.t + q.b) / 2, k = r / Hd;
     return W.view([ct.x - (cx - Wd / 2) * k, ct.y + (cy - Hd / 2) * k, 0], r, 0, PH);
   }
-  const refit = dur => { if (W.cur === W.scenes.camadas && lastBox) W.fly(flatView(), dur); };
+  const aqui = () => W.curName === 'camadas' || W.curName === 'm_camadas'; // a do GPT e a dos outros modelos (modelos.js)
+  const refit = dur => { if (aqui() && lastBox) W.fly(flatView(), dur); };
   // ao girar o celular ou redimensionar, a arrumação pode mudar (linha ou coluna, cartões em quantas linhas): redesenha a etapa
   let rzT = null, builtNarrow = false;
-  addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (W.cur !== W.scenes.camadas) return; if (W.H.D && (W.H.D.k === 0 || builtNarrow || (innerWidth || 1280) <= 760)) W.H.rerender(); else refit(250); }, 250); });
+  addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (!aqui()) return; if (W.H.D && (W.H.D.k === 0 || builtNarrow || (innerWidth || 1280) <= 760)) W.H.rerender(); else refit(250); }, 250); });
 
   /* ================= capítulos ================= */
   const CH = [
@@ -206,15 +207,9 @@
     prob: { txt: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)); return `O softmax transforma as ${M.nV()} notas em probabilidades. A aposta do modelo para depois de “${c.words.join(' ')}” é “${V[b]}”, com ${Math.round(p[b] * 100)}%.`; }, tex: 'P(w) = \\frac{e^{z_w}}{\\sum_{w\'} e^{z_{w\'}}}', ana: 'Uma roleta: cada palavra ganha uma fatia proporcional a e^(nota).' },
   };
 
-  /* ================= cenas de cada capítulo ================= */
-  const words = c => c.words;
-  // MLP larga (modelo grande: 48 neurônios): mostra os 16 primeiros, para os números continuarem legíveis
-  const NEUR = 16, cut = M2 => M2.map(r => r.slice(0, NEUR)), some = n => (n > NEUR ? ` · ${NEUR} de ${n} neurônios` : '');
-  const best12 = c => { const z = c.tr.logits[c.T - 1]; return z.map((_, j) => j).sort((a, b) => z[b] - z[a]).slice(0, 12); };
-  function build(g, k, c) {
-    const id = CH[k].id, L = c.L, tr = c.tr, h = Math.min(c.h, (L ? L.heads.length : 1) - 1);
+  /* ================= arrumação das matrizes na tela ================= */
+  function arruma(g) {
     const gapX = 1.4;
-    let ms = 0;
     const fitCell = (cols, room = 26) => Math.max(0.3, Math.min(CELL, room / cols));
     const eqRow = (mats, signs, y = 0) => { // posiciona matrizes da esquerda para a direita com sinais entre elas
       let x = 0; mats.forEach((mv, n) => { if (n) x += mv.labL; mv.grp.position.x = x + mv.w / 2; mv.grp.position.y = y; x += mv.w; if (signs[n]) { x += gapX / 2; sym(g, signs[n], [x, y, 0.05], 0.9); x += gapX / 2; } }); return x;
@@ -248,6 +243,17 @@
         B.grp.position.set(x + wPair / 2, yB, 0); C.grp.position.set(x + wPair / 2, yB - B.h / 2 - gap - C.h / 2, 0); x += wPair + gap0 * 1.6;
       });
     };
+    return { gapX, fitCell, eqRow, eqAuto, mulLayout };
+  }
+
+  /* ================= cenas de cada capítulo ================= */
+  const words = c => c.words;
+  // MLP larga (modelo grande: 48 neurônios): mostra os 16 primeiros, para os números continuarem legíveis
+  const NEUR = 16, cut = M2 => M2.map(r => r.slice(0, NEUR)), some = n => (n > NEUR ? ` · ${NEUR} de ${n} neurônios` : '');
+  const best12 = c => { const z = c.tr.logits[c.T - 1]; return z.map((_, j) => j).sort((a, b) => z[b] - z[a]).slice(0, 12); };
+  function build(g, k, c) {
+    const id = CH[k].id, L = c.L, tr = c.tr, h = Math.min(c.h, (L ? L.heads.length : 1) - 1);
+    let ms = 0; const { gapX, fitCell, eqRow, eqAuto, mulLayout } = arruma(g);
     switch (id) {
       case 'emb': {
         // a tabela vai em duas colunas de meia altura: uma coluna só, com todas as palavras, ficaria pequena demais para ler
@@ -543,6 +549,9 @@
     };
     W.frameHooks.add(hook);
   }
+
+  // as mesmas matrizes animadas servem às Camadas dos outros modelos
+  W.CAM = { matView, serif, sym, later, tween, fly, animMatmul, animAdd, animMorph, arruma, freeAspect, flatView, measure, refit, nova: () => { gen++; }, esquece: () => { gen++; lastBox = null; } };
 
   /* ================= a cena ================= */
   W.dive('camadas', {

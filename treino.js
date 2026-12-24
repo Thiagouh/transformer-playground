@@ -6,7 +6,8 @@
   const { E, M, T3 } = W, N = window.TPN, V = M.VOCAB, COL = W.COL, fmt = W.fmt, { txt } = W.H, range = n => [...Array(n).keys()];
   const lines = () => M.corpus(), OK = '#4ADE80', BAD = '#F87171';
   const S = { f: null, play: false, line: 0, word: 'gato', film: null, drop: null };
-  const film = () => (W.S.train && W.S.train.film) || null, retrato = () => innerWidth <= 760 && innerHeight > innerWidth;
+  let fonte = null; // o filme de outro modelo (modelos.js); null = o do GPT
+  const doTreino = () => fonte || W.S.train, film = () => (doTreino() && doTreino().film) || null, retrato = () => innerWidth <= 760 && innerHeight > innerWidth;
   const at = () => Math.max(0, Math.min(film().length - 1, S.f)), mix = (a, b, t) => '#' + new T3.Color(a).lerp(new T3.Color(b), Math.max(0, Math.min(1, t))).getHexString();
   const pct = p => fmt(p * 100, p > 0 && p < 0.01 ? 1 : 0) + '%';
   let upd = null, bar = null, calc = null; // o que a cena atual redesenha quando o tempo anda; a barra; a conta da montanha em andamento
@@ -15,12 +16,12 @@
 
   /* ---------- linha do tempo ---------- */
   const stepAt = f => { const F = film(), i = Math.floor(f), a = F[i], b = F[Math.min(F.length - 1, i + 1)]; return Math.round(a.step + (b.step - a.step) * (f - i)); };
-  const lossAt = f => { const L = W.S.train.losses; return L[Math.min(L.length - 1, stepAt(f))]; };
+  const lossAt = f => { const L = doTreino().losses; return L[Math.min(L.length - 1, stepAt(f))]; };
   function setF(f, user) { S.f = Math.max(0, Math.min(film().length - 1, f)); if (user) S.play = false; if (upd) upd(at()); if (bar) bar(); }
   function hook(now, dt) { if (!S.play || !film()) return; const f = S.f + dt * 5 * W.S.speed; if (f >= film().length - 1) { S.play = false; setF(film().length - 1); } else setF(f); }
   function playFilm() { if (!S.play && S.f >= film().length - 1) S.f = 0; S.play = !S.play; if (S.play && W.calm()) { S.play = false; setF(film().length - 1); return; } setF(S.f); }
   function timeline(ch) {
-    const F = film(), L = W.S.train.losses, w = 260, h = 34, mx = Math.max(...L), X = s => s / (L.length - 1) * w, Y = l => h - 2 - l / mx * (h - 5), d = document.createElement('div'); d.className = 'tline'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Linha do tempo do treino');
+    const F = film(), L = doTreino().losses, w = 260, h = 34, mx = Math.max(...L), X = s => s / (L.length - 1) * w, Y = l => h - 2 - l / mx * (h - 5), d = document.createElement('div'); d.className = 'tline'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Linha do tempo do treino');
     d.innerHTML = `<button class="tplay"></button><div class="tcurve"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${L.map((l, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(l).toFixed(1)).join(' ')}" fill="none" stroke="#F87171" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><i></i><input type="range" min="0" max="1000" step="1" aria-label="passo do treino"></div><output></output>`;
     const b = d.querySelector('.tplay'), r = d.querySelector('input'), o = d.querySelector('output'), i = d.querySelector('i');
     b.onclick = playFilm; r.oninput = () => { const s = r.value / 1000 * (L.length); let k = F.findIndex(q => q.step >= s); if (k < 1) k = 1; const a = F[k - 1].step, c = F[k].step; setF(k - 1 + Math.max(0, Math.min(1, (s - a) / (c - a))), true); };
@@ -162,5 +163,7 @@
     // ao chegar num passo, o filme roda uma vez sozinho do começo
     afterRender(c, fresh) { if (!fresh || !film() || W.calm() || (c.k === 1 && !(mt && mt.done))) return; S.f = 0; S.play = true; setF(0); },
   });
-  W.treino = { S, setF, mountain };
+  // o Treino dos outros modelos usa a mesma linha do tempo, com o filme deles
+  const abre = f => { fonte = f; S.f = f.film.length - 1; S.play = false; W.frameHooks.add(hook); }, fecha = () => { W.frameHooks.delete(hook); S.play = false; upd = bar = null; fonte = null; };
+  W.treino = { S, setF, mountain, abre, fecha, timeline, at, desenha: f => { upd = f; if (f) f(at()); }, roda: () => { S.f = 0; S.play = true; setF(0); } };
 })();

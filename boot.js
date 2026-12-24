@@ -5,17 +5,14 @@
   $('#info').onclick = () => W.toggleExplain();
   $('#full').onclick = () => W.toggleFull();
   $('#home').onclick = () => showWelcome();
-  $('#space').onclick = () => W.push('espaco');
-  $('#btrain').onclick = () => W.push('treino');
-  $('#blayers').onclick = () => W.push('camadas');
+  // cada botão abre a seção do modelo escolhido: a do GPT ou a do outro tipo de Transformer (modelos.js)
+  W.secao = s => { if (W.outro()) { W.abreSecao(s); return; } if (s === 'mapa') { if (W.curName === 'mapa') return; W.hist = []; W.open('mapa'); } else if (W.curName !== s || !['lab', 'avancado'].includes(s)) W.push(s); };
+  document.querySelectorAll('#topnav [data-nav]').forEach(b => { if (b.dataset.nav !== 'faq') b.onclick = () => W.secao(b.dataset.nav); });
   try { W.S.flat = localStorage.getItem('t3-flat') === '1'; } catch (e) { /* sem armazenamento */ }
   const set2d = () => { $('#b2d').textContent = W.S.flat ? '2D' : '3D'; $('#b2d').classList.toggle('on', !!W.S.flat); $('#b2d').title = W.S.flat ? 'Etapas em 2D (clique para 3D)' : 'Etapas em 3D (clique para 2D)'; };
   $('#b2d').onclick = () => { W.S.flat = !W.S.flat; try { localStorage.setItem('t3-flat', W.S.flat ? '1' : '0'); } catch (e) { /* ok */ } set2d(); document.body.classList.toggle('flat', W.isFlat()); };
   set2d();
-  $('#blab').onclick = () => { if (W.curName !== 'lab') W.push('lab'); };
-  $('#badv').onclick = () => { if (W.curName !== 'avancado') W.push('avancado'); };
-  $('#bintro').onclick = () => { W.hist = []; W.open('intro'); };
-  $('#bmap').onclick = () => { if (W.curName === 'mapa') return; W.hist = []; W.open('mapa'); };
+  $('#bintro').onclick = () => { if (W.outro()) W.usaModelo('gpt', false); W.hist = []; W.open('intro'); };
   // menu ⋯ da barra de cima
   const menu = $('#moremenu'), more = $('#bmore');
   const setMenu = open => { menu.hidden = !open; more.setAttribute('aria-expanded', open ? 'true' : 'false'); more.classList.toggle('on', open); };
@@ -25,8 +22,8 @@
   menu.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { setMenu(false); $('#' + b.dataset.go).click(); }; });
   ['#bintro', '#full', '#bmodel', '#bvoc'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
   // aba ativa: o modo em que a pessoa está
-  const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', avancado: 'avancado', tradutor3d: 'avancado', gpt3d: 'avancado', bert3d: 'avancado', vit3d: 'avancado', moe3d: 'avancado', faq: 'faq' };
-  W.updateNav = () => { const n = W.curName, from = [...W.hist].reverse().find(h => NAV[h.name]), key = NAV[n] || (from ? NAV[from.name] : null);
+  const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', avancado: 'avancado', tradutor3d: 'avancado', gpt3d: 'avancado', bert3d: 'avancado', vit3d: 'avancado', moe3d: 'avancado', faq: 'faq', m_mapa: 'mapa', m_camadas: 'camadas', m_espaco: 'espaco', m_treino: 'treino', m_lab: 'lab', m_avancado: 'avancado' };
+  W.updateNav = () => { const n = W.curName === 'm_espera' ? W.espera.nome : W.curName, from = [...W.hist].reverse().find(h => NAV[h.name]), key = NAV[n] || (from ? NAV[from.name] : null);
     document.querySelectorAll('#topnav [data-nav]').forEach(b => { b.classList.toggle('on', b.dataset.nav === key); if (b.dataset.nav === key) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     menu.querySelectorAll('.mrow.narrow [data-go]').forEach(b => b.classList.toggle('on', $('#' + b.dataset.go).classList.contains('on'))); };
   $('#speed').onchange = e => { W.S.speed = +e.target.value; };
@@ -173,7 +170,7 @@
       else if (off) { cam.clearViewOffset(); off = false; } }; W.frameHooks.add(orbit); }
   }
   function bgView() { const st = W.mapState && W.mapState.stations, q = st && st.find(s => s.lanes); if (q) setTimeout(() => { if (document.body.classList.contains('welcome')) W.fly({ t: new THREE.Vector3(q.group.position.x + 6, 2.2, q.group.position.z), r: 30, th: -0.9, ph: 1.08 }, 1400); }, 300); }
-  function showWelcome() { document.body.classList.add('welcome'); $('#welcome').classList.remove('gone'); $('#wsent').value = W.S.text || 'o gato bebeu'; predict(); if (W.S.model) { W.hist = []; W.open('mapa', {}); bgView(); } }
+  function showWelcome() { if (W.outro()) W.usaModelo('gpt', false); document.body.classList.add('welcome'); $('#welcome').classList.remove('gone'); $('#wsent').value = W.S.text || 'o gato bebeu'; predict(); if (W.S.model) { W.hist = []; W.open('mapa', {}); bgView(); } }
   function leave(go) {
     const s = ($('#wsent').value || '').trim(); if (s && s !== W.S.text) { W.S.text = s; $('#sent').value = s; W.compute(); }
     document.body.classList.remove('welcome'); $('#welcome').classList.add('gone'); W.hist = [];
