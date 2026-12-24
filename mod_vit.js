@@ -44,7 +44,7 @@
 
     treino(c) {
       const EX = range(4).map(k => gera(k, 40 + k));
-      return [{ nome: 'Aprendendo a reconhecer', sub: 'imagens fora do treino', txt: 'Quatro desenhos e o palpite para cada um. Verde é acerto, vermelho é erro.', tex: '\\text{erro} = -\\ln P(\\text{classe certa})', pecas: net => EX.map((g, k) => { const p = net.ve(g).probs, j = R.argmax(p); return P.cartao(g, [[CL[k], CC[k]], [j === k ? `certo · ${pct(p[k])}` : `disse ${CL[j]}`, j === k ? OK : RUIM]]); }) },
+      return [{ nome: 'Aprendendo a reconhecer', sub: 'imagens fora do treino', txt: 'Quatro desenhos e o palpite para cada um. Verde é acerto, vermelho é erro.', tex: '\\text{erro} = -\\ln P(\\text{classe certa})', pecas: net => EX.map((g, k) => { const p = net.ve(g).probs, j = R.argmax(p); return P.cartao(g, [[CL[k], CC[k]], [j === k ? `certo · ${pct(p[k])}` : `✗ ${CL[j]}`, j === k ? OK : RUIM]]); }) },
         { nome: 'Onde ele olha', sub: 'do [CLS] até os pedaços', faq: 'vit-olha', txt: 'O rosa mostra de quais pedaços o [CLS] tirou a informação, seguindo a atenção pelos dois blocos. No começo é quase tudo igual.', pecas: net => EX.map((g, k) => P.cartao(g, [[CL[k], CC[k]]], { corte: 2, calor: net.trilha(net.ve(g)) })) },
         { nome: 'Os pesos mudando', sub: 'filtros e posições', txt: 'À esquerda, a tabela que transforma 4 pontos em 16 números. À direita, os vetores de posição.', tex: 'w \\leftarrow w - \\eta\\,\\frac{\\partial\\,\\text{erro}}{\\partial w}', pecas: net => [P.mat(R.arr(net.We), { nome: 'W_E', nomes: ['ponto 1', 'ponto 2', 'ponto 3', 'ponto 4'], um: 'peso', R: 1.2 }), P.mat(R.arr(net.P), { nome: 'posições', nomes: NM, um: 'peso', R: 0.8 })] }];
     },

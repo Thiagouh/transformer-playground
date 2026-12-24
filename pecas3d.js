@@ -69,7 +69,7 @@
   function fichas(nomes, o = {}) {
     const s = 0.4, rh = Math.min(0.66, 5 / nomes.length), w = Math.max(1.5, ...nomes.map(t => larg(t, Math.min(s, rh * 0.66)))) + 0.2;
     return comTitulo({ w, h: nomes.length * rh, f(g, D) {
-      const n = nomes.length; nomes.forEach((t, i) => { const y = (n - i - 0.5) * rh, on = o.sel === i, col = o.cores ? o.cores(i) : W.tokColor(i); const b = W.box([0, y, 0], [w, rh * 0.84, 0.34], col, { op: on ? 1 : 0.42, glow: on ? 0.5 : 0.2, tip: o.dica ? o.dica(i) : t, onClick: o.click ? () => o.click(i) : null }); g.add(b); if (D.det || o.sempre) { const l = txt(g, t, [0, y, 0.24], { size: Math.min(s, rh * 0.66), weight: 700, color: '#FFFFFF' }); l.userData.pri = 5; l.renderOrder = 7; } });
+      const n = nomes.length; nomes.forEach((t, i) => { const y = (n - i - 0.5) * rh, on = o.sel === i, col = o.cores ? o.cores(i) : W.tokColor(i); const b = W.box([0, y, 0], [w, rh * 0.84, 0.34], col, { op: on ? 1 : 0.42, glow: on ? 0.5 : 0.2, tip: o.dica ? o.dica(i) : t, onClick: o.click ? () => o.click(i) : null }); g.add(b); if (D.det || o.sempre) { const l = txt(g, t, [0, y, 0.24], { size: Math.min(s, rh * 0.66), weight: 700, color: '#FFFFFF' }); l.userData.pri = 5; l.renderOrder = 7; if (D.det) l.material.depthTest = false; } });
       titulo(g, D, o.nome, n * rh, o.cor);
     } }, o);
   }
@@ -85,12 +85,14 @@
   }
   /* ---------- placar: uma linha por exemplo, com a chance dada à resposta certa: [[frase, certa, chance da certa, palpite, chance do palpite]] ---------- */
   function placar(L, o = {}) {
-    const s = 0.44, rh = 1.6, w = Math.max(7.4, ...L.map(r => larg(r[0], s)), ...L.map(r => larg(`${r[1]} 100% · chute: ${r[3]}`, s * 0.86) + 3.6));
-    return comTitulo({ w, h: L.length * rh, f(g, D) { const n = L.length; L.forEach(([fr, ce, p, ch], i) => { const y = (n - i - 0.5) * rh, x0 = -w / 2, ok = ce === ch, col = ok ? '#4ADE80' : '#F87171', bw = 3.2; const a = txt(g, fr, [x0, y + 0.42, 0.2], { size: s, weight: 600, color: '#EAF0FF' }); a.center.set(0, 0.5); a.userData.pri = 5; g.add(W.box([x0 + bw / 2, y - 0.24, -0.1], [bw, 0.34, 0.08], '#141C3C', { glow: 0.1 })); g.add(W.box([x0 + Math.max(0.05, p * bw) / 2, y - 0.24, 0.12], [Math.max(0.05, p * bw), 0.36, 0.4], col, { glow: 0.45, tip: `chance dada a “${ce}”: ${W.svg.pct(p)}` })); const b = txt(g, `${ce} ${W.svg.pct(p)}${ok ? '' : ` · chute: ${ch}`}`, [x0 + bw + 0.2, y - 0.24, 0.2], { size: s * 0.86, color: col }); b.center.set(0, 0.5); b.userData.pri = 5; }); titulo(g, D, o.nome, n * rh, o.cor); } }, o);
+    // no celular em pé, a resposta desce para uma linha própria, embaixo da barra
+    const pe = retrato(), s = 0.44, rh = pe ? 2.2 : 1.6, bw = 3.2, y1 = pe ? 0.72 : 0.42, y2 = pe ? 0.06 : -0.24, fala = ([, ce, p, ch]) => (pe ? (ce === ch ? ce : `chute: ${ch}`) : `${ce} ${W.svg.pct(p)}${ce === ch ? '' : ` · chute: ${ch}`}`);
+    const w = Math.max(pe ? 5 : 7.4, ...L.map(r => larg(r[0], s)), ...L.map(r => larg(fala(r), s * 0.86) + (pe ? 0 : 3.6)));
+    return comTitulo({ w, h: L.length * rh, f(g, D) { const n = L.length; L.forEach((r, i) => { const [fr, ce, p, ch] = r, y = (n - i - 0.5) * rh, x0 = -w / 2, col = ce === ch ? '#4ADE80' : '#F87171', diz = (t, x, yy, sz, c, pw) => { const l = txt(g, t, [x, yy, 0.2], { size: sz, weight: pw || 500, color: c }); l.center.set(0, 0.5); l.userData.pri = 5; }; diz(fr, x0, y + y1, s, '#EAF0FF', 600); g.add(W.box([x0 + bw / 2, y + y2, -0.1], [bw, 0.34, 0.08], '#141C3C', { glow: 0.1 })); g.add(W.box([x0 + Math.max(0.05, p * bw) / 2, y + y2, 0.12], [Math.max(0.05, p * bw), 0.36, 0.4], col, { glow: 0.45, tip: `chance dada a “${ce}”: ${W.svg.pct(p)}` })); if (pe) { diz(W.svg.pct(p), x0 + bw + 0.2, y + y2, s * 0.86, col); diz(fala(r), x0, y - 0.6, s * 0.86, col); } else diz(fala(r), x0 + bw + 0.2, y + y2, s * 0.86, col); }); titulo(g, D, o.nome, n * rh, o.cor); } }, o);
   }
   /* ---------- cartão: uma imagem com até duas linhas de texto embaixo: [[texto, cor]] ---------- */
   function cartao(px, L, o = {}) {
-    const p = img(px, Object.assign({ h: 3.4 }, o)), s = 0.5, w = Math.max(p.w, ...L.map(l => larg(l[0], s))) + 0.3, b = L.length * 0.72 + 0.2;
+    const p = img(px, Object.assign({ h: 3.4 }, o)), s = retrato() ? 0.44 : 0.5, w = Math.max(p.w, ...L.map(l => larg(l[0], s))) + 0.3, b = L.length * 0.72 + 0.2;
     return { w, h: p.h + b, f(g, D) { const q = new T3.Group(); q.position.y = b; g.add(q); p.f(q, D); L.forEach(([t, c], i) => { txt(g, t, [0, b - 0.5 - i * 0.72, 0.2], { size: s, weight: i ? 600 : 800, color: c }).userData.pri = 6; }); } };
   }
   const sinal = s => ({ w: 0.8, h: 1, sinal: s, f(g, D) { if (D.det) txt(g, D.empilha && s === '→' ? '↓' : s, [0, 0.5, 0], { size: 0.8, mono: false, color: '#8A94B8' }); } });

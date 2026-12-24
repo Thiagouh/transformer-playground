@@ -583,6 +583,8 @@ html.mobile #topbar #sent,html.mobile #sent{font-size:16px} /* evita o zoom auto
 @media (max-width:400px){
   body[data-scene=dive] .brand{display:none}
 }
+/* nome de modelo é mais longo que "GPT": no celular ele fica com o lugar da marca */
+@media (max-width:640px){body[data-modelo]:not([data-modelo=gpt]) .brand{display:none}}
 /* deitado: a barra de cima volta a ser uma linha só e os painéis ficam ao lado */
 @media (max-height:500px) and (orientation:landscape){
   #topbar{height:50px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"l c r";padding:0 8px;row-gap:0}
