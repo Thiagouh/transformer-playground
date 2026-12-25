@@ -88,6 +88,7 @@ body[data-scene=dive] #sent:focus{max-width:min(60vw,700px);opacity:1}
 .ntex{max-width:100%;overflow-x:auto;color:#EAF0FF;font-size:18px}
 .ntex mjx-container,.formula mjx-container{margin:4px 0!important}
 .ntex svg,.formula svg{max-width:100%;height:auto}
+.texmore{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 #sdots{display:flex;gap:6px;padding:0 6px}
 .ic:disabled{opacity:.3;cursor:default}
 .enterbtn{width:100%;margin-top:10px;border:0;border-radius:12px;padding:11px;font:700 15px Inter,"Inter reserva",sans-serif;color:#04121A;cursor:pointer;background:#22D3EE}

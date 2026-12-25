@@ -300,10 +300,17 @@
   W.tex = (el, tex) => {
     el.dataset.tex = tex;
     if (!tex) { el.replaceChildren(); return; }
-    if (window.MathJax && MathJax.tex2svgPromise) MathJax.tex2svgPromise(tex, { display: true }).then(n => { if (el.dataset.tex !== tex) return; n.removeAttribute('tabindex'); n.setAttribute('role', 'img'); n.setAttribute('aria-label', 'fórmula: ' + tex); el.replaceChildren(n); }) // a fórmula não é um botão: sai da ordem do Tab e ganha um nome
+    if (window.MathJax && MathJax.tex2svgPromise) MathJax.tex2svgPromise(tex, { display: true }).then(n => { if (el.dataset.tex !== tex) return; n.removeAttribute('tabindex'); n.setAttribute('role', 'img'); n.setAttribute('aria-label', 'fórmula: ' + tex); el.replaceChildren(n); W.texFit(el); }) // a fórmula não é um botão: sai da ordem do Tab e ganha um nome
      .catch(() => { el.textContent = tex; });
     else el.textContent = tex.replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '');
   };
+  // fórmula mais larga que a caixa (celular): encolhe até 72%; se ainda não couber, rola para o lado com um degradê na borda avisando que tem mais
+  W.texFit = el => requestAnimationFrame(() => {
+    const n = el.firstElementChild; if (!n || !n.style) return; n.style.fontSize = ''; el.classList.remove('texmore');
+    const wd = () => { const v = n.querySelector('svg'); return v ? v.getBoundingClientRect().width : 0; }, cw = el.clientWidth, sw = wd(); if (!cw || sw <= cw + 1) return;
+    const k = Math.max(0.72, (cw - 2) / sw); n.style.fontSize = Math.floor(k * 100) + '%';
+    requestAnimationFrame(() => { if (wd() > el.clientWidth + 1) el.classList.add('texmore'); });
+  });
   addEventListener('mathjax-ready', () => document.querySelectorAll('[data-tex]').forEach(el => W.tex(el, el.dataset.tex)));
 
   /* ---------- dados do modelo ---------- */

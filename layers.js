@@ -262,7 +262,13 @@
         const X0 = matView(g, tr.X0, { title: 'X₀', rowLabels: words(c), hidden: true, tcol: '#E2E8F0' });
         const x1 = Et[0].w / 2 + 0.6 + Et[1].labL + Et[1].w / 2; Et[1].grp.position.set(x1, (Et[0].h - Et[1].h) / 2, 0);
         sym(g, vis.length < Em.length ? `E · ${vis.length} das ${Em.length} linhas` : 'E · uma linha por palavra', [x1 / 2, Et[0].top() + 0.6, 0], 0.55, '#A78BFA');
-        sym(g, '→', [Et[1].right() + 0.9, 0, 0], 1.1); X0.grp.position.set(Et[1].right() + 1.8 + X0.labL + X0.w / 2, 0, 0);
+        // X₀ à direita da tabela (computador, celular deitado) ou embaixo dela (celular em pé), o que deixar a cena maior
+        const eL = Et[0].left() - Et[0].labL, eR = Et[1].right(), eT = Et[0].top() + 1.1, eB = Math.min(Et[0].bottom(), Et[1].bottom());
+        const fr = freeRects(), fit = (w, h) => Math.max(...fr.map(q => Math.min((q.r - q.l) / w, (q.b - q.t) / h)));
+        const rowW = eR - eL + 1.8 + X0.labL + X0.w, rowH = Math.max(eT - eB, X0.h + 1.2);
+        const colW = Math.max(eR - eL, X0.labL + X0.w), colH = eT - eB + 2.2 + X0.h + 1.2;
+        if (fit(colW, colH) > fit(rowW, rowH) * 1.05) { const cx = (eL + eR) / 2 + X0.labL / 2; sym(g, '↓', [cx, eB - 0.9, 0], 1.1); X0.grp.position.set(cx, eB - 2.2 - 0.6 - X0.h / 2, 0); }
+        else { sym(g, '→', [eR + 0.9, 0, 0], 1.1); X0.grp.position.set(eR + 1.8 + X0.labL + X0.w / 2, 0, 0); }
         const light = id2 => Et.forEach((m, n) => { m.hlRow = id2 >= 0 && Math.floor(id2 / half) === n ? id2 % half : -1; m.redraw(); });
         c.ids.map(w => vis.indexOf(w)).forEach((id2, i) => { const d0 = i * 700, m = Et[Math.floor(id2 / half)]; later(d0, () => light(id2)); fly(g, m.at(id2 % half, (m.cols - 1) / 2), X0.at(i, (X0.cols - 1) / 2), W.tokColor(i), 0.12, d0, 600, () => { X0.shown[i] = X0.shown[i].map(() => 1); X0.redraw(); }); });
         ms = c.T * 700 + 800; later(ms, () => light(-1));
