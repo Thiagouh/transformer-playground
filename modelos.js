@@ -164,20 +164,12 @@
   /* ================= CAMADAS ================= */
   // m.camadas(c) devolve [{ id, nome, sub, reg, txt, tex, ana, f(O) }]; f desenha com a oficina: matrizes lado a lado e a conta animada
   const COLS = 16, par = { id: '', i: 0, nomes: null }; // par: qual saída aparece quando só cabe uma (celular)
-  // No celular em pé, uma matriz de 17 × 16 virava números de 2 a 4 px. Cada conta mostra só um pedaço dela, com números de 10 px,
-  // o título diz o tamanho de verdade ("X (17 × 16)") e um toque abre a tabela inteira (W.folha).
-  const FINO = { cell: 0.7, alt: 0.7, fonte: 0.35, dig: 1, rowSize: 0.4, tsize: 0.5, tdy: 0.24, shape: false };
-  // corta em L linhas e K colunas e guarda a matriz inteira
-  const corta = (M, L, K) => { const c = M.slice(0, L).map(l => l.slice(0, K)); c.cheia = M.cheia || M; return c; };
-  const DE = / · (\d+) de (\d+)$/; // título de matriz que já veio cortada do módulo
+  const { corta } = C; // no celular em pé cada conta mostra só um pedaço da matriz (layers.js)
   function oficina(g) {
     const F = !!W.narrowPortrait, A = C.arruma(g, { junto: F }), O = { g, C, A, ms: 0, fino: F };
     const mv = (M, o = {}) => {
       if (!F || o.livre) return C.matView(g, M, Object.assign({ tsize: M[0].length > 10 ? 0.95 : 0.66 }, o));
-      const T = M.cheia || M, nome = (o.title || '').replace(DE, ''), v = DE.exec(o.title || ''), col = v ? +v[2] : T[0].length, falta = T.length > M.length || col > M[0].length, cl = o.colLabels && o.colLabels.slice(0, M[0].length), deitado = cl && Math.max(...cl.map(s => s.length)) <= 5;
-      const q = Object.assign({}, FINO, o, { cell: FINO.cell, tsize: FINO.tsize, title: o.title && nome + (falta ? ` (${T.length} × ${col})` : '') }, o.rowLabels ? { rowLabels: o.rowLabels.slice(0, M.length) } : {}, cl ? { colLabels: cl, colSize: deitado ? Math.min(0.42, 1.6 / Math.max(...cl.map(s => s.length))) : Math.max(...cl.map(s => s.length)) > 9 ? 0.36 : 0.42 } : {}, deitado ? { colRot: false, tdy: 0.5 } : {});
-      const m = C.matView(g, M, q); if (deitado) m.head = 0.6; if (falta) O.falta = true;
-      m.plane.userData.tip = 'ver a tabela inteira'; m.plane.userData.onClick = () => W.folha({ nome: nome || 'tabela', M: T, linhas: o.rowLabels, colunas: o.colLabels, cor: o.tcol, total: v ? +v[2] : 0, special: o.special, range: o.range }); W.pickables.push(m.plane); return m;
+      return C.fina(g, M, o, O);
     };
     O.mv = mv; O.corta = (M, L, K) => (F ? corta(M, L, K) : M);
     const rot = (nm, cs) => (nm ? { colLabels: nm, colRot: true, colSize: Math.min(0.34, cs * 0.7), colCol: () => '#C9D3F5' } : {}), lin = nm => (nm ? { rowLabels: nm, rowCol: '#C9D3F5' } : {});
@@ -230,7 +222,7 @@
     enter(c) { c.k = W.H.D.k = Math.min(c.k, parte('camadas').length - 1); },
     rail: c => '<div class="rk">A CONTA, CAMADA POR CAMADA</div>' + lista(parte('camadas'), c.k), chips(ch) { if (par.nomes) { par.nomes.forEach(([n, cor], i) => chip(ch, n, () => { par.i = i; W.H.rerender(); }, i === par.i, cor)); sep(ch); } chips(ch, 'camadas', true); }, faq: c => parte('camadas')[c.k].faq || null,
     steps: () => parte('camadas').map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null, act: { label: '↻ repetir a animação', curto: '↻ repetir', fn: () => W.H.replay() } })),
-    build(g, k) { C.nova(); const id = W.modelo + k; if (par.id !== id) { par.id = id; par.i = 0; } const O = oficina(g); parte('camadas')[k].f(O); par.nomes = O.pares || null; $('#ntodos').hidden = !O.falta; if (O.falta) { $('#ntodos svg').innerHTML = '<rect x="1" y="1" width="42" height="10" rx="2" fill="none" stroke="#7D88AF"/><rect x="1" y="1" width="16" height="6" rx="2" fill="#FDE68A"/>'; $('#ntodos span').textContent = 'Toque numa tabela para ver inteira.'; } if (W.H.D) W.H.D.animMs = O.ms; C.measure(g); },
+    build(g, k) { C.nova(); const id = W.modelo + k; if (par.id !== id) { par.id = id; par.i = 0; } const O = oficina(g); parte('camadas')[k].f(O); par.nomes = O.pares || null; C.aviso(O.falta); if (W.H.D) W.H.D.animMs = O.ms; C.measure(g); },
     afterRender() { const D = W.H.D; if (!D) return; if (D.entered) W.fly(C.flatView(), 800); D.entered = true; },
   });
 

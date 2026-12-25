@@ -895,7 +895,8 @@ body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important
    principal vão para a linha do título do quadro (dives.js), que não rola com o texto. */
 @media (max-width:640px) and (orientation:portrait){
   #topbar .brand{display:none}
-  body[data-modelo]:not([data-modelo=gpt]) #topbar{padding-bottom:4px}
+  #topbar{padding-bottom:4px}
+  #chips.tc:empty{display:none}
   body[data-scene] #chips.tc{left:0;right:0;top:98px;transform:none;max-width:none;flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding:2px 10px;gap:6px;scrollbar-width:none;overscroll-behavior-x:contain}
   body[data-modelo]:not([data-modelo=gpt]) #chips.tc{top:56px}
   #chips::-webkit-scrollbar{display:none}
@@ -903,6 +904,7 @@ body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important
   #chips>*{flex:none}#chips .chip{min-height:36px;padding:5px 13px;font-size:13px}
   #chips .sep{display:block;width:1px;height:22px;background:#ffffff2e;margin:0 3px;align-self:center}
   #narr{padding-top:0;max-height:32dvh;gap:5px}
+  #narr>*{flex-shrink:0}#nk{order:-2}#ntex{order:-1} /* a fórmula vem logo abaixo do título: se o texto for comprido, é ele que rola */
   #nk{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;width:calc(100% + 24px);margin:0 -12px;padding:7px 8px 6px 12px;background:#0B1124;box-sizing:border-box}
   #nk .nkt{flex:0 1 auto;min-width:0;line-height:1.2}
   #nk>span:nth-child(2){flex:none;margin-right:auto}
