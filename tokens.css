@@ -1,0 +1,39 @@
+/* Tokens do Transformer 3D: a única fonte de cor, letra, espaço, canto, sombra e tempo da interface.
+   O porquê de cada escala está no DESIGN.md; tests/design.js reprova valor solto no world.css.
+   Escalas de espaço, letra e canto: Fluent 2 (fluent2.microsoft.design). Cores e famílias: as do site. */
+:root{
+  /* superfícies, da mais funda para a mais alta */
+  --fundo:#070B16; --painel:#0B1124; --campo:#0F1630; --botao:#121A36; --botao-2:#1A2347; --brilho:#16204A;
+  --vidro:color-mix(in srgb,var(--painel) 90%,transparent);        /* painel sobre a cena 3D */
+  --vidro-campo:color-mix(in srgb,var(--campo) 82%,transparent);   /* botão ou campo sobre a cena 3D */
+  --veu:#ffffff0a;                                                 /* realce leve por cima de um painel */
+  /* bordas */
+  --linha:#ffffff1c; --borda:#2A3560; --borda-2:#1A2347; --eixo:#3A4670;
+  /* texto: título, corpo, secundário, apoio, legenda (o mais apagado que passa em 4,5:1) */
+  --titulo:#EAF0FF; --texto:#C9D3F5; --texto-2:#A5B4D6; --apoio:#8A94B8; --legenda:#7D88AF; --tinta:#04121A;
+  /* significado: os mesmos valores de W.COL, em core.js */
+  --acao:#22D3EE; --positivo:#F97316; --negativo:#3B82F6; --query:#22D3EE; --key:#F59E0B; --value:#34D399;
+  --atencao:#F472B6; --mlp:#A3E635; --residual:#FB923C; --parametro:#A78BFA; --ativacao:#60A5FA;
+  --posicao:#FACC15; --norma:#C4B5FD; --logits:#E879F9; --dica:#FDE68A; --aviso:#F87171; --aviso-texto:#FCA5A5; --aviso-fundo:#2A0F18;
+
+  /* letra: seis tamanhos e o da capa */
+  --f-titulo:"Space Grotesk","Space Grotesk reserva",sans-serif;
+  --f-texto:Inter,"Inter reserva",system-ui,sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --t-legenda:12px; --t-ui:14px; --t-corpo:16px; --t-sub:20px; --t-titulo:24px; --t-pagina:32px; --t-capa:clamp(32px,4.4vw,56px);
+  --l-titulo:1.2; --l-ui:1.35; --l-corpo:1.5;
+  --rotulo:.08em;                                                  /* espaço entre letras do rótulo em maiúsculas */
+
+  /* espaço: base 4, com 2, 6 e 10 para ajuste fino dentro de um controle */
+  --e-2:2px; --e-4:4px; --e-6:6px; --e-8:8px; --e-10:10px; --e-12:12px; --e-16:16px; --e-20:20px; --e-24:24px; --e-32:32px; --e-40:40px; --e-56:56px;
+  --margem:16px;                                                   /* da borda da tela até qualquer painel */
+
+  /* canto: célula, campo, botão e caixa interna, painel, pílula */
+  --c-4:4px; --c-8:8px; --c-12:12px; --c-16:16px; --c-pilula:999px;
+  --sombra:0 20px 50px #0008;
+
+  /* tempo e curva */
+  --m-toque:150ms; --m-painel:200ms; --m-passo:240ms; --m-pagina:400ms;
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1);
+}
+@media (max-width:640px){:root{--margem:8px}}

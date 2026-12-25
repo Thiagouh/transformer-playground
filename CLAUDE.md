@@ -12,6 +12,8 @@ Site didático de um Transformer treinado no navegador. HTML, CSS e JS puros: **
 
 | tarefa | skill |
 |---|---|
+| Mudar layout, espaço, letra, cor ou componente | `project-design-systems` (pedido do Thiago, 2026-12-25): evolua o `DESIGN.md` e o `tokens.css` |
+| Ritmo e transição entre passos ou páginas | `cinetic-studio`, só o que vale para interface (regras 8 e 9 do `DESIGN.md`) |
 | Avaliar uma tela, achar o que confunde um iniciante | `impeccable` (critique, audit) |
 | Revisar foco, teclado, rótulos, contraste, formulários | `web-design-guidelines` |
 | Dúvida pontual de paleta, tipografia ou padrão de UX | `ui-ux-pro-max`, só consulta: quem decide é o `DESIGN.md` |
@@ -64,6 +66,8 @@ Erros que já aconteceram, para não repetir:
 
 ```bash
 node tests/run.js                                                    # contas e lógica
+node tests/design.js                                                 # tokens, contraste e cores iguais às do 3D
+node tests/ritmo.js                                                  # movimento da interface: legível no primeiro quadro, curto, some com movimento reduzido
 node tests/redes.js                                                  # redes dos outros modelos (aceita nomes, para dividir)
 node tests/troca.js                                                  # troca de modelo com cliques e relógio de verdade (aceita nomes, para dividir)
 node tests/voltar.js                                                 # voltar leva ao lugar de onde a pessoa veio (aceita --celular)
@@ -82,5 +86,5 @@ Olhe também as imagens em `tests/telas/`: o teste não sabe se a cena está vaz
 
 ## Publicar
 
-- Só no artifact “Transformer 3D”, que é privado e continua privado. Vão `index.html`, `world.css` e os `.js` do site (`figuras.js` e `cenas.js` também). `three.min.js`, `mathjax/`, `tests/` e `docs/` ficam só no repositório.
+- Só no artifact “Transformer 3D”, que é privado e continua privado. Vão `index.html`, `tokens.css`, `world.css` e os `.js` do site (`figuras.js` e `cenas.js` também). `three.min.js`, `mathjax/`, `tests/` e `docs/` ficam só no repositório.
 - No GitHub: branch nova e PR. O Thiago passou o merge para o Claude em 2026-12-22: junte depois de os testes passarem e de olhar as imagens.

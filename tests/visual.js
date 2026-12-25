@@ -80,7 +80,7 @@ const audit = p => p.evaluate(() => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await open(b);
   let telas = 0, ruins = 0;
   const want = s => !only || only.split(',').some(x => s === x || s.startsWith(x) && x.endsWith('_'));
-  const snap = async n => { const a = (await audit(p)).concat(p.errs.splice(0)); telas++; if (a.length) { ruins++; console.log(`✗ ${n}\n    ${a.join('\n    ')}`); } await p.screenshot({ path: path.join(out, n + '.jpg'), type: 'jpeg', quality: 70 }); };
+  const snap = async n => { const a = (await audit(p)).concat(p.errs.splice(0)); telas++; if (a.length) { ruins++; console.log(`✗ ${n}\n    ${a.join('\n    ')}`); } await p.screenshot({ path: path.join(out, n + '.jpg'), type: 'jpeg', quality: 70, animations: 'disabled' }); };
   const go = async (s, o = {}, ms = 4000) => { await p.evaluate(([s, o]) => { document.body.classList.remove('welcome'); document.querySelector('#welcome').style.display = 'none'; W.hist = []; W.open(s, o); }, [s, o]); await settle(p, ms, 80); };
   const two = k => String(k).padStart(2, '0');
 

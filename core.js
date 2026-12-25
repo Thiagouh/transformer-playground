@@ -20,6 +20,17 @@
   const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   W.calm = () => !!(calm && calm.matches);
 
+  // Troca de texto num painel: cada parte já chega legível, a 6 px do lugar, na ordem de leitura. O título não espera.
+  // Clique novo cancela o que estava no meio e recomeça: nada entra em fila. Usa os tempos de tokens.css.
+  W.chega = (...parts) => {
+    const css = getComputedStyle(document.documentElement), ms = parseFloat(css.getPropertyValue('--m-passo')) || 240, easing = css.getPropertyValue('--ease-out').trim() || 'ease-out';
+    parts.filter(e => e && !e.hidden && e.animate).forEach((e, i) => {
+      e.getAnimations().forEach(a => { if (a.id === 'chega') a.cancel(); });
+      const from = W.calm() ? { opacity: 0.35 } : { opacity: 0.35, transform: 'translateY(6px)' };
+      e.animate([from, W.calm() ? { opacity: 1 } : { opacity: 1, transform: 'none' }], { id: 'chega', duration: ms, delay: i * 40, easing, fill: 'backwards' });
+    });
+  };
+
   /* ---------- cena ---------- */
   const canvas = $('#world');
   // sem WebGL (placa bloqueada, navegador antigo) as páginas 2D continuam funcionando; só o 3D avisa que não abriu
