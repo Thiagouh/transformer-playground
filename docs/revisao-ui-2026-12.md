@@ -106,3 +106,19 @@ Focou no que sobrou: rótulos de 9,5 a 10,5 px subiram para 11 px, fórmulas sa�
 Tamanhos escolhidos de propósito: botões de 36 px de altura, texto do quadro 13,5 px, tabela inteira com 13 px, quadro com até 32% da altura em pé. Menos passos no DETR (800 a 1200) foi testado e descartado: numa das sementes a cobertura caiu de 90% para 42%.
 
 Conferido no Chromium com tela e toque simulados: 390×664, 360×640, 390×844, 844×390, 768×1024 e 1440×900. Falta um aparelho de verdade, em especial Safari no iPhone.
+
+## Tokens, hierarquia e ritmo (2026-12-25)
+
+Skills lidas: `project-design-systems` (escolher um sistema, um só arquivo de tokens, conferir na tela) e `cinetic-studio` (só ritmo: um lugar para ler, texto legível no primeiro quadro, um movimento principal).
+
+| o que | antes | depois |
+|---|---|---|
+| Tamanhos de letra no `world.css` | 20 | 6, mais o da capa |
+| Formas de raio | 17 | 5 |
+| Valores de espaço entre itens | 17 | 12, da escala do Fluent 2 |
+| Cores sólidas soltas | cerca de 60 | tokens por papel em `tokens.css` |
+| Título da etapa | na barra, longe do texto | no quadro, junto da explicação |
+| Treino do Transformer de 2017 | rótulo cortado à direita, 4ª frase atrás do quadro | tudo à vista: a câmera reabre quando o conteúdo cresce |
+| Troca de passo | o texto trocava seco | cada parte chega legível, 6 px, em até 0,4 s |
+
+`tests/design.js` acusa valor solto e contraste baixo; `tests/ritmo.js` confere o movimento. Capturas dos oito modelos em 1440×900 e 390×664, no Chromium com toque e placa de vídeo simulados. Sobram dois toques de borda de poucos pixels, sem texto coberto: barra de baixo com o rodapé (Swin, Camadas) e a fileira de botões com a barra de cima (GPT, Espaço, celular).
