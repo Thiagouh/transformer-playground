@@ -163,9 +163,9 @@ window.MathJax = {
         <button id="bintro" class="mitem" title="Recomeçar a introdução">↺ Recomeçar a introdução</button>
         <button id="full" class="mitem" title="Tela cheia (f)">⛶ Tela cheia</button>
         <div class="mkeys touch"><b>No celular</b>um dedo arrastando gira a cena (no Camadas, move) · pinça com dois dedos aproxima e afasta · dois dedos arrastando deslocam · toque num bloco para abrir</div>
-        <div class="mkeys"><b>Navegar</b>W A S D ou ↑ ↓ voam · Q / E descem e sobem · Shift acelera · roda: zoom onde está o ponteiro · arrastar: girar · botão direito: deslocar · ← → etapas</div>
+        <div class="mkeys"><b>Navegar</b>W A S D ou ↑ ↓ andam · Espaço sobe · Shift desce · arrastar com o mouse: olhar em volta · R corre · roda: zoom onde está o ponteiro · botão direito: deslocar · P toca ou pausa · ← → etapas</div>
         <div class="mkeys"><b>No touchpad</b>um dedo arrastando (com clique) escolhe para onde olhar · dois dedos para cima ou para baixo andam para a frente ou para trás · dois dedos para os lados andam de lado · em 2D, um ou dois dedos movem · pinça aproxima e afasta</div>
-        <div class="mkeys"><b>No modo Camadas (2D)</b>W A S D ou ↑ ↓ andam pelo plano · E / Q aproximam e afastam · arrastar: mover · roda: zoom no ponteiro</div>
+        <div class="mkeys"><b>No modo Camadas (2D)</b>W A S D ou ↑ ↓ andam pelo plano · E / Q aproximam e afastam · arrastar: mover · roda: zoom no ponteiro · Espaço ou P toca ou pausa</div>
       </div>
     </div>
   </div>
@@ -176,7 +176,7 @@ window.MathJax = {
   <div id="dots"></div>
   <div class="nav">
     <button id="prev" aria-label="Etapa anterior" class="ic" title="Voltar (←)">‹</button>
-    <button id="play" aria-label="Percorrer o mapa" class="ic big" title="Percorrer o forward (espaço)">▶</button>
+    <button id="play" aria-label="Percorrer o mapa" class="ic big" title="Percorrer o forward (P)">▶</button>
     <button id="next" aria-label="Próxima etapa" class="ic" title="Próxima etapa (→)">›</button>
     <div class="stn"><span class="stcol"><small id="streg"></small><span id="stname">Visão geral</span><small id="stnext"></small></span><small id="stnum"></small></div>
     <button class="ic recenter" aria-label="Enquadrar a cena de novo" title="Enquadrar a cena de novo">⌖</button>
@@ -211,7 +211,7 @@ window.MathJax = {
 <div class="hud bc dive-only">
   <div class="nav">
     <button id="sprev" aria-label="Passo anterior" class="ic" title="Passo anterior (←)">‹</button>
-    <button id="splay" aria-label="Tocar os passos" class="ic big" title="Reproduzir os passos (espaço)">▶</button>
+    <button id="splay" aria-label="Tocar os passos" class="ic big" title="Reproduzir os passos (P)">▶</button>
     <button id="snext" aria-label="Próximo passo" class="ic" title="Próximo passo (→)">›</button>
     <div id="sdots"></div>
     <button class="ic recenter" aria-label="Enquadrar a cena de novo" title="Enquadrar a cena de novo">⌖</button>
@@ -252,7 +252,7 @@ window.MathJax = {
   <input id="vq" type="search" name="busca" aria-label="Procurar uma palavra" placeholder="procurar" autocomplete="off" spellcheck="false">
   <div id="vlist"></div>
 </section>
-<div class="hud br hint"><span class="h3d">W A S D / ↑ ↓ voar · Q E descer/subir · arrastar: girar · dois dedos: andar · pinça ou roda: zoom · ← → etapas</span><span class="h2d">W A S D / ↑ ↓ andar · E Q aproximar/afastar · arrastar ou dois dedos: mover · pinça ou roda: zoom · ← → etapas</span></div>
+<div class="hud br hint"><span class="h3d">W A S D / ↑ ↓ andar · Espaço sobe · Shift desce · arrastar: olhar · pinça ou roda: zoom · ← → etapas</span><span class="h2d">W A S D / ↑ ↓ andar · E Q aproximar/afastar · arrastar ou dois dedos: mover · pinça ou roda: zoom · ← → etapas</span></div>
 <div id="insetbox" class="map-only" role="button" tabindex="0" aria-label="Abrir o espaço dos vetores" hidden><div class="insethead"><b>espaço dos vetores</b><span id="insett"></span></div><small class="insetfoot">projeção 3D · clique para abrir</small><i id="insetgrip" title="arraste para mudar o tamanho"></i></div>
 <div id="dnote" class="hud dive-only" hidden></div>
 <div id="glmsg" role="status"><b class="m3">O 3D não abriu neste navegador (WebGL desligado).</b><span class="m3">As páginas 2D funcionam normalmente: abra uma etapa, o Laboratório ou as Dúvidas.</span><b class="ml">O navegador pausou o 3D.</b><span class="ml">Ele volta sozinho em instantes; se não voltar, recarregue a página.</span></div>
