@@ -161,6 +161,7 @@ window.MathJax = {
         <div class="mrow map-only"><span>Números do mapa</span><button id="bnum" class="pillbtn" title="Mostrar cada cubo como cor ou com o número dentro">cubos: cores</button></div>
         <div class="mrow so-gpt"><span>Vista das etapas</span><button id="b2d" class="pillbtn mode2d" title="Ver as etapas em 2D (de frente, sem perspectiva)">3D</button></div>
         <button id="bintro" class="mitem" title="Recomeçar a introdução">↺ Recomeçar a introdução</button>
+        <button id="bretreina" class="mitem" title="O modelo treinado fica guardado neste aparelho. Aqui ele começa do zero outra vez.">⟳ Treinar este modelo de novo</button>
         <button id="full" class="mitem" title="Tela cheia (f)">⛶ Tela cheia</button>
         <div class="mkeys touch"><b>No celular</b>um dedo arrastando gira a cena (no Camadas, move) · pinça com dois dedos aproxima e afasta · dois dedos arrastando deslocam · toque num bloco para abrir</div>
         <div class="mkeys"><b>Navegar</b>W A S D ou ↑ ↓ voam · Q / E descem e sobem · Shift acelera · roda: zoom onde está o ponteiro · arrastar: girar · botão direito: deslocar · ← → etapas</div>
@@ -236,6 +237,7 @@ window.MathJax = {
   <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><g id="mec"></g></svg>
   <div class="lbar"><i id="meb"></i></div>
   <div id="mel" class="mono"></div>
+  <p class="mfine">Depois de treinado, ele fica guardado neste aparelho e abre direto na próxima visita.</p>
 </section>
 <section id="mpanel" class="hud" role="dialog" aria-label="Qual Transformer é este?" hidden>
   <button id="mclose" aria-label="Fechar" class="x" title="fechar">×</button>
@@ -271,6 +273,7 @@ window.MathJax = {
 <script src="model.js"></script>
 <script src="nets.js"></script>
 <script src="core.js"></script>
+<script src="guarda.js"></script>
 <script src="frame.js"></script>
 <script src="map.js"></script>
 <script src="dives.js"></script>

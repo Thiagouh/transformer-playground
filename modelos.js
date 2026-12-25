@@ -30,17 +30,31 @@
   const pronto = m => !!(m.net && m.net.trainer.done), suave = L => { let s = L[0]; return L.map(v => (s = s * 0.93 + v * 0.07)); };
   W.espera = { nome: null, o: null };
   function treina(m, cb) {
-    const eu = ++vez, box = $('#mespera'); box.hidden = false; box.style.setProperty('--c', m.cor);
+    const eu = ++vez, box = $('#mespera'); box.style.setProperty('--c', m.cor);
     $('#mek').textContent = m.nome + ' · ' + m.ano; $('#meh').textContent = m.treinando; $('#mel').textContent = 'preparando…'; $('#mec').innerHTML = '';
-    const mostra = t => { const L = t.losses; $('#meb').style.transform = `scaleX(${t.k / t.steps})`; if (L.length < 3) return; const s = suave(L), mx = Math.max(...s); $('#mec').innerHTML = `<path d="${s.map((v, i) => `${i ? 'L' : 'M'}${(i / t.steps * 300).toFixed(1)} ${(58 - v / mx * 54).toFixed(1)}`).join(' ')}" fill="none" stroke="#F87171" stroke-width="2" vector-effect="non-scaling-stroke"/>`; $('#mel').textContent = `passo ${t.k} de ${t.steps} · erro ${fmt(s[0])} → ${fmt(s[s.length - 1])}`; };
+    let visto = 0; const mostra = t => { const L = t.losses, agora = performance.now(); if (!t.done && agora - visto < 120) return; visto = agora; $('#meb').style.transform = `scaleX(${t.k / t.steps})`; if (L.length < 3) return; const s = suave(L), mx = Math.max(...s); $('#mec').innerHTML = `<path d="${s.map((v, i) => `${i ? 'L' : 'M'}${(i / t.steps * 300).toFixed(1)} ${(58 - v / mx * 54).toFixed(1)}`).join(' ')}" fill="none" stroke="#F87171" stroke-width="2" vector-effect="non-scaling-stroke"/>`; $('#mel').textContent = `passo ${t.k} de ${t.steps} · erro ${fmt(s[0])} → ${fmt(s[s.length - 1])}`; };
+    const placa = (t, antes) => { const s = suave(m.net.perdas); m.placa = `treinado ${antes ? 'neste navegador, numa visita anterior' : 'agora no navegador'} · ${t.steps} passos · erro ${fmt(s[0])} → ${fmt(s[s.length - 1])}`; $('#badge').textContent = m.placa; box.hidden = true; cb(); };
     const tick = () => {
-      if (eu !== vez) return; if (!m.net) m.net = m.cria(); const t = m.net.trainer, t0 = performance.now(); while (!t.done && performance.now() - t0 < 26) t.step();
-      mostra(t); if (!t.done) { setTimeout(tick, 0); return; }
-      const s = suave(m.net.perdas); m.placa = `treinado agora no navegador · ${t.steps} passos · erro ${fmt(s[0])} → ${fmt(s[s.length - 1])}`; $('#badge').textContent = m.placa; box.hidden = true; cb();
+      if (eu !== vez) return; const t = m.net.trainer, t0 = performance.now(); while (!t.done && performance.now() - t0 < 32) t.step();
+      mostra(t); if (!t.done) { W.jaVolto(tick); return; }
+      W.guarda.poe(m.id, m.digital, { w: m.net.vetor(), filme: m.net.filme, perdas: m.net.perdas }); placa(t);
     };
-    setTimeout(tick, 30);
+    const comeca = () => { if (eu !== vez) return; box.hidden = false; mostra(m.net.trainer); setTimeout(tick, 30); };
+    // o primeiro passo do treino vira a digital: só serve o que foi salvo por uma rede que começa igual a esta
+    const procura = () => {
+      if (eu !== vez) return; if (!m.net) m.net = m.cria(); const net = m.net, t = net.trainer; if (t.k > 1) { comeca(); return; } // pausado no meio: continua
+      if (!t.k) t.step(); m.digital = W.guarda.digital(net.vetor(), net.perdas, t.steps, R.treino.toString());
+      W.guarda.le(m.id, m.digital).then(d => {
+        if (eu !== vez || m.net !== net) return; if (!d || t.k > 1) { comeca(); return; }
+        net.poe(d.w); net.filme.splice(0, net.filme.length, ...d.filme); net.perdas.splice(0, net.perdas.length, ...d.perdas); t.k = t.steps; t.done = true; placa(t, true);
+      });
+    };
+    setTimeout(procura, 0);
   }
   W.scenes.m_espera = { kind: 'espera', enter() { const m = mod(), { nome, o } = W.espera, vai = () => W.open(nome, o); if (pronto(m)) { setTimeout(vai, 0); return; } W.fly(W.view([0, 4, 0], 26, -0.4, 1.1), 1); treina(m, vai); }, leave() { vez++; $('#mespera').hidden = true; }, key(e) { if (e.key === 'Escape') { W.usaModelo('gpt'); return true; } return false; } };
+
+  // apaga o que estava guardado e treina outra vez, na mesma tela. O GPT tem o caminho dele (boot.js).
+  W.treinaDeNovo = () => { const m = mod(); if (!m) { W.retreinaGPT(); return; } const nome = W.curName === 'm_espera' ? W.espera.nome : W.curName, o = Object.assign({}, W.curOpts); W.guarda.tira(m.id); vez++; m.net = null; m.memo = {}; W.espera = { nome, o }; W.hist = []; W.open('m_espera'); };
 
   /* ================= escolher o modelo e as seções ================= */
   const CENA = { mapa: 'm_mapa', camadas: 'm_camadas', espaco: 'm_espaco', treino: 'm_treino', lab: 'm_lab', avancado: 'm_avancado' };
