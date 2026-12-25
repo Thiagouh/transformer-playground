@@ -105,7 +105,7 @@
     if (measure) { if (D.def.beforeRender) D.def.beforeRender(); draw(true); }
     if (D.def.afterRender) D.def.afterRender(c, fresh);
   }
-  $('#sprev').onclick = () => stepBy(D.k - 1); $('#snext').onclick = () => stepBy(D.k + 1);
+  $('#sprev').onclick = () => { if (D) stepBy(D.k - 1); }; $('#snext').onclick = () => { if (D) stepBy(D.k + 1); }; // fora de uma etapa (mapa) os botões ficam escondidos, mas não podem quebrar
   // reprodução automática dos passos, com velocidade
   let playT = null, playing = false;
   function stopPlay() { playing = false; clearTimeout(playT); W.playIcon($('#splay'), false); }

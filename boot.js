@@ -77,7 +77,7 @@
       if (k < STEPS) { setTimeout(chunk, 0); return; }
       const model = AG.fromTensors(P, cfg); snaps.push({ step: STEPS, model }); film.push({ step: STEPS, model });
       cache[size] = { model, train: { losses, snaps, film, init, pairs: pairs.length, targets: pairs.reduce((a, p) => a + p.y.length, 0), steps: STEPS },
-        badge: `modelo ${Z.name} treinado agora no seu navegador · ${STEPS} passos · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)} · ${M.SIZES[size].V} palavras · ${pairs.length.toLocaleString('pt-BR')} frases` };
+        badge: `modelo ${Z.name} treinado agora no seu navegador · ${STEPS} passos · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)} · ${M.SIZES[size].V - 1} palavras · ${pairs.length.toLocaleString('pt-BR')} frases` };
       done(cache[size]);
     };
     setTimeout(chunk, 60);
@@ -118,7 +118,7 @@
     $('#mtable').innerHTML = rows.map((r, k) => `<tr>${r.map((x, j) => k === 0 ? `<th>${x}</th>` : j === 0 ? `<td class="mk">${x}</td>` : `<td${j === 1 ? ' class="me"' : ''}>${x}</td>`).join('')}</tr>`).join('');
     [...document.querySelectorAll('#msizes button')].forEach(b => { b.classList.toggle('on', b.dataset.size === W.S.size); b.setAttribute('aria-pressed', b.dataset.size === W.S.size); });
   }
-  $('#msizes').innerHTML = Object.entries(M.SIZES).map(([k, z]) => `<button data-size="${k}"><b>${z.name}</b><span>${z.V} palavras · d=${z.d}</span><span>${z.H} cabeças · ${z.L} blocos</span></button>`).join('');
+  $('#msizes').innerHTML = Object.entries(M.SIZES).map(([k, z]) => `<button data-size="${k}"><b>${z.name}</b><span>${z.V - 1} palavras · d=${z.d}</span><span>${z.H} cabeças · ${z.L} blocos</span></button>`).join('');
   [...document.querySelectorAll('#msizes button')].forEach(b => { b.onclick = () => { $('#mpanel').hidden = true; W.setSize(b.dataset.size); }; });
   function closePanel() { $('#mpanel').hidden = true; more.focus(); }
   $('#bmodel').onclick = () => { $('#vpanel').hidden = true; $('#mpanel').hidden = !$('#mpanel').hidden; if (!$('#mpanel').hidden) $('#mclose').focus(); };
