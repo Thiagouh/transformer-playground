@@ -26,6 +26,21 @@
     const a = f.getBoundingClientRect(), b = c.getBoundingClientRect();
     if (b.height > 2 && a.left < b.right + 8 && a.top < b.bottom) f.style.top = Math.round(b.bottom + 8) + 'px';
   }
+  // celular: a dúvida e o botão principal moram na linha do título do quadro, sempre à vista; o texto rola embaixo dela
+  function cabecalho() {
+    const n = $('#narr'), nk = $('#nk'), f = $('#faqref'), a = $('#nact');
+    if (W.celular) { if (f.parentElement !== nk) nk.append(f); if (a.parentElement !== nk) nk.append(a); n.scrollTop = 0; }
+    else { if (f.parentElement === nk) n.before(f); if (a.parentElement === nk) $('#nquiz').before(a); }
+  }
+  // na fileira que desliza, o botão escolhido fica à vista. A posição sobrevive à troca de escolha, para a fileira não pular
+  let rolou = 0;
+  function alinhaChips() {
+    const c = $('#chips'); if (!W.celular) return; c.scrollLeft = rolou;
+    const b = c.querySelectorAll('.on'), r = c.getBoundingClientRect(), q = [...b].map(x => x.getBoundingClientRect()), fora = q.findIndex(x => x.left < r.left || x.right > r.right);
+    if (q.length === 1 && fora === 0) c.scrollLeft += q[0].left - r.left - (r.width - q[0].width) / 2;
+    c.classList.toggle('mais', c.scrollWidth > c.clientWidth + 4);
+  }
+  $('#chips').addEventListener('scroll', e => { if (e.target.childElementCount) rolou = e.target.scrollLeft; }, { passive: true });
   // enquadra o conteúdo da etapa na parte da tela que os painéis deixam livre (ver frame.js)
   function frame(ms) {
     if (!D || D.def.selfFrame || W.C.touched) return;
@@ -35,7 +50,7 @@
     D.framed = true;
   }
   { const n = document.getElementById('narr'); if (n && typeof ResizeObserver === 'function') new ResizeObserver(() => { fitRail(); if (D && D.framed) W.refit(500); }).observe(n); } // a fórmula chega depois do texto e muda a altura do quadro
-  addEventListener('resize', () => requestAnimationFrame(() => { fitFaq(); fitRail(); }));
+  addEventListener('resize', () => requestAnimationFrame(() => { if (D) { cabecalho(); alinhaChips(); } fitFaq(); fitRail(); }));
   function dive(name, def) {
     W.scenes[name] = {
       kind: 'dive', no2d: !!def.no2d, flat: !!def.flat, def,
@@ -79,13 +94,14 @@
     const steps = stepsOf(), st = steps[D.k];
     $('#dtitle').textContent = typeof D.def.title === 'function' ? D.def.title(c) : D.def.title;
     $('#dtitle').title = $('#dtitle').textContent; // se a barra cortar o título com reticências, passar o mouse mostra inteiro
+    [$('#faqref'), $('#nact')].forEach(e => { if (e && e.parentElement === $('#nk')) $('#narr').after(e); }); // guardados antes de o título ser reescrito
     $('#nk').innerHTML = `<span class="nkt">${W.esc($('#dtitle').textContent)}</span><span>${D.k + 1} / ${steps.length}</span>`; // em tela estreita o título sai da barra de cima e aparece aqui
     $('#ntxt').textContent = W.dimText(typeof st.txt === 'function' ? st.txt(c) : st.txt);
     W.tex($('#ntex'), W.dimTex(typeof st.tex === 'function' ? st.tex(c) : st.tex || ''));
     const ana = st.ana !== undefined ? st.ana : (Array.isArray(D.def.ana) ? D.def.ana[D.k] : D.def.ana), at = typeof ana === 'function' ? ana(c) : ana;
     $('#nana').hidden = !at; $('#nanat').textContent = W.dimText(at || '');
     const act = st.act ? (typeof st.act === 'function' ? st.act(c) : st.act) : null, ab = $('#nact');
-    ab.hidden = !act; if (act) { ab.textContent = act.label; ab.onclick = act.fn; }
+    ab.hidden = !act; if (act) { ab.textContent = W.celular && act.curto ? act.curto : act.label; ab.setAttribute('aria-label', act.label); ab.onclick = act.fn; }
     const qz0 = st.quiz ? (typeof st.quiz === 'function' ? st.quiz(c) : st.quiz) : null, qz = qz0 && Object.assign({}, qz0, { q: W.dimText(qz0.q), opts: qz0.opts.map(W.dimText) }), qb = $('#nquiz'); qb.hidden = !qz; qb.replaceChildren();
     if (qz) { const q = document.createElement('button'); q.className = 'qq'; q.textContent = 'Pergunta rápida ▸'; q.onclick = () => { qb.classList.toggle('open'); q.textContent = qb.classList.contains('open') ? 'Pergunta rápida: ' + qz.q : 'Pergunta rápida ▸'; }; qb.classList.remove('open'); qb.append(q); const fb = document.createElement('div'); fb.className = 'qfb';
       qz.opts.forEach((o, n) => { const b = document.createElement('button'); b.className = 'qopt'; b.textContent = o; b.onclick = () => { [...qb.querySelectorAll('.qopt')].forEach((x, m) => x.classList.toggle('ok', m === qz.ok)); if (n !== qz.ok) b.classList.add('bad'); fb.textContent = (n === qz.ok ? 'Isso! ' : 'Quase. ') + (typeof qz.why === 'function' ? qz.why(n) : qz.why); }; qb.append(b); }); qb.append(fb); }
@@ -101,6 +117,7 @@
     if (W.updateBack) W.updateBack();
     $('#sprev').disabled = D.k === 0; $('#snext').disabled = D.k === steps.length - 1;
     document.querySelectorAll('#chips .chip').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
+    cabecalho(); alinhaChips();
     requestAnimationFrame(fitRail); fitFaq();
     if (!D.def.selfFrame) D.pts = W.pointsOf(D.g); // guardado: durante a animação as setas ainda estão curtas
     fitRail(); frame(D.framed ? 900 : 1500);

@@ -22,14 +22,27 @@
   function param(M) { const t = Tensor.from(M); t.req = true; return t; }
   function constant(M) { return Tensor.from(M); }
 
+  // O += A · B e o empurrão nos pesos, quatro parcelas por vez: o laço de dentro lê e grava O uma vez só. As somas saem na mesma ordem, então o resultado é idêntico.
+  function soma4(A, B, O, n, k, m) {
+    const k4 = k - k % 4;
+    for (let i = 0; i < n; i++) { const r0 = i * m; let t = 0, p = i * k;
+      for (; t < k4; t += 4, p += 4) { const x0 = A[p], x1 = A[p + 1], x2 = A[p + 2], x3 = A[p + 3], b0 = t * m, b1 = b0 + m, b2 = b1 + m, b3 = b2 + m; for (let j = 0; j < m; j++) O[r0 + j] = O[r0 + j] + x0 * B[b0 + j] + x1 * B[b1 + j] + x2 * B[b2 + j] + x3 * B[b3 + j]; }
+      for (; t < k; t++, p++) { const x = A[p], b = t * m; for (let j = 0; j < m; j++) O[r0 + j] += x * B[b + j]; } }
+  }
+  function peso4(A, g, gb, n, k, m) {
+    const n4 = n - n % 4; let i = 0;
+    for (; i < n4; i += 4) { const g0 = i * m, g1 = g0 + m, g2 = g1 + m, g3 = g2 + m; for (let t = 0; t < k; t++) { const x0 = A[i * k + t], x1 = A[(i + 1) * k + t], x2 = A[(i + 2) * k + t], x3 = A[(i + 3) * k + t], q = t * m; for (let j = 0; j < m; j++) gb[q + j] = gb[q + j] + x0 * g[g0 + j] + x1 * g[g1 + j] + x2 * g[g2 + j] + x3 * g[g3 + j]; } }
+    for (; i < n; i++) for (let t = 0; t < k; t++) { const x = A[i * k + t], q = t * m, r = i * m; for (let j = 0; j < m; j++) gb[q + j] += x * g[r + j]; }
+  }
   function matmul(a, b) {
     const n = a.r, k = a.c, m = b.c; if (b.r !== k) throw new Error('matmul shape');
     const o = new Tensor(n, m, null, [a, b]), A = a.d, B = b.d, O = o.d, m4 = m - m % 4;
     if (m === 2) for (let i = 0; i < n; i++) { let u = 0, v = 0; for (let t = 0, p = i * k; t < k; t++, p++) { u += A[p] * B[2 * t]; v += A[p] * B[2 * t + 1]; } O[2 * i] = u; O[2 * i + 1] = v; }
-    else for (let i = 0; i < n; i++) for (let t = 0; t < k; t++) { const x = A[i * k + t]; let j = 0, q = t * m, r = i * m; if (x === 0) continue; for (; j < m4; j += 4, q += 4, r += 4) { O[r] += x * B[q]; O[r + 1] += x * B[q + 1]; O[r + 2] += x * B[q + 2]; O[r + 3] += x * B[q + 3]; } for (; j < m; j++) O[r++] += x * B[q++]; }
+    else soma4(A, B, O, n, k, m);
     // Q, K e V têm 2 colunas e são a maioria das contas: ganham um caminho curto. As outras andam de quatro em quatro
     o.back = () => {
-      const g = o.g, ga = a.req ? a.G() : new Float64Array(n * k), gb = b.req ? b.G() : new Float64Array(k * m);
+      const g = o.g, ga = a.req ? a.G() : null, gb = b.req ? b.G() : new Float64Array(k * m);
+      if (!a.req) { peso4(A, g, gb, n, k, m); return; } // entrada fixa (os pontos de uma imagem): só os pesos precisam da inclinação
       if (m === 2) { for (let i = 0; i < n; i++) { const u = g[2 * i], v = g[2 * i + 1]; for (let t = 0, p = i * k; t < k; t++, p++) { const x = A[p]; ga[p] += u * B[2 * t] + v * B[2 * t + 1]; gb[2 * t] += x * u; gb[2 * t + 1] += x * v; } } return; }
       for (let i = 0; i < n; i++) for (let t = 0; t < k; t++) { const x = A[i * k + t]; let s = 0, j = 0, q = t * m, r = i * m;
         for (; j < m4; j += 4, q += 4, r += 4) { const g0 = g[r], g1 = g[r + 1], g2 = g[r + 2], g3 = g[r + 3]; s += g0 * B[q] + g1 * B[q + 1] + g2 * B[q + 2] + g3 * B[q + 3]; gb[q] += x * g0; gb[q + 1] += x * g1; gb[q + 2] += x * g2; gb[q + 3] += x * g3; }

@@ -45,6 +45,8 @@ As imagens dos modelos de visão são cenas montadas: figura (`figuras.js`, Flue
 
 No mapa, cada `mapa()` devolve `tropas` (quem anda junto pelo caminho, uma por faixa) e a parada pode ter `nota`. O “entrar ▸” aparece sozinho em toda parada com `cap`.
 
+No celular (`W.celular`, em pé ou deitado) as contas das Camadas mostram só um pedaço de cada tabela: crie a matriz com `O.mv` e corte com `O.corta`; o toque que abre a tabela inteira vem junto. Os botões de cima ficam numa fileira só, e a dúvida e o botão principal moram na linha do título (`cabecalho` em `dives.js`). O modelo treinado fica guardado no aparelho (`guarda.js`), com uma digital tirada do primeiro passo do treino: mudou a rede, ela muda sozinha.
+
 Figura no estilo de paper vai em `paper.js`, com as peças de `W.paper`. Toda afirmação sobre um artigo leva a seção ou a tabela, conferida na fonte. Se o modelo principal mudar (`engine.js`, `model.js`), atualize `PARTS` e a Tabela 1.
 
 Palavra nova vai num grupo de `vocab.js`; os moldes já a usam nas frases. Toda palavra precisa aparecer no treino (há teste). As 30 primeiras não mudam de lugar: são o vocabulário do mini. Mudou `vocab.js`, rode `tests/run.js`: ele treina o modelo e confere se ainda aprende.
@@ -67,9 +69,12 @@ node tests/troca.js                                                  # troca de 
 node tests/voltar.js                                                 # voltar leva ao lugar de onde a pessoa veio (aceita --celular)
 node tests/mapa.js                                                   # setas, pontos e cliques no mapa levam a câmera (aceita --celular e nomes)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera
+node tests/celular.js                                                # toques no celular, tabela inteira, modelo guardado
 node tests/visual.js --tela 1440x900
 node tests/visual.js --tela 768x1024
 node tests/visual.js --tela 390x844 --celular
+node tests/visual.js --tela 390x664 --celular                        # a altura que sobra com as barras do navegador
+node tests/visual.js --tela 844x390 --celular                        # deitado
 node tests/visual.js --tamanho grande --frase "a menina viu o gato no parque ."
 ```
 

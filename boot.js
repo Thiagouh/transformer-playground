@@ -20,7 +20,7 @@
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== more) setMenu(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); more.focus(); e.stopPropagation(); } else if (e.key === 'Escape' && !$('#mpanel').hidden) { closePanel(); e.stopPropagation(); } }, true);
   menu.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { setMenu(false); $('#' + b.dataset.go).click(); }; });
-  ['#bintro', '#full', '#bmodel', '#bvoc'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
+  ['#bintro', '#full', '#bmodel', '#bvoc', '#bretreina'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
   // aba ativa: o modo em que a pessoa está
   const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', avancado: 'avancado', tradutor3d: 'avancado', gpt3d: 'avancado', bert3d: 'avancado', vit3d: 'avancado', moe3d: 'avancado', faq: 'faq', m_mapa: 'mapa', m_camadas: 'camadas', m_espaco: 'espaco', m_treino: 'treino', m_lab: 'lab', m_avancado: 'avancado' };
   W.updateNav = () => { const n = W.curName === 'm_espera' ? W.espera.nome : W.curName, from = [...W.hist].reverse().find(h => NAV[h.name]), key = NAV[n] || (from ? NAV[from.name] : null);
@@ -56,10 +56,14 @@
     const Z = M.SIZES[size], cfg = M.cfgOf(size);
     $('#lh1').textContent = `Treinando um Transformer ${Z.name} no seu navegador`;
     $('#lsub').textContent = `d = ${Z.d} · ${Z.H} cabeças · ${Z.L} blocos · MLP ${Z.d} → ${Z.dff} → ${Z.d}`;
-    if (!prog) { $('#loading').classList.remove('gone'); $('#lbar').style.transform = 'scaleX(0)'; $('#lloss').textContent = 'preparando…'; $('#lcancel').hidden = !W.S.model; $('#lcancel').focus(); }
+    const placa = (quando, c) => `modelo ${Z.name} treinado ${quando} · ${c.resumo}`;
+    const mostra = () => { if (prog) return; $('#loading').classList.remove('gone'); $('#lbar').style.transform = 'scaleX(0)'; $('#lloss').textContent = 'preparando…'; $('#lcancel').hidden = !W.S.model; $('#lcancel').focus(); };
     const pairs = M.treino(size), rng = E.mulberry32(5), aquece = pairs.length > 16, init = M.randomModel(7, size), P = AG.toTensors(init), losses = [], snaps = [], film = [];
     const opt = new AG.Optimizer(AG.paramList(P, W.FLAGS), { kind: 'adamw', lr: Z.lr, wd: 0.01 });
     const STEPS = Z.steps, frames = new Set(W.L.filmSteps(STEPS)), marks = new Set([0, 5, 15, 30, 60, 100, 160, 250, 500, 800]); // retratos do modelo durante o treino, para o Laboratório
+    // digital do treino: erro e empurrões do primeiro lote, mais a receita. Muda se a rede, as frases ou as contas mudarem.
+    const L0 = AG.batchLoss(P, M.lote(pairs, E.mulberry32(5)), W.FLAGS); AG.backward(L0);
+    const dig = W.guarda.digital(L0.d, ...AG.paramList(P, W.FLAGS).map(p => p.t.g || [0]), STEPS, Z.lr, train.toString() + AG.Optimizer.toString());
     let k = 0, first = null, loss = 0, suave = null; // com lotes sorteados o erro treme; a curva mostra a média recente
     const chunk = () => {
       if (!vez.valid(t)) return;
@@ -74,13 +78,17 @@
       $('#lbar').style.transform = `scaleX(${k / STEPS})`;
       $('#lloss').textContent = `passo ${k}/${STEPS} · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)}`;
       if (prog) prog(k, STEPS, first, loss, Z);
-      if (k < STEPS) { setTimeout(chunk, 0); return; }
+      if (k < STEPS) { W.jaVolto(chunk); return; }
       const model = AG.fromTensors(P, cfg); snaps.push({ step: STEPS, model }); film.push({ step: STEPS, model });
       cache[size] = { model, train: { losses, snaps, film, init, pairs: pairs.length, targets: pairs.reduce((a, p) => a + p.y.length, 0), steps: STEPS },
-        badge: `modelo ${Z.name} treinado agora no seu navegador · ${STEPS} passos · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)} · ${M.SIZES[size].V - 1} palavras · ${pairs.length.toLocaleString('pt-BR')} frases` };
-      done(cache[size]);
+        resumo: `${STEPS} passos · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)} · ${M.SIZES[size].V - 1} palavras · ${pairs.length.toLocaleString('pt-BR')} frases` };
+      W.guarda.poe('gpt:' + size, dig, cache[size]); cache[size].badge = placa('agora no seu navegador', cache[size]); done(cache[size]);
     };
-    setTimeout(chunk, 60);
+    // já treinou neste aparelho? então abre direto
+    W.guarda.le('gpt:' + size, dig).then(c => {
+      if (!vez.valid(t)) return; if (!c) { mostra(); setTimeout(chunk, 30); return; }
+      c.badge = placa('neste navegador, numa visita anterior', c); cache[size] = c; done(c);
+    });
   }
   function use(c) {
     W.S.model = c.model; W.S.train = c.train; M.setSize(c.model.cfg.size); W.placaGPT = c.badge; if (!W.outro()) $('#badge').textContent = c.badge;
@@ -96,6 +104,14 @@
     const where = W.curName, opts = W.curOpts || {};
     train(size, c => { use(c); if (W.outro()) return; W.hist = []; if (where === 'mapa' || !where) { W.open('mapa', {}); } else W.open(where, Object.assign({}, opts, { layer: Math.min(opts.layer || 0, c.model.cfg.L - 1) })); });
   };
+  // treina o tamanho atual do zero; desistir no meio devolve o modelo que estava na tela
+  W.retreinaGPT = () => {
+    const size = W.S.size, antes = cache[size], where = W.curName, opts = W.curOpts || {}; if (!antes) return;
+    delete cache[size]; W.guarda.tira('gpt:' + size);
+    $('#lcancel').onclick = () => { vez.cancel(); cache[size] = antes; $('#loading').classList.add('gone'); $('#bmore').focus(); };
+    train(size, c => { use(c); if (!W.outro()) { W.hist = []; W.open(where || 'mapa', opts); } });
+  };
+  $('#bretreina').onclick = () => W.treinaDeNovo();
 
   // ---------- ficha do modelo ----------
   const GPT = [

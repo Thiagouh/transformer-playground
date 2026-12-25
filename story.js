@@ -131,7 +131,7 @@
         const bw = tall() ? Math.min(VW, 420) - 20 : 600, bx = (VW - bw) / 2, by = tall() ? 290 : 300; let acc = 0;
         txt(g, `a atenção de “${c.words[i]}” sempre soma 100%`, VW / 2, by - 24, { cls: 'hint', delay: 900 });
         a.forEach((v, j) => { if (v < 1e-6) return; const r = el('rect', { x: bx + acc * bw, y: by, width: Math.max(1, v * bw - 2), height: 34, rx: 6, fill: W.tokColor(j) }, g); appear(r, 1000 + j * 120); if (v * bw > (c.words[j].length + 4) * 9.4) txt(g, `${c.words[j]} ${pct(v)}`, bx + (acc + v / 2) * bw, by + 18, { cls: 'pct', fill: '#04121A', delay: 1000 + j * 120 }); acc += v; });
-        txt(g, `média das ${c.cfg.H} cabeças do bloco 1 · números deste modelo, treinado agora`, VW / 2, 372, { cls: 'hint', delay: 1300 });
+        txt(g, `média das ${c.cfg.H} cabeças do bloco 1 · números deste modelo, treinado aqui no navegador`, VW / 2, 372, { cls: 'hint', delay: 1300 });
       },
     },
     { // 3

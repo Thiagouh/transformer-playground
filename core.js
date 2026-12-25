@@ -59,7 +59,7 @@
   // assim os enquadramentos pensados para o computador continuam cabendo.
   function resize() { renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
     camera.fov = a >= 1 ? 46 : Math.min(76, 2 * Math.atan(Math.tan(23 * Math.PI / 180) / Math.max(0.45, a)) * 180 / Math.PI); camera.updateProjectionMatrix();
-    document.body.classList.toggle('portrait', a < 1); W.narrowPortrait = innerWidth <= 640 && a < 1; }
+    document.body.classList.toggle('portrait', a < 1); W.narrowPortrait = innerWidth <= 640 && a < 1; W.celular = W.narrowPortrait || (innerHeight <= 500 && a > 1); } // celular: em pé ou deitado
   addEventListener('resize', resize); resize();
 
   /* ---------- câmera orbital ---------- */
@@ -136,7 +136,7 @@
     if (drag && p) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
       if (drag.touch && drag.moved < 8) return; // um toque com o dedo tremendo ainda conta como clique
-      if (W.isFlat() || drag.b === 2 || e.shiftKey) panBy(dx, dy);
+      if (W.isFlat() || drag.b === 2) panBy(dx, dy);
       else turnBy(dx, dy);
     } else if (!drag && e.pointerType !== 'touch') hover(e);
   });
@@ -161,42 +161,49 @@
   let gs = 1;
   canvas.addEventListener('gesturestart', e => { e.preventDefault(); gs = e.scale || 1; });
   canvas.addEventListener('gesturechange', e => { e.preventDefault(); if (!pts.size && e.scale > 0) { zoomAt(e.clientX, e.clientY, gs / e.scale); gs = e.scale; } });
-  const keys = new Set(), MOVE = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'shift']);
+  const keys = new Set(), MOVE = new Set(['w', 'a', 's', 'd', 'q', 'e', 'r', 'arrowup', 'arrowdown', 'shift']), vel = new T3.Vector3();
+  const flying = () => /^(map|dive)$/.test(document.body.dataset.scene) && !W.isFlat(); // no 3D dá para subir e descer; no 2D e nas páginas, Espaço continua tocando os passos
+  let tabbed = false; addEventListener('pointerdown', () => { tabbed = false; }, true); // o foco atual veio do Tab ou de um clique?
   addEventListener('keydown', e => {
+    if (e.key === 'Tab') { tabbed = true; keys.clear(); return; } // Shift + Tab navega pelos botões, não desce
     if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    // quem navega com Tab espera que Espaço e Enter acionem o botão em foco, não o atalho da cena
-    const act = document.activeElement; if ((e.key === ' ' || e.key === 'Enter') && act && act.matches('button,a,summary,[role=button],[role=tab]') && act.matches(':focus-visible')) return;
-    const k = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey || e.altKey) { keys.clear(); return; }
+    // quem navega com Tab espera que Espaço e Enter acionem o botão em foco, não o atalho da cena. Depois de um clique, o Espaço é da cena.
+    const act = document.activeElement, k = e.key.toLowerCase(); if ((k === ' ' || k === 'enter') && tabbed && act && act.matches('button,a,summary,[role=button],[role=tab]')) return;
+    if (k === '+') { keys.delete('shift'); vel.set(0, 0, 0); } // em muitos teclados o + precisa do Shift: aqui ele é zoom, não descida
     if (k === 'f') toggleFull(); else if (k === 'i') W.toggleExplain();
+    else if (k === ' ' && flying()) { keys.add(k); e.preventDefault(); }
+    else if (k === 'p') { if (!e.repeat && W.cur && W.cur.key) W.cur.key({ key: ' ' }); }
     else if (W.cur && W.cur.key && W.cur.key(e)) e.preventDefault();
     else if (MOVE.has(k)) { keys.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
   });
-  addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === ' ' && keys.has(k)) e.preventDefault(); keys.delete(k); }); // sem isto, soltar o Espaço clicaria no último botão usado (Firefox)
   addEventListener('blur', () => keys.clear());
-  // voo livre: W/↑ para a frente (na direção em que se olha), S/↓ para trás, A/D para os lados, Q/E desce/sobe, Shift acelera.
+  // voo livre: W/↑ para a frente (na direção em que se olha), S/↓ para trás, A/D para os lados, Espaço (ou E) sobe, Shift (ou Q) desce, R corre.
   // A velocidade sobe e desce suavemente e não depende do zoom, então dá para atravessar a cena inteira só com o teclado.
-  const vel = new T3.Vector3();
+  const LOW = 0; // descer para aqui, logo acima da grade
   function walk(dt) {
-    const sc = document.body.dataset.scene, flat = sc === 'dive' && W.isFlat(), on = (sc === 'map' || sc === 'dive') && !flat;
+    const flat = document.body.dataset.scene === 'dive' && W.isFlat(), on = flying(), run = keys.has('r');
     const want = new T3.Vector3();
     if (flat && keys.size) { // 2D: W A S D / ↑ ↓ andam pelo plano, E aproxima, Q afasta
       if (keys.has('w') || keys.has('arrowup')) want.y += 1; if (keys.has('s') || keys.has('arrowdown')) want.y -= 1;
       if (keys.has('d')) want.x += 1; if (keys.has('a')) want.x -= 1;
-      if (want.lengthSq() > 0) want.normalize().multiplyScalar(C.r * 0.75 * (keys.has('shift') ? 2.5 : 1));
-      const z = (keys.has('q') ? 1 : 0) - (keys.has('e') ? 1 : 0); if (z) { C.r = Math.max(1.5, Math.min(300, C.r * Math.exp(z * dt * 1.4 * (keys.has('shift') ? 2 : 1)))); flight = null; C.touched = true; }
+      if (want.lengthSq() > 0) want.normalize().multiplyScalar(C.r * 0.75 * (run || keys.has('shift') ? 2.5 : 1));
+      const z = (keys.has('q') ? 1 : 0) - (keys.has('e') ? 1 : 0); if (z) { C.r = Math.max(1.5, Math.min(300, C.r * Math.exp(z * dt * 1.4 * (run || keys.has('shift') ? 2 : 1)))); flight = null; C.touched = true; }
     }
     if (on && keys.size) {
       const fwd = new T3.Vector3().subVectors(C.t, camera.position).normalize(), flatF = fwd.clone(); flatF.y = 0; flatF.normalize();
       const right = new T3.Vector3().crossVectors(flatF, camera.up).normalize();
       if (keys.has('w') || keys.has('arrowup')) want.add(fwd); if (keys.has('s') || keys.has('arrowdown')) want.sub(fwd);
       if (keys.has('d')) want.add(right); if (keys.has('a')) want.sub(right);
-      if (keys.has('e')) want.y += 1; if (keys.has('q')) want.y -= 1;
-      if (want.lengthSq() > 0) want.normalize().multiplyScalar(Math.max(6, Math.min(40, C.r * 0.55)) * (keys.has('shift') ? 3 : 1));
+      want.y += (keys.has(' ') || keys.has('e') ? 1 : 0) - (keys.has('shift') || keys.has('q') ? 1 : 0);
+      if (want.lengthSq() > 0) want.normalize().multiplyScalar(Math.max(6, Math.min(40, C.r * 0.55)) * (run ? 3 : 1));
     }
     vel.lerp(want, Math.min(1, dt * (want.lengthSq() ? 6 : 9)));
     if (vel.lengthSq() < 1e-4) { vel.set(0, 0, 0); return; }
-    C.t.addScaledVector(vel, dt); flight = null; C.touched = true;
+    const step = vel.clone().multiplyScalar(dt), y = camera.position.y;
+    if (on && W.grid.visible && step.y < 0) step.y = Math.max(step.y, Math.min(0, LOW - y)); // o chão segura a descida; andar para os lados continua
+    C.t.add(step); flight = null; C.touched = true; if (on) C.look = true; // depois de andar, arrastar muda o olhar com a câmera no lugar
   }
   function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
   W.toggleFull = toggleFull;
