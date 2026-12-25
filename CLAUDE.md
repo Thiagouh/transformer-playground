@@ -67,6 +67,7 @@ Erros que já aconteceram, para não repetir:
 ```bash
 node tests/run.js                                                    # contas e lógica
 node tests/design.js                                                 # tokens, contraste e cores iguais às do 3D
+node tests/ritmo.js                                                  # movimento da interface: legível no primeiro quadro, curto, some com movimento reduzido
 node tests/redes.js                                                  # redes dos outros modelos (aceita nomes, para dividir)
 node tests/troca.js                                                  # troca de modelo com cliques e relógio de verdade (aceita nomes, para dividir)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera

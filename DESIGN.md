@@ -113,15 +113,19 @@ As regras completas estão em [`docs/politica-3d.md`](docs/politica-3d.md). As q
 
 | largura | o que muda |
 |---|---|
-| até 640 px | mapa com mais curvas, desenhos 2D recortados e com rolagem lateral, cartão embaixo |
+| até 640 px em pé, ou até 500 px de altura deitado (`W.celular`) | mapa com mais curvas, desenhos 2D próprios que cabem sem rolagem, cartão embaixo |
 | 641 a 900 px | sem o trilho lateral, título da cena dentro do quadro |
 | 901 a 1200 px | a frase encolhe para caber entre a marca e os modos |
 | acima de 1200 px | a caixa da frase acompanha o texto |
+
+No celular, alguns tamanhos foram medidos e não devem encolher: botões de cima com 36 px numa fileira que desliza, quadro de texto com até 32% da altura e a fórmula logo abaixo do título, tabela inteira com letras de 13 px ou mais em células de 46 × 30, números das matrizes perto de 10 px na tela, desenhos do GPT com 400 unidades de largura.
 
 Confira sempre em 1440×900, 768×1024, 390×844 e 390×664 (o celular com as barras do navegador), nos três tamanhos de modelo e com 1 e 8 palavras.
 
 ## Verificação
 
 - `node tests/design.js`: valor solto, contraste dos textos (4,5:1) e cores iguais às de `W.COL`.
+- `node tests/ritmo.js`: texto legível desde o primeiro quadro, deslocamento curto, duração dentro dos tokens e nada se movendo com movimento reduzido.
+- `node tests/celular.js`: toques, tabela inteira e modelo guardado no celular simulado.
 - `node tests/visual.js --so <modelo>.<seção>` nas telas acima, nos oito modelos, **olhando as imagens**.
 - Tudo isso é navegador simulado. Celular, Safari e placa de vídeo reais continuam sem teste.
