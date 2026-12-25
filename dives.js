@@ -49,6 +49,7 @@
     if (!same) W.fly(v, ms);
     D.framed = true;
   }
+  W.remede = () => { if (D && D.framed && !D.def.selfFrame) { D.pts = W.pointsOf(D.g); frame(500); } }; // o conteúdo cresceu depois de enquadrado (filme do treino)
   { const n = document.getElementById('narr'); if (n && typeof ResizeObserver === 'function') new ResizeObserver(() => { fitRail(); if (D && D.framed) W.refit(500); }).observe(n); } // a fórmula chega depois do texto e muda a altura do quadro
   addEventListener('resize', () => requestAnimationFrame(() => { if (D) { cabecalho(); alinhaChips(); } fitFaq(); fitRail(); }));
   function dive(name, def) {

@@ -252,8 +252,8 @@
     rail: c => '<div class="rk">COMO APRENDEU</div>' + lista(parte('treino'), c.k), steps: () => parte('treino').map(s => ({ txt: s.txt, tex: s.tex || '', ana: s.ana || null })), faq: c => parte('treino')[c.k].faq || null,
     enter() { const m = mod(); if (!m.sombra) m.sombra = m.cria(); W.treino.abre({ film: m.net.filme, losses: (m.curva = m.curva || suave(m.net.perdas)) }); }, leave() { W.treino.fecha(); },
     build(g, k) {
-      const m = mod(), s = parte('treino')[k], z = P.retrato() ? 1.3 : 1, dyn = new T3.Group(); g.add(dyn); let ult = -1; const antes = W.pickables.slice();
-      const poe = f => { const i = Math.round(f); if (i === ult) return; ult = i; W.clear(dyn); W.pickables = antes.slice(); const q = P.fileira(s.pecas(m.sombra.poe(m.net.filme[i].w), i), P.retrato() ? 9 : 24); q.f(dyn, { det: true, z, fresh: false }); };
+      const m = mod(), s = parte('treino')[k], z = P.retrato() ? 1.3 : 1, dyn = new T3.Group(); g.add(dyn); let ult = -1, larg = 0; const antes = W.pickables.slice();
+      const poe = f => { const i = Math.round(f); if (i === ult) return; ult = i; W.clear(dyn); W.pickables = antes.slice(); const q = P.fileira(s.pecas(m.sombra.poe(m.net.filme[i].w), i), P.retrato() ? 9 : 24); q.f(dyn, { det: true, z, fresh: false }); if (larg && q.w > larg * 1.02) W.remede(); larg = Math.max(larg, q.w); }; // o palpite cresce durante o filme: a câmera abre, para a frase não sair da tela
       W.treino.S.play = false; W.treino.desenha(poe);
     },
     chips(ch, c) { W.treino.timeline(ch); const s = parte('treino')[c.k]; if (s.chips) s.chips(ch, ctx()); if (s.cab && mod().cabecas > 1) range(mod().cabecas).forEach(h => chip(ch, `cabeça ${h + 1}`, () => W.muda({ h }), mod().S.h === h, '#F472B6')); },
