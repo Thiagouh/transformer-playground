@@ -78,7 +78,7 @@
   let flight = null;
   // W.C.touched: a pessoa mexeu na câmera depois do último voo; nesse caso ninguém reenquadra sozinho
   W.fly = (to, dur = 1300) => {
-    C.touched = C.look = false; C.goal = to;
+    C.touched = C.look = false; C.goal = to; vel.set(0, 0, 0); // o resto do impulso do teclado não pode cancelar o voo
     const from = { t: C.t.clone(), r: C.r, th: C.th, ph: C.ph }, t0 = performance.now();
     let dth = to.th - from.th; while (dth > Math.PI) dth -= 2 * Math.PI; while (dth < -Math.PI) dth += 2 * Math.PI;
     // duração e curva fixadas na partida: mudar a velocidade no meio do voo não faz a câmera pular. Se ela já vinha em movimento, só desacelera (não freia e arranca de novo).
@@ -301,7 +301,11 @@
     const t = typeof o.userData.tip === 'function' ? o.userData.tip(hit) : o.userData.tip;
     tip.hidden = !t; tip.textContent = t || ''; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px';
   }
-  function click(e) { const hit = pick(e); if (hit && hit.object.userData.onClick) hit.object.userData.onClick(hit.object, hit); }
+  function click(e) {
+    let hit = pick(e);
+    if (!hit && e.pointerType === 'touch') for (let a = 0; a < 8 && !hit; a++) hit = pick({ clientX: e.clientX + 14 * Math.cos(a * Math.PI / 4), clientY: e.clientY + 14 * Math.sin(a * Math.PI / 4) }); // o dedo é largo: vale a peça mais perto
+    if (hit && hit.object.userData.onClick) { $('#tip').hidden = true; hit.object.userData.onClick(hit.object, hit); }
+  }
 
   /* ---------- LaTeX ---------- */
   W.tex = (el, tex) => {
@@ -380,11 +384,21 @@
     sc.enter(opts);
     document.body.classList.toggle('flat', W.isFlat());
     if (W.updateNav) W.updateNav();
+    W.updateBack();
   };
   // histórico: entrar numa cena guarda de onde viemos; "voltar" retorna ao mesmo passo
   W.hist = [];
-  W.push = (name, opts = {}) => { W.hist.push({ name: W.curName, opts: Object.assign({}, W.curOpts, { step: W.curStep ? W.curStep() : 0, tok: W.S.tok }) }); W.open(name, opts); };
-  W.back = () => { const h = W.hist.pop(); if (!h) { W.open(W.outro() ? 'm_mapa' : 'mapa'); return; } W.open(h.name, h.opts); };
+  W.push = (name, opts = {}) => { if (W.curName === 'mapa' && W.mapState) W.mapReturn = { cur: W.mapState.cur }; W.hist.push({ name: W.curName, opts: Object.assign({}, W.curOpts, { step: W.curStep ? W.curStep() : 0, tok: W.S.tok }) }); W.open(name, opts); };
+  const parada = () => (W.curName === 'm_mapa' ? W.curStep && W.curStep() > 0 : W.curName === 'mapa' && W.mapState.cur >= 0); // no mapa, de perto de uma parada
+  W.back = () => { const h = W.hist.pop(); if (!h && parada()) { if (W.curName === 'mapa') W.mapState.go(-1); else W.H.stepTo(0); return; } if (!h) { W.open(W.outro() ? 'm_mapa' : 'mapa'); return; } if (h.name === 'inicio') { W.inicio(); return; } W.open(h.name, h.opts); };
+  // todo botão de voltar diz para onde leva: o lugar de onde a pessoa veio (sem histórico, o mapa)
+  const DESTINO = { inicio: 'ao início', intro: 'à história', mapa: 'ao mapa', camadas: 'às camadas', camada: 'à camada', espaco: 'ao espaço', treino: 'ao treino', lab: 'ao laboratório', avancado: 'ao avançado', faq: 'às dúvidas' };
+  W.updateBack = () => {
+    const h = W.hist[W.hist.length - 1], perto = parada(), s = 'Voltar ' + (h ? DESTINO[h.name.replace(/^m_/, '')] || 'à etapa' : perto ? 'à visão geral' : 'ao mapa'), tipo = document.body.dataset.scene;
+    document.querySelectorAll('.fbackb').forEach(b => { b.querySelector('span').textContent = s.slice(7); b.setAttribute('aria-label', s); b.title = s + ' (Esc)'; });
+    $('#back').setAttribute('aria-label', s); $('#back').title = s + ' (Esc)';
+    $('#back').hidden = !(tipo === 'dive' || tipo === 'map') || (/^(m_)?mapa$/.test(W.curName) && !h && !perto); // na visão geral, sem ter vindo de outro lugar, não há para onde voltar
+  };
   W.toggleExplain = () => { W.S.explain = !W.S.explain; $('#info').setAttribute('aria-pressed', W.S.explain); document.body.classList.toggle('noexplain', !W.S.explain); $('#info').classList.toggle('on', W.S.explain); if (W.cur && W.cur.onExplain) W.cur.onExplain(); };
 
   /* ---------- laço ---------- */

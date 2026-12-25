@@ -303,6 +303,7 @@
       return false;
     },
   });
+  $('#labback').onclick = () => W.back();
   W.scenes.lab = page('lab'); W.scenes.avancado = page('avancado');
   // o que o Avançado usa daqui: mesmos controles, mesmo desenho, mesma letra
   W.kit = { tx, box, click, plural, best, slider, btn, run, stop, sync, draw, render, narrow, words, PIECE, SW: () => SW, F: () => F, tab: () => (document.body.dataset.scene === 'lab' && set === 'avancado' ? tab : null),
