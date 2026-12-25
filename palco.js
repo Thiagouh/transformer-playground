@@ -111,7 +111,7 @@
     const m = new T3.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
       vertexShader: 'varying vec2 q; varying vec3 n, v; void main(){ q = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
       fragmentShader: `varying vec2 q; varying vec3 n, v; uniform vec3 cor; uniform float opacity, len, t;
-        void main(){ float f = fract(q.x * len / 7.0 - t * .32), onda = exp(-pow((1.0 - f) * 5.0, 1.4)) + .0, luz = .45 + .55 * max(0.0, dot(n, v)); gl_FragColor = vec4(cor * luz * .72 + (cor * .8 + .25) * onda * .8, opacity);
+        void main(){ float f = fract(q.x * len / 7.0 - t * .32), onda = exp(-pow((1.0 - f) * 5.0, 1.4)) * (1.0 - smoothstep(.94, 1.0, f)), luz = .45 + .55 * max(0.0, dot(n, v)); gl_FragColor = vec4(cor * luz * .72 + (cor * .8 + .25) * onda * .8, opacity);
           #include <colorspace_fragment>
         }` });
     Object.defineProperty(m, 'opacity', { get: () => u.opacity.value, set: x => { u.opacity.value = x; } }); return m;

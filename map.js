@@ -372,7 +372,8 @@
     S.stations.forEach((st, k) => { const s = SHORT.find(q => q[0].test(st.name)), l = label(s ? s[1] : st.name.replace(/^Bloco \d+ · /, ''), { size: 1.7, color: st.color, weight: 700 });
       // o rótulo fica acima do cubo que aparece mais alto na tela (a câmera vê de cima, então o que está no fundo sobe)
       const sz = st.wide ? 0.5 : st.lanes ? rowW() / S.spanZ : 1, cz = st.cubes.map(c => c.position.z * sz), z0 = Math.min(0, ...cz), up = Math.max(st.top, ...st.cubes.map((c, j) => c.position.y - cz[j] + z0));
-      l.position.set(0, up + 1.7, z0 / sz); Object.assign(l.userData, { pri: 2, tip: `ir para: ${st.name}`, onClick: () => goBy(k) }); W.pickables.push(l); l.visible = S.cur === -1; st.group.add(l); st.short = l; });
+      l.position.set(0, up + 1.7, z0 / sz); Object.assign(l.userData, { pri: 2, tip: `ir para: ${st.name}`, onClick: () => goBy(k) }); W.pickables.push(l); l.visible = S.cur === -1; st.group.add(l); st.short = l;
+      st.extras.filter(e => e.userData.placa).forEach(e => { Object.assign(e.userData, { tip: `ir para: ${st.name}`, onClick: () => { if (S.cur !== k) goBy(k); } }); W.pickables.push(e); }); });
     // o fio da fila: passa por todas as estações, faz a curva junto com elas e tem uma seta em cada vão
     const A = SNAKE.at, y = -1, V3 = (x, z) => new T3.Vector3(x, y, z);
     const arc = (p, q, t) => (q.turn ? V3(p.x + (q.x - p.x) * Math.sin(t * Math.PI / 2), p.z + (q.z - p.z) * (1 - Math.cos(t * Math.PI / 2))) : p.turn ? V3(q.x + (p.x - q.x) * Math.cos(t * Math.PI / 2), p.z + (q.z - p.z) * Math.sin(t * Math.PI / 2)) : V3(p.x + (q.x - p.x) * t, p.z));

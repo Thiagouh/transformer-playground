@@ -309,7 +309,7 @@
   function pick(e) {
     ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, W.activeCam());
     const objs = W.pickables.filter(o => o.visible && o.parent && (!o.material || o.material.opacity > 0.15) && isShown(o));
-    return ray.intersectObjects(objs, false)[0] || null;
+    const L = ray.intersectObjects(objs, false); return L.find(h => h.object.material && h.object.material.depthTest === false && h.object.userData.onClick) || L[0] || null; // o botão desenhado por cima de tudo também recebe o clique primeiro, mesmo com outra peça na frente dele
   }
   function isShown(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
   let hovered = null;
