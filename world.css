@@ -889,3 +889,41 @@ body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important
 #ntodos{display:flex;align-items:flex-start;gap:10px;margin:8px 0 0;font-size:14px;line-height:1.45;color:#C9D3F5}#ntodos[hidden]{display:none}#ntodos svg{flex:none;width:44px;height:12px;margin-top:4px}
 #ntodos em{font-style:normal}
 @media (max-width:640px){#ntodos{font-size:13px}#ntodos em,#ntodos:not([hidden])~#nana{display:none}}
+
+/* ---------- celular em pé: a cena primeiro ---------- */
+/* Os botões de cima ficam numa fileira que desliza (antes viravam de 3 a 6 fileiras e tomavam a cena); a dúvida e o botão
+   principal vão para a linha do título do quadro (dives.js), que não rola com o texto. */
+@media (max-width:640px) and (orientation:portrait){
+  #topbar .brand{display:none}
+  body[data-modelo]:not([data-modelo=gpt]) #topbar{padding-bottom:4px}
+  body[data-scene] #chips.tc{left:0;right:0;top:98px;transform:none;max-width:none;flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding:2px 10px;gap:6px;scrollbar-width:none;overscroll-behavior-x:contain}
+  body[data-modelo]:not([data-modelo=gpt]) #chips.tc{top:56px}
+  #chips::-webkit-scrollbar{display:none}
+  #chips.mais{-webkit-mask-image:linear-gradient(90deg,#0000,#000 14px,#000 calc(100% - 30px),#0000);mask-image:linear-gradient(90deg,#0000,#000 14px,#000 calc(100% - 30px),#0000)}
+  #chips>*{flex:none}#chips .chip{min-height:36px;padding:5px 13px;font-size:13px}
+  #chips .sep{display:block;width:1px;height:22px;background:#ffffff2e;margin:0 3px;align-self:center}
+  #narr{padding-top:0;max-height:32dvh;gap:5px}
+  #nk{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;width:calc(100% + 24px);margin:0 -12px;padding:7px 8px 6px 12px;background:#0B1124;box-sizing:border-box}
+  #nk .nkt{flex:0 1 auto;min-width:0;line-height:1.2}
+  #nk>span:nth-child(2){flex:none;margin-right:auto}
+  #nk .faqref{position:static;width:36px;height:36px;flex:none;padding:0;justify-content:center;font-size:16px}#nk .faqref[hidden]{display:none}
+  #nk .faqref span{display:none}
+  #narr #nk .enterbtn{margin:0;flex:none;min-height:36px;padding:6px 14px;font-size:13.5px;white-space:nowrap;letter-spacing:normal}
+}
+/* a tabela inteira, aberta com um toque na matriz (modelos.js, W.folha) */
+#folha{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:78dvh;margin:0;padding:0;box-sizing:border-box;border:1px solid #ffffff1f;border-width:1px 0 0;border-radius:18px 18px 0 0;background:#0B1124;color:#EAF0FF;box-shadow:0 -18px 60px #000a}
+#folha[open]{display:flex;flex-direction:column}
+#folha::backdrop{background:#070B1699}
+#folha header{position:relative;padding:14px 60px 10px 16px}
+#folha h2{margin:0;font:600 19px "Space Grotesk","Space Grotesk reserva",sans-serif}
+#folha p{margin:3px 0 0;font-size:13px;color:#AAB4D0}
+#folham{overflow:auto;overscroll-behavior:contain;padding:0 0 max(16px,env(safe-area-inset-bottom))}
+#folha table{border-collapse:separate;border-spacing:3px;padding:0 10px}
+#folha th{font:600 12px "JetBrains Mono",monospace;color:#C9D3F5;padding:4px 7px;white-space:nowrap;text-align:right;background:#0B1124}
+#folha thead th{position:sticky;top:0;z-index:1;text-align:center}
+#folha tbody th{position:sticky;left:0}
+#folha td{min-width:46px;height:30px;padding:0 5px;border-radius:5px;text-align:center;font:600 13px "JetBrains Mono",monospace;color:#fff;text-shadow:0 1px 2px #050814}
+@media (prefers-reduced-motion:no-preference){#folha[open]{animation:folha .24s cubic-bezier(.2,.8,.2,1)}}
+@keyframes folha{from{transform:translateY(24px);opacity:0}}
+/* os desenhos em 2D das camadas do GPT já cabem na largura (lv.js, EW): nada para arrastar, nenhuma borda sumindo */
+@media (max-width:640px){.lvstage{overflow:hidden;padding:6px 2px;-webkit-mask-image:none;mask-image:none}}

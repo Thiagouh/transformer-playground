@@ -13,11 +13,11 @@
   // Uma matriz vira um plano com uma textura de canvas: célula colorida pelo valor (laranja +, azul −),
   // o número dentro e colchetes nas bordas. Células "ainda não calculadas" aparecem vazias.
   function matView(parent, Mx, o = {}) {
-    const rows = Mx.length, cols = Mx[0].length, cs = o.cell || CELL;
-    const P = Math.max(cols, rows) > 24 ? 50 : 100, pad = Math.round(P * 0.42);
-    const cv = document.createElement('canvas'); cv.width = cols * P + pad * 2; cv.height = rows * P + pad * 2;
+    const rows = Mx.length, cols = Mx[0].length, cs = o.cell || CELL, alt = o.alt || 1, ch = cs * alt; // alt: altura da célula sobre a largura (no celular ela é mais baixa, para caber mais linhas com número grande)
+    const P = Math.max(cols, rows) > 24 ? 50 : 100, pad = Math.round(P * 0.42), Q = Math.round(P * alt), padY = Math.round(pad * alt);
+    const cv = document.createElement('canvas'); cv.width = cols * P + pad * 2; cv.height = rows * Q + padY * 2;
     const g = cv.getContext('2d'), tex = new T3.CanvasTexture(cv); tex.colorSpace = T3.SRGBColorSpace; tex.anisotropy = 8;
-    const wW = cols * cs + 2 * pad * cs / P, hW = rows * cs + 2 * pad * cs / P;
+    const wW = cols * cs + 2 * pad * cs / P, hW = rows * ch + 2 * padY * cs / P;
     const grp = new T3.Group(); grp.position.set(o.x || 0, o.y || 0, o.z || 0); parent.add(grp);
     const plane = new T3.Mesh(new T3.PlaneGeometry(wW, hW), new T3.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T3.DoubleSide }));
     grp.add(plane);
@@ -25,39 +25,39 @@
       hlRow: -1, hlCol: -1, hlCell: null, dim: Mx.map(r => r.map(() => 0)), dig: o.dig != null ? o.dig : (cols > 12 ? 1 : 2), special: o.special || null };
     mv.redraw = () => {
       g.clearRect(0, 0, cv.width, cv.height);
-      const fs = Math.round(P * (mv.dig >= 2 ? 0.3 : 0.34));
+      const fs = Math.round(P * (o.fonte || (mv.dig >= 2 ? 0.3 : 0.34)));
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${fs}px "JetBrains Mono",monospace`;
       for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-        const x = pad + j * P, y = pad + i * P, s = mv.shown[i][j], v = mv.vals[i][j];
+        const x = pad + j * P, y = padY + i * Q, s = mv.shown[i][j], v = mv.vals[i][j];
         const sp = mv.special && mv.special(i, j, v);
         if (s > 0) {
           g.globalAlpha = Math.min(1, s) * (mv.dim[i][j] ? 0.28 : 1);
-          g.fillStyle = sp && sp.bg ? sp.bg : css(W.valColor(v, mv.range)); g.beginPath(); g.roundRect(x + 3, y + 3, P - 6, P - 6, P * 0.12); g.fill();
+          g.fillStyle = sp && sp.bg ? sp.bg : css(W.valColor(v, mv.range)); g.beginPath(); g.roundRect(x + 3, y + 3, P - 6, Q - 6, P * 0.12); g.fill();
           g.fillStyle = sp && sp.fg ? sp.fg : '#FFFFFF'; g.lineWidth = Math.max(2, P * 0.05); g.strokeStyle = 'rgba(5,8,20,.75)';
-          const t = sp && sp.text != null ? sp.text : fmt(v, mv.dig); g.strokeText(t, x + P / 2, y + P / 2 + 1); g.fillText(t, x + P / 2, y + P / 2 + 1);
+          const t = sp && sp.text != null ? sp.text : fmt(v, o.fonte && Math.abs(v) >= 9.95 ? 0 : mv.dig); g.strokeText(t, x + P / 2, y + Q / 2 + 1); g.fillText(t, x + P / 2, y + Q / 2 + 1);
         } else {
-          g.globalAlpha = 0.5; g.strokeStyle = '#3A4670'; g.lineWidth = 2; g.setLineDash([6, 6]); g.strokeRect(x + 6, y + 6, P - 12, P - 12); g.setLineDash([]);
+          g.globalAlpha = 0.5; g.strokeStyle = '#3A4670'; g.lineWidth = 2; g.setLineDash([6, 6]); g.strokeRect(x + 6, y + 6, P - 12, Q - 12); g.setLineDash([]);
         }
       }
       g.globalAlpha = 1;
       const hl = (x, y, w, h, c) => { g.strokeStyle = c; g.lineWidth = Math.max(4, P * 0.07); g.beginPath(); g.roundRect(x, y, w, h, P * 0.14); g.stroke(); };
-      if (mv.hlRow >= 0) hl(pad + 1, pad + mv.hlRow * P + 1, cols * P - 2, P - 2, '#FDE68A');
-      if (mv.hlCol >= 0) hl(pad + mv.hlCol * P + 1, pad + 1, P - 2, rows * P - 2, '#FDE68A');
-      if (mv.hlCell) hl(pad + mv.hlCell[1] * P + 1, pad + mv.hlCell[0] * P + 1, P - 2, P - 2, '#FFFFFF');
+      if (mv.hlRow >= 0) hl(pad + 1, padY + mv.hlRow * Q + 1, cols * P - 2, Q - 2, '#FDE68A');
+      if (mv.hlCol >= 0) hl(pad + mv.hlCol * P + 1, padY + 1, P - 2, rows * Q - 2, '#FDE68A');
+      if (mv.hlCell) hl(pad + mv.hlCell[1] * P + 1, padY + mv.hlCell[0] * Q + 1, P - 2, Q - 2, '#FFFFFF');
       // colchetes
       g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(3, P * 0.045);
-      const y0 = pad * 0.55, y1 = cv.height - pad * 0.55, b = pad * 0.45;
+      const y0 = padY * 0.55, y1 = cv.height - padY * 0.55, b = pad * 0.45;
       [[pad * 0.5, 1], [cv.width - pad * 0.5, -1]].forEach(([x, d]) => { g.beginPath(); g.moveTo(x + d * b, y0); g.lineTo(x, y0); g.lineTo(x, y1); g.lineTo(x + d * b, y1); g.stroke(); });
       tex.needsUpdate = true;
     };
     // posição (no referencial do pai) do centro da célula (i, j)
-    mv.at = (i, j, dz = 0.06) => [grp.position.x + (j - (cols - 1) / 2) * cs, grp.position.y - (i - (rows - 1) / 2) * cs, grp.position.z + dz];
+    mv.at = (i, j, dz = 0.06) => [grp.position.x + (j - (cols - 1) / 2) * cs, grp.position.y - (i - (rows - 1) / 2) * ch, grp.position.z + dz];
     mv.left = () => grp.position.x - wW / 2; mv.right = () => grp.position.x + wW / 2; mv.top = () => grp.position.y + hW / 2; mv.bottom = () => grp.position.y - hW / 2;
     mv.reveal = (i, j) => { mv.shown[i][j] = 1; mv.redraw(); };
     mv.showAll = () => { mv.shown = mv.vals.map(r => r.map(() => 1)); mv.redraw(); };
-    if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + (o.colRot ? 0.7 + o.colSize * 0.66 * Math.max(...o.colLabels.map(w => w.length)) : o.colLabels ? 0.95 : 0.5), 0); grp.add(t); mv.titleSp = t; if (o.colRot) mv.head = t.position.y - hW / 2 - 0.5; }
+    if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + (o.colRot ? (o.fonte ? 0.4 : 0.7) + o.colSize * (o.fonte ? 0.42 : 0.66) * Math.max(...o.colLabels.map(w => w.length)) : o.colLabels ? 0.95 : o.tdy || 0.5), 0); grp.add(t); mv.titleSp = t; if (o.colRot) mv.head = t.position.y - hW / 2 - 0.5; }
     mv.labL = 0;
-    if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * cs - i * cs, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
+    if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: o.rowSize || Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * ch - i * ch, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
     if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const l = W.label(w, { size: o.colSize || Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12, 0); if (o.colRot) { l.material.rotation = Math.PI / 2; l.center.set(0, 0.5); } grp.add(l); });
     if (o.shape !== false) { const s = W.label(`${rows} × ${cols}`, { size: 0.26, color: '#7D88AF', mono: true }); s.position.set(0, -hW / 2 - 0.25, 0); grp.add(s); }
     mv.redraw();
@@ -208,29 +208,30 @@
   };
 
   /* ================= arrumação das matrizes na tela ================= */
-  function arruma(g) {
-    const gapX = 1.4;
+  // o.junto: celular em pé, com menos ar entre as matrizes (a oficina dos outros modelos já entrega só um pedaço de cada uma)
+  function arruma(g, o = {}) {
+    const gapX = 1.4, ar = o.junto ? 0.26 : 0.6;
     const fitCell = (cols, room = 26) => Math.max(0.3, Math.min(CELL, room / cols));
     const eqRow = (mats, signs, y = 0) => { // posiciona matrizes da esquerda para a direita com sinais entre elas
       let x = 0; mats.forEach((mv, n) => { if (n) x += mv.labL; mv.grp.position.x = x + mv.w / 2; mv.grp.position.y = y; x += mv.w; if (signs[n]) { x += gapX / 2; sym(g, signs[n], [x, y, 0.05], 0.9); x += gapX / 2; } }); return x;
     };
     // como eqRow, mas empilha na vertical quando isso deixa a cena mais perto do formato da tela (colunas alinhadas ajudam a ver a soma)
     const eqAuto = (mats, signs) => {
-      const gy = 1.2, rowW = mats.reduce((a2, m) => a2 + m.w + m.labL, 0) + gapX * signs.length, rowH = Math.max(...mats.map(m => m.h));
-      const colW = Math.max(...mats.map(m => m.w)), sobe = n => (n ? mats[n].head || 0 : 0), colH = mats.reduce((a2, m, n) => a2 + m.h + 0.6 + sobe(n), 0) + gy * signs.length, asp = freeAspect();
-      if (Math.abs(Math.log(rowW / rowH / asp)) <= Math.abs(Math.log(colW / colH / asp))) return eqRow(mats, signs);
-      let y = 0; mats.forEach((mv, n) => { y -= sobe(n); mv.grp.position.set(0, y - mv.h / 2, 0); y -= mv.h + 0.6; if (signs[n]) { sym(g, signs[n] === '→' ? '↓' : signs[n], [-Math.max(colW / 2 + 0.5, ...mats.slice(n + 1, n + 2).map(q => (q.titleSp ? q.titleSp.scale.x / 2 + 0.5 : 0))), y - gy / 2 + 0.3, 0.05], 0.9); y -= gy; } });
+      const gy = o.junto ? 0.62 : 1.2, rowW = mats.reduce((a2, m) => a2 + m.w + m.labL, 0) + gapX * signs.length, rowH = Math.max(...mats.map(m => m.h));
+      const colW = Math.max(...mats.map(m => m.w)), sobe = n => (n ? mats[n].head || 0 : 0), colH = mats.reduce((a2, m, n) => a2 + m.h + ar + sobe(n), 0) + gy * signs.length, asp = freeAspect();
+      if (!o.junto && Math.abs(Math.log(rowW / rowH / asp)) <= Math.abs(Math.log(colW / colH / asp))) return eqRow(mats, signs);
+      let y = 0; mats.forEach((mv, n) => { y -= sobe(n); mv.grp.position.set(0, y - mv.h / 2, 0); y -= mv.h + ar; if (signs[n]) { sym(g, signs[n] === '→' ? '↓' : signs[n], [-Math.max(colW / 2 + 0.5, ...mats.slice(n + 1, n + 2).map(q => (q.titleSp ? q.titleSp.scale.x / 2 + 0.5 : 0))), y - gy / 2 + (o.junto ? 0.02 : 0.3), 0.05], o.junto ? 0.75 : 0.9); y -= gy; } });
     };
     // A·B = C no arranjo clássico: B fica em cima de C (colunas alinhadas) e A à esquerda de C (linhas alinhadas)
     // No celular em pé, se couber melhor, A vai para cima e os pares (B sobre C) ficam embaixo: a cena fica mais alta que larga
-    const mulLayout = (A, Bs, Cs, gap0 = 1.3) => {
+    const mulLayout = (A, Bs, Cs, gap0 = o.junto ? 0.55 : 1.3) => {
       const gap = gap0 + Math.max(0, ...Cs.map(C => C.head || 0)); // rótulos girados em cima da saída precisam de mais espaço
-      const lab = B => (B.colLab ? 0.3 : 0), pairW = Bs.reduce((a2, B, n) => a2 + Math.max(B.w, Cs[n].w), 0) + gap0 * 1.6 * (Bs.length - 1);
+      const lab = B => (B.colLab ? 0.3 : 0), topo = B => (o.junto ? B.head || 0 : 0), pairW = Bs.reduce((a2, B, n) => a2 + Math.max(B.w, Cs[n].w), 0) + gap0 * 1.6 * (Bs.length - 1);
       const pairH = Math.max(...Bs.map((B, n) => B.h + lab(B) + gap + Cs[n].h)) + 1;
       let stack = false;
       if (W.narrowPortrait) {
         const fr = freeRects(), fit = (w, h) => Math.max(...fr.map(q => Math.min((q.r - q.l) / w, (q.b - q.t) / h)));
-        stack = fit(Math.max(A.w, pairW) + 1.5, A.h + 1 + gap0 * 1.4 + pairH) > fit(A.w + gap0 * 1.3 + pairW + 1.5, Math.max(A.h + 1, pairH));
+        stack = fit(Math.max(A.w, pairW) + 1.5, A.h + 1 + gap0 * 1.4 + pairH + Math.max(...Bs.map(topo))) > fit(A.w + gap0 * 1.3 + pairW + 1.5, Math.max(A.h + 1, pairH));
       }
       if (!stack) {
         A.grp.position.set(0, 0, 0); let x = A.w / 2 + gap0 * 1.3;
@@ -239,7 +240,7 @@
       }
       A.grp.position.set(0, 0, 0); let x = -pairW / 2;
       Bs.forEach((B, n) => {
-        const C = Cs[n], wPair = Math.max(B.w, C.w), yB = -A.h / 2 - gap0 * 1.4 - lab(B) - B.h / 2;
+        const C = Cs[n], wPair = Math.max(B.w, C.w), yB = -A.h / 2 - gap0 * 1.4 - lab(B) - topo(B) - B.h / 2;
         B.grp.position.set(x + wPair / 2, yB, 0); C.grp.position.set(x + wPair / 2, yB - B.h / 2 - gap - C.h / 2, 0); x += wPair + gap0 * 1.6;
       });
     };
@@ -590,7 +591,7 @@
       return h;
     },
     steps: CH.map(ch => ({ txt: STEPS[ch.id].txt, tex: STEPS[ch.id].tex, ana: STEPS[ch.id].ana,
-      act: { label: '↻ repetir a animação', fn: () => W.H.replay() } })),
+      act: { label: '↻ repetir a animação', curto: '↻ repetir', fn: () => W.H.replay() } })),
     build(g, k, fresh, c) {
       stop(); gen++;
       let ms = 0;
