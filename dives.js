@@ -26,16 +26,16 @@
     const a = f.getBoundingClientRect(), b = c.getBoundingClientRect();
     if (b.height > 2 && a.left < b.right + 8 && a.top < b.bottom) f.style.top = Math.round(b.bottom + 8) + 'px';
   }
-  // celular em pé: a dúvida e o botão principal moram na linha do título do quadro, sempre à vista; o texto rola embaixo dela
+  // celular: a dúvida e o botão principal moram na linha do título do quadro, sempre à vista; o texto rola embaixo dela
   function cabecalho() {
     const n = $('#narr'), nk = $('#nk'), f = $('#faqref'), a = $('#nact');
-    if (W.narrowPortrait) { if (f.parentElement !== nk) nk.append(f); if (a.parentElement !== nk) nk.append(a); n.scrollTop = 0; }
+    if (W.celular) { if (f.parentElement !== nk) nk.append(f); if (a.parentElement !== nk) nk.append(a); n.scrollTop = 0; }
     else { if (f.parentElement === nk) n.before(f); if (a.parentElement === nk) $('#nquiz').before(a); }
   }
   // na fileira que desliza, o botão escolhido fica à vista. A posição sobrevive à troca de escolha, para a fileira não pular
   let rolou = 0;
   function alinhaChips() {
-    const c = $('#chips'); if (!W.narrowPortrait) return; c.scrollLeft = rolou;
+    const c = $('#chips'); if (!W.celular) return; c.scrollLeft = rolou;
     const b = c.querySelectorAll('.on'), r = c.getBoundingClientRect(), q = [...b].map(x => x.getBoundingClientRect()), fora = q.findIndex(x => x.left < r.left || x.right > r.right);
     if (q.length === 1 && fora === 0) c.scrollLeft += q[0].left - r.left - (r.width - q[0].width) / 2;
     c.classList.toggle('mais', c.scrollWidth > c.clientWidth + 4);
@@ -101,7 +101,7 @@
     const ana = st.ana !== undefined ? st.ana : (Array.isArray(D.def.ana) ? D.def.ana[D.k] : D.def.ana), at = typeof ana === 'function' ? ana(c) : ana;
     $('#nana').hidden = !at; $('#nanat').textContent = W.dimText(at || '');
     const act = st.act ? (typeof st.act === 'function' ? st.act(c) : st.act) : null, ab = $('#nact');
-    ab.hidden = !act; if (act) { ab.textContent = W.narrowPortrait && act.curto ? act.curto : act.label; ab.setAttribute('aria-label', act.label); ab.onclick = act.fn; }
+    ab.hidden = !act; if (act) { ab.textContent = W.celular && act.curto ? act.curto : act.label; ab.setAttribute('aria-label', act.label); ab.onclick = act.fn; }
     const qz0 = st.quiz ? (typeof st.quiz === 'function' ? st.quiz(c) : st.quiz) : null, qz = qz0 && Object.assign({}, qz0, { q: W.dimText(qz0.q), opts: qz0.opts.map(W.dimText) }), qb = $('#nquiz'); qb.hidden = !qz; qb.replaceChildren();
     if (D.lido !== D.k) { D.lido = D.k; W.chega($('#nk'), $('#ntxt'), $('#ntex'), $('#nana'), $('#nact')); } // só quando o passo muda; trocar de palavra não pisca o texto
     if (qz) { const q = document.createElement('button'); q.className = 'qq'; q.textContent = 'Pergunta rápida ▸'; q.onclick = () => { qb.classList.toggle('open'); q.textContent = qb.classList.contains('open') ? 'Pergunta rápida: ' + qz.q : 'Pergunta rápida ▸'; }; qb.classList.remove('open'); qb.append(q); const fb = document.createElement('div'); fb.className = 'qfb';

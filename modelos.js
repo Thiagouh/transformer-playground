@@ -166,7 +166,7 @@
   const COLS = 16, par = { id: '', i: 0, nomes: null }; // par: qual saída aparece quando só cabe uma (celular)
   const { corta } = C; // no celular em pé cada conta mostra só um pedaço da matriz (layers.js)
   function oficina(g) {
-    const F = !!W.narrowPortrait, A = C.arruma(g, { junto: F }), O = { g, C, A, ms: 0, fino: F };
+    const F = !!W.celular, A = C.arruma(g, { junto: F }), O = { g, C, A, ms: 0, fino: F };
     const mv = (M, o = {}) => {
       if (!F || o.livre) return C.matView(g, M, Object.assign({ tsize: M[0].length > 10 ? 0.95 : 0.66 }, o));
       return C.fina(g, M, o, O);
@@ -204,16 +204,16 @@
   }
   /* ================= a tabela inteira (celular) ================= */
   // Folha que sobe da borda de baixo com todos os números de uma matriz; rola para os lados e para baixo, com os nomes das linhas presos.
-  const folha = $('#folha');
+  const folha = $('#folha'); let aberta = 0;
   W.folha = ({ nome, M, linhas: L, colunas: Co, cor, total, special, range: rg }) => {
     const mx = rg || W.maxAbs(M), nc = M[0].length, cel = (v, i, j) => { const s = (special && special(i, j, v)) || {}, bg = s.bg || '#' + W.valColor(v, mx).getHexString(); return `<td style="background:${bg}${s.fg ? `;color:${s.fg}` : ''}">${s.text != null ? s.text : fmt(v)}</td>`; };
     $('#folhat').textContent = nome; $('#folhat').style.color = cor || '';
     $('#folhas').textContent = `${M.length} ${M.length > 1 ? 'linhas' : 'linha'} × ${total > nc ? `${nc} das ${total}` : nc} colunas${nc > 6 || M.length > 9 ? ' · arraste para ver o resto' : ''}`;
     $('#folham').innerHTML = `<table><thead><tr><th></th>${range(nc).map(j => `<th>${W.esc((Co && Co[j]) || String(j + 1))}</th>`).join('')}</tr></thead><tbody>${M.map((l, i) => `<tr><th>${W.esc((L && L[i]) || String(i + 1))}</th>${l.map((v, j) => cel(v, i, j)).join('')}</tr>`).join('')}</tbody></table>`;
-    folha.showModal(); $('#folham').scrollTo(0, 0);
+    folha.showModal(); aberta = performance.now(); $('#folham').scrollTo(0, 0);
   };
   $('#folhax').onclick = () => folha.close();
-  folha.addEventListener('click', e => { if (e.target === folha) folha.close(); }); // toque fora
+  folha.addEventListener('click', e => { if (e.target === folha && performance.now() - aberta > 350) folha.close(); }); // toque fora; o clique do próprio toque que abriu chega logo depois e não conta
   folha.addEventListener('keydown', e => e.stopPropagation()); // as setas rolam a tabela, não mudam a etapa
 
   W.dive('m_camadas', {

@@ -91,4 +91,18 @@ Focou no que sobrou: rótulos de 9,5 a 10,5 px subiram para 11 px, fórmulas sa�
 - Leitor de tela: nomes e papéis conferidos no código, não com um leitor.
 - Fluidez (quadros por segundo) numa placa de vídeo real.
 - No modelo grande, a “MLP: abre” (48 neurônios) ainda encosta na fileira de cima na visão geral.
-- No celular, os desenhos 2D mais largos ainda pedem rolagem lateral, com aviso.
+- Resolvido em 25/12: no celular, os desenhos 2D das camadas cabem na largura, sem rolagem lateral.
+
+## Celular (2026-12-25)
+
+| o que | antes | depois |
+|---|---|---|
+| Botões de cima, 390 px | 3 a 6 fileiras | 1 fileira que desliza |
+| Números das Camadas | 2 a 6 px | perto de 10 px em pé; tabela inteira num toque |
+| Desenhos 2D do GPT | todos com rolagem lateral | nenhum com rolagem |
+| Segunda visita | treinava de novo | abre o modelo guardado em menos de 1 s |
+| Um passo do treino do DETR | 12,5 ms | 9 ms, com os mesmos pesos até a última casa |
+
+Tamanhos escolhidos de propósito: botões de 36 px de altura, texto do quadro 13,5 px, tabela inteira com 13 px, quadro com até 32% da altura em pé. Menos passos no DETR (800 a 1200) foi testado e descartado: numa das sementes a cobertura caiu de 90% para 42%.
+
+Conferido no Chromium com tela e toque simulados: 390×664, 360×640, 390×844, 844×390, 768×1024 e 1440×900. Falta um aparelho de verdade, em especial Safari no iPhone.
