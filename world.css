@@ -982,3 +982,10 @@ body:not(.noexplain) #dtitle{display:none!important}
   #card h2{font-size:var(--t-sub);margin:0 0 var(--e-4)}
   #card p{font-size:var(--t-ui);margin-bottom:var(--e-8)}
 }
+/* o botão principal fica inteiro: quem some no degradê é o texto logo acima dele */
+#card.more{-webkit-mask-image:none;mask-image:none}
+#card.more #center::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:20px;background:linear-gradient(transparent,var(--painel));pointer-events:none}
+@media (max-height:500px) and (orientation:landscape){
+  #narr{gap:var(--e-4)}
+  .ntex{font-size:var(--t-corpo)}
+}
