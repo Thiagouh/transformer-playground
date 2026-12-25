@@ -59,7 +59,7 @@
   // assim os enquadramentos pensados para o computador continuam cabendo.
   function resize() { renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
     camera.fov = a >= 1 ? 46 : Math.min(76, 2 * Math.atan(Math.tan(23 * Math.PI / 180) / Math.max(0.45, a)) * 180 / Math.PI); camera.updateProjectionMatrix();
-    document.body.classList.toggle('portrait', a < 1); W.narrowPortrait = innerWidth <= 640 && a < 1; }
+    document.body.classList.toggle('portrait', a < 1); W.narrowPortrait = innerWidth <= 640 && a < 1; W.celular = W.narrowPortrait || (innerHeight <= 500 && a > 1); } // celular: em pé ou deitado
   addEventListener('resize', resize); resize();
 
   /* ---------- câmera orbital ---------- */
