@@ -13,11 +13,11 @@
   // Uma matriz vira um plano com uma textura de canvas: célula colorida pelo valor (laranja +, azul −),
   // o número dentro e colchetes nas bordas. Células "ainda não calculadas" aparecem vazias.
   function matView(parent, Mx, o = {}) {
-    const rows = Mx.length, cols = Mx[0].length, cs = o.cell || CELL;
-    const P = Math.max(cols, rows) > 24 ? 50 : 100, pad = Math.round(P * 0.42);
-    const cv = document.createElement('canvas'); cv.width = cols * P + pad * 2; cv.height = rows * P + pad * 2;
+    const rows = Mx.length, cols = Mx[0].length, cs = o.cell || CELL, alt = o.alt || 1, ch = cs * alt; // alt: altura da célula sobre a largura (no celular ela é mais baixa, para caber mais linhas com número grande)
+    const P = Math.max(cols, rows) > 24 ? 50 : 100, pad = Math.round(P * 0.42), Q = Math.round(P * alt), padY = Math.round(pad * alt);
+    const cv = document.createElement('canvas'); cv.width = cols * P + pad * 2; cv.height = rows * Q + padY * 2;
     const g = cv.getContext('2d'), tex = new T3.CanvasTexture(cv); tex.colorSpace = T3.SRGBColorSpace; tex.anisotropy = 8;
-    const wW = cols * cs + 2 * pad * cs / P, hW = rows * cs + 2 * pad * cs / P;
+    const wW = cols * cs + 2 * pad * cs / P, hW = rows * ch + 2 * padY * cs / P;
     const grp = new T3.Group(); grp.position.set(o.x || 0, o.y || 0, o.z || 0); parent.add(grp);
     const plane = new T3.Mesh(new T3.PlaneGeometry(wW, hW), new T3.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T3.DoubleSide }));
     grp.add(plane);
@@ -25,39 +25,39 @@
       hlRow: -1, hlCol: -1, hlCell: null, dim: Mx.map(r => r.map(() => 0)), dig: o.dig != null ? o.dig : (cols > 12 ? 1 : 2), special: o.special || null };
     mv.redraw = () => {
       g.clearRect(0, 0, cv.width, cv.height);
-      const fs = Math.round(P * (mv.dig >= 2 ? 0.3 : 0.34));
+      const fs = Math.round(P * (o.fonte || (mv.dig >= 2 ? 0.3 : 0.34)));
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${fs}px "JetBrains Mono",monospace`;
       for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-        const x = pad + j * P, y = pad + i * P, s = mv.shown[i][j], v = mv.vals[i][j];
+        const x = pad + j * P, y = padY + i * Q, s = mv.shown[i][j], v = mv.vals[i][j];
         const sp = mv.special && mv.special(i, j, v);
         if (s > 0) {
           g.globalAlpha = Math.min(1, s) * (mv.dim[i][j] ? 0.28 : 1);
-          g.fillStyle = sp && sp.bg ? sp.bg : css(W.valColor(v, mv.range)); g.beginPath(); g.roundRect(x + 3, y + 3, P - 6, P - 6, P * 0.12); g.fill();
+          g.fillStyle = sp && sp.bg ? sp.bg : css(W.valColor(v, mv.range)); g.beginPath(); g.roundRect(x + 3, y + 3, P - 6, Q - 6, P * 0.12); g.fill();
           g.fillStyle = sp && sp.fg ? sp.fg : '#FFFFFF'; g.lineWidth = Math.max(2, P * 0.05); g.strokeStyle = 'rgba(5,8,20,.75)';
-          const t = sp && sp.text != null ? sp.text : fmt(v, mv.dig); g.strokeText(t, x + P / 2, y + P / 2 + 1); g.fillText(t, x + P / 2, y + P / 2 + 1);
+          const t = sp && sp.text != null ? sp.text : fmt(v, o.fonte && Math.abs(v) >= 9.95 ? 0 : mv.dig); g.strokeText(t, x + P / 2, y + Q / 2 + 1); g.fillText(t, x + P / 2, y + Q / 2 + 1);
         } else {
-          g.globalAlpha = 0.5; g.strokeStyle = '#3A4670'; g.lineWidth = 2; g.setLineDash([6, 6]); g.strokeRect(x + 6, y + 6, P - 12, P - 12); g.setLineDash([]);
+          g.globalAlpha = 0.5; g.strokeStyle = '#3A4670'; g.lineWidth = 2; g.setLineDash([6, 6]); g.strokeRect(x + 6, y + 6, P - 12, Q - 12); g.setLineDash([]);
         }
       }
       g.globalAlpha = 1;
       const hl = (x, y, w, h, c) => { g.strokeStyle = c; g.lineWidth = Math.max(4, P * 0.07); g.beginPath(); g.roundRect(x, y, w, h, P * 0.14); g.stroke(); };
-      if (mv.hlRow >= 0) hl(pad + 1, pad + mv.hlRow * P + 1, cols * P - 2, P - 2, '#FDE68A');
-      if (mv.hlCol >= 0) hl(pad + mv.hlCol * P + 1, pad + 1, P - 2, rows * P - 2, '#FDE68A');
-      if (mv.hlCell) hl(pad + mv.hlCell[1] * P + 1, pad + mv.hlCell[0] * P + 1, P - 2, P - 2, '#FFFFFF');
+      if (mv.hlRow >= 0) hl(pad + 1, padY + mv.hlRow * Q + 1, cols * P - 2, Q - 2, '#FDE68A');
+      if (mv.hlCol >= 0) hl(pad + mv.hlCol * P + 1, padY + 1, P - 2, rows * Q - 2, '#FDE68A');
+      if (mv.hlCell) hl(pad + mv.hlCell[1] * P + 1, padY + mv.hlCell[0] * Q + 1, P - 2, Q - 2, '#FFFFFF');
       // colchetes
       g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(3, P * 0.045);
-      const y0 = pad * 0.55, y1 = cv.height - pad * 0.55, b = pad * 0.45;
+      const y0 = padY * 0.55, y1 = cv.height - padY * 0.55, b = pad * 0.45;
       [[pad * 0.5, 1], [cv.width - pad * 0.5, -1]].forEach(([x, d]) => { g.beginPath(); g.moveTo(x + d * b, y0); g.lineTo(x, y0); g.lineTo(x, y1); g.lineTo(x + d * b, y1); g.stroke(); });
       tex.needsUpdate = true;
     };
     // posição (no referencial do pai) do centro da célula (i, j)
-    mv.at = (i, j, dz = 0.06) => [grp.position.x + (j - (cols - 1) / 2) * cs, grp.position.y - (i - (rows - 1) / 2) * cs, grp.position.z + dz];
+    mv.at = (i, j, dz = 0.06) => [grp.position.x + (j - (cols - 1) / 2) * cs, grp.position.y - (i - (rows - 1) / 2) * ch, grp.position.z + dz];
     mv.left = () => grp.position.x - wW / 2; mv.right = () => grp.position.x + wW / 2; mv.top = () => grp.position.y + hW / 2; mv.bottom = () => grp.position.y - hW / 2;
     mv.reveal = (i, j) => { mv.shown[i][j] = 1; mv.redraw(); };
     mv.showAll = () => { mv.shown = mv.vals.map(r => r.map(() => 1)); mv.redraw(); };
-    if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + (o.colRot ? 0.7 + o.colSize * 0.66 * Math.max(...o.colLabels.map(w => w.length)) : o.colLabels ? 0.95 : 0.5), 0); grp.add(t); mv.titleSp = t; if (o.colRot) mv.head = t.position.y - hW / 2 - 0.5; }
+    if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + (o.colRot ? (o.fonte ? 0.4 : 0.7) + o.colSize * (o.fonte ? 0.42 : 0.66) * Math.max(...o.colLabels.map(w => w.length)) : o.colLabels ? 0.95 : o.tdy || 0.5), 0); grp.add(t); mv.titleSp = t; if (o.colRot) mv.head = t.position.y - hW / 2 - 0.5; }
     mv.labL = 0;
-    if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * cs - i * cs, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
+    if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: o.rowSize || Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * ch - i * ch, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
     if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const l = W.label(w, { size: o.colSize || Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12, 0); if (o.colRot) { l.material.rotation = Math.PI / 2; l.center.set(0, 0.5); } grp.add(l); });
     if (o.shape !== false) { const s = W.label(`${rows} × ${cols}`, { size: 0.26, color: '#7D88AF', mono: true }); s.position.set(0, -hW / 2 - 0.25, 0); grp.add(s); }
     mv.redraw();
@@ -195,7 +195,7 @@
     qkv: { txt: c => `Três multiplicações de matriz, com a mesma entrada: X̂·W_Q dá as perguntas (Q), X̂·W_K as etiquetas (K) e X̂·W_V os conteúdos (V) da cabeça ${c.h + 1}. Cada célula da saída é o produto de uma linha de X̂ (amarela) por uma coluna dos pesos.`, tex: c => `Q = \\hat X W_Q,\\quad K = \\hat X W_K,\\quad V = \\hat X W_V \\qquad W \\in \\mathbb{R}^{${c.L.attnIn[0].length}\\times ${c.L.heads[c.h].dk}}`, ana: 'Cada palavra preenche três cartões: o que procura (Q), como se descreve (K) e o que tem a oferecer (V).' },
     sc: { txt: c => `Agora cada pergunta é comparada com cada etiqueta: a nota S[i][j] é o produto escalar entre a linha i de Q e a coluna j de Kᵀ, dividido por ${sq(c).replace(/\\sqrt\{(\d+)\}/, '√$1')}. A grade ${c.T}×${c.T} que se forma é o padrão de atenção, antes da máscara.`, tex: c => `S = \\frac{Q K^{\\top}}{${sq(c)}}`, ana: 'Uma rodada de “com quem eu combino?”: cada palavra dá uma nota para cada outra.' },
     sm: { txt: 'Duas coisas acontecem em cada linha. Primeiro a máscara causal: as notas acima da diagonal (palavras do futuro) viram −∞, porque o modelo prevê da esquerda para a direita. Depois o softmax: e^nota dividido pela soma, então cada linha vira uma lista de pesos entre 0 e 1 que somam 1.', tex: 'A_{ij} = \\frac{e^{S_{ij}}}{\\sum_{k\\le i} e^{S_{ik}}},\\qquad S_{ij}=-\\infty \\text{ para } j>i', ana: 'Cada palavra divide 100% da sua atenção entre ela mesma e as palavras anteriores.' },
-    mix: { txt: c => `A saída da cabeça é A·V: a linha de cada palavra é uma média ponderada das linhas de V, com os pesos da sua linha em A. Bolinhas maiores = peso maior. Assim “${c.words[c.T - 1]}” puxa informação das palavras para onde mais olhou.`, tex: c => { const a = c.L.heads[c.h].A[c.T - 1]; return `O[${c.T}] = ${a.map((x, j) => `${fmt(x, 2)}\\,V[${j + 1}]`).join(' + ')}`; }, ana: 'Um ponche: cada palavra mistura os sucos das outras na proporção que escolheu.' },
+    mix: { txt: c => `A saída da cabeça é A·V: a linha de cada palavra é uma média ponderada das linhas de V, com os pesos da sua linha em A. Bolinhas maiores = peso maior. Assim “${c.words[c.T - 1]}” puxa informação das palavras para onde mais olhou.`, tex: c => { const a = c.L.heads[c.h].A[c.T - 1]; const L3 = a.map((x, j) => [x, j]), mais = W.celular && a.length > 3; if (mais) L3.sort((p, q) => q[0] - p[0]).splice(3); return `O[${c.T}] = ${L3.map(([x, j]) => `${fmt(x, 2)}\\,V[${j + 1}]`).join(' + ')}${mais ? ' + \\cdots' : ''}`; }, ana: 'Um ponche: cada palavra mistura os sucos das outras na proporção que escolheu.' },
     wo: { txt: c => `As ${c.L.heads.length} cabeças trabalharam em paralelo, cada uma entregando ${c.L.heads[0].dk} números por palavra. As saídas são coladas lado a lado e multiplicadas por W_O (mais o viés b_O), voltando a ${c.L.in[0].length} números por palavra. Esse resultado é o ajuste ΔX que a atenção propõe.`, tex: c => `\\Delta X_{\\text{at}} = [O_1 \\,|\\, \\dots \\,|\\, O_{${c.L.heads.length}}]\\, W_O + b_O`, ana: 'Vários conselheiros escrevem notas curtas; W_O resume todas num único recado.' },
     r1: { txt: 'Conexão residual: o ajuste da atenção é SOMADO ao vetor que entrou no bloco, não o substitui. É por isso que a informação original nunca se perde ao longo da pilha.', tex: 'X\' = X + \\Delta X_{\\text{at}}', ana: 'Um caderno: cada camada escreve uma anotação a lápis por cima, sem apagar o que já estava lá.' },
     n2: { txt: 'De novo a LayerNorm, agora com γ e β próprios, preparando a entrada da MLP.', tex: '\\hat X\' = \\mathrm{LN}_2(X\')', ana: 'Ajustar o volume de novo, antes da próxima conversa.' },
@@ -208,29 +208,30 @@
   };
 
   /* ================= arrumação das matrizes na tela ================= */
-  function arruma(g) {
-    const gapX = 1.4;
+  // o.junto: celular em pé, com menos ar entre as matrizes (a oficina dos outros modelos já entrega só um pedaço de cada uma)
+  function arruma(g, o = {}) {
+    const gapX = 1.4, ar = o.junto ? 0.26 : 0.6;
     const fitCell = (cols, room = 26) => Math.max(0.3, Math.min(CELL, room / cols));
     const eqRow = (mats, signs, y = 0) => { // posiciona matrizes da esquerda para a direita com sinais entre elas
       let x = 0; mats.forEach((mv, n) => { if (n) x += mv.labL; mv.grp.position.x = x + mv.w / 2; mv.grp.position.y = y; x += mv.w; if (signs[n]) { x += gapX / 2; sym(g, signs[n], [x, y, 0.05], 0.9); x += gapX / 2; } }); return x;
     };
     // como eqRow, mas empilha na vertical quando isso deixa a cena mais perto do formato da tela (colunas alinhadas ajudam a ver a soma)
     const eqAuto = (mats, signs) => {
-      const gy = 1.2, rowW = mats.reduce((a2, m) => a2 + m.w + m.labL, 0) + gapX * signs.length, rowH = Math.max(...mats.map(m => m.h));
-      const colW = Math.max(...mats.map(m => m.w)), sobe = n => (n ? mats[n].head || 0 : 0), colH = mats.reduce((a2, m, n) => a2 + m.h + 0.6 + sobe(n), 0) + gy * signs.length, asp = freeAspect();
-      if (Math.abs(Math.log(rowW / rowH / asp)) <= Math.abs(Math.log(colW / colH / asp))) return eqRow(mats, signs);
-      let y = 0; mats.forEach((mv, n) => { y -= sobe(n); mv.grp.position.set(0, y - mv.h / 2, 0); y -= mv.h + 0.6; if (signs[n]) { sym(g, signs[n] === '→' ? '↓' : signs[n], [-Math.max(colW / 2 + 0.5, ...mats.slice(n + 1, n + 2).map(q => (q.titleSp ? q.titleSp.scale.x / 2 + 0.5 : 0))), y - gy / 2 + 0.3, 0.05], 0.9); y -= gy; } });
+      const gy = o.junto ? 0.62 : 1.2, rowW = mats.reduce((a2, m) => a2 + m.w + m.labL, 0) + gapX * signs.length, rowH = Math.max(...mats.map(m => m.h));
+      const colW = Math.max(...mats.map(m => m.w)), sobe = n => (n ? mats[n].head || 0 : 0), colH = mats.reduce((a2, m, n) => a2 + m.h + ar + sobe(n), 0) + gy * signs.length, asp = freeAspect();
+      if (!o.junto && Math.abs(Math.log(rowW / rowH / asp)) <= Math.abs(Math.log(colW / colH / asp))) return eqRow(mats, signs);
+      let y = 0; mats.forEach((mv, n) => { y -= sobe(n); mv.grp.position.set(0, y - mv.h / 2, 0); y -= mv.h + ar; if (signs[n]) { sym(g, signs[n] === '→' ? '↓' : signs[n], [-Math.max(colW / 2 + 0.5, ...mats.slice(n + 1, n + 2).map(q => (q.titleSp ? q.titleSp.scale.x / 2 + 0.5 : 0))), y - gy / 2 + (o.junto ? 0.02 : 0.3), 0.05], o.junto ? 0.75 : 0.9); y -= gy; } });
     };
     // A·B = C no arranjo clássico: B fica em cima de C (colunas alinhadas) e A à esquerda de C (linhas alinhadas)
     // No celular em pé, se couber melhor, A vai para cima e os pares (B sobre C) ficam embaixo: a cena fica mais alta que larga
-    const mulLayout = (A, Bs, Cs, gap0 = 1.3) => {
+    const mulLayout = (A, Bs, Cs, gap0 = o.junto ? 0.55 : 1.3) => {
       const gap = gap0 + Math.max(0, ...Cs.map(C => C.head || 0)); // rótulos girados em cima da saída precisam de mais espaço
-      const lab = B => (B.colLab ? 0.3 : 0), pairW = Bs.reduce((a2, B, n) => a2 + Math.max(B.w, Cs[n].w), 0) + gap0 * 1.6 * (Bs.length - 1);
+      const lab = B => (B.colLab ? 0.3 : 0), topo = B => (o.junto ? B.head || 0 : 0), pairW = Bs.reduce((a2, B, n) => a2 + Math.max(B.w, Cs[n].w), 0) + gap0 * 1.6 * (Bs.length - 1);
       const pairH = Math.max(...Bs.map((B, n) => B.h + lab(B) + gap + Cs[n].h)) + 1;
       let stack = false;
       if (W.narrowPortrait) {
         const fr = freeRects(), fit = (w, h) => Math.max(...fr.map(q => Math.min((q.r - q.l) / w, (q.b - q.t) / h)));
-        stack = fit(Math.max(A.w, pairW) + 1.5, A.h + 1 + gap0 * 1.4 + pairH) > fit(A.w + gap0 * 1.3 + pairW + 1.5, Math.max(A.h + 1, pairH));
+        stack = fit(Math.max(A.w, pairW) + 1.5, A.h + 1 + gap0 * 1.4 + pairH + Math.max(...Bs.map(topo))) > fit(A.w + gap0 * 1.3 + pairW + 1.5, Math.max(A.h + 1, pairH));
       }
       if (!stack) {
         A.grp.position.set(0, 0, 0); let x = A.w / 2 + gap0 * 1.3;
@@ -239,27 +240,53 @@
       }
       A.grp.position.set(0, 0, 0); let x = -pairW / 2;
       Bs.forEach((B, n) => {
-        const C = Cs[n], wPair = Math.max(B.w, C.w), yB = -A.h / 2 - gap0 * 1.4 - lab(B) - B.h / 2;
+        const C = Cs[n], wPair = Math.max(B.w, C.w), yB = -A.h / 2 - gap0 * 1.4 - lab(B) - topo(B) - B.h / 2;
         B.grp.position.set(x + wPair / 2, yB, 0); C.grp.position.set(x + wPair / 2, yB - B.h / 2 - gap - C.h / 2, 0); x += wPair + gap0 * 1.6;
       });
     };
     return { gapX, fitCell, eqRow, eqAuto, mulLayout };
   }
 
+  // No celular em pé, uma matriz de 17 × 16 virava números de 2 a 4 px. Cada conta mostra só um pedaço dela, com números de 10 px,
+  // o título diz o tamanho de verdade ("X (17 × 16)") e um toque abre a tabela inteira (W.folha).
+  const FINO = { cell: 0.7, alt: 0.7, fonte: 0.35, dig: 1, rowSize: 0.4, tsize: 0.5, tdy: 0.24, shape: false };
+  // corta em L linhas e K colunas e guarda a matriz inteira
+  const corta = (M, L, K) => { const c = M.slice(0, L).map(l => l.slice(0, K)); c.cheia = M.cheia || M; return c; };
+  const DE = / · (\d+) de (\d+)$/; // título de matriz que já veio cortada do módulo
+  // O.falta avisa a cena que alguma tabela ficou cortada
+  function fina(g, M, o = {}, O = {}) {
+    const T = M.cheia || M, nome = (o.title || '').replace(DE, ''), v = DE.exec(o.title || ''), col = v ? +v[2] : T[0].length, falta = T.length > M.length || col > M[0].length, cl = o.colLabels && o.colLabels.slice(0, M[0].length), maior = cl ? Math.max(...cl.map(s => s.length)) : 0, deitado = cl && maior <= 6;
+    const q = Object.assign({}, FINO, o, { cell: FINO.cell, tsize: FINO.tsize, title: o.title && nome + (falta ? ` (${T.length} × ${col})` : '') }, o.rowLabels ? { rowLabels: o.rowLabels.slice(0, M.length) } : {}, cl ? { colLabels: cl, colSize: deitado ? Math.min(0.42, 1.6 / Math.max(...cl.map(s => s.length))) : Math.max(...cl.map(s => s.length)) > 9 ? 0.36 : 0.42 } : {}, deitado ? { colRot: false, tdy: 0.5 } : cl ? { colRot: true } : {});
+    const m = matView(g, M, q); if (deitado) m.head = 0.6; if (falta) O.falta = true;
+    m.plane.userData.tip = 'ver a tabela inteira'; m.plane.userData.onClick = () => W.folha({ nome: nome || 'tabela', M: T, linhas: o.rowLabels, colunas: o.colLabels, cor: o.tcol, total: v ? +v[2] : 0, special: o.special, range: o.range }); W.pickables.push(m.plane); return m;
+  }
+  function aviso(falta) { const p = document.querySelector('#ntodos'); p.hidden = !falta; if (!falta) return; p.querySelector('svg').innerHTML = '<rect x="1" y="1" width="42" height="10" rx="2" fill="none" stroke="#7D88AF"/><rect x="1" y="1" width="16" height="6" rx="2" fill="#FDE68A"/>'; p.querySelector('span').textContent = 'Toque numa tabela para ver inteira.'; }
+
   /* ================= cenas de cada capítulo ================= */
   const words = c => c.words;
   // MLP larga (modelo grande: 48 neurônios): mostra os 16 primeiros, para os números continuarem legíveis
-  const NEUR = 16, cut = M2 => M2.map(r => r.slice(0, NEUR)), some = n => (n > NEUR ? ` · ${NEUR} de ${n} neurônios` : '');
+  const NEUR = 16, cut = M2 => (W.celular ? M2 : M2.map(r => r.slice(0, NEUR))), some = n => (n > NEUR && !W.celular ? ` · ${NEUR} de ${n} neurônios` : '');
   const best12 = c => { const z = c.tr.logits[c.T - 1]; return z.map((_, j) => j).sort((a, b) => z[b] - z[a]).slice(0, 12); };
+  let saidas = null, qual = 0; // celular em pé: Q, K e V aparecem um por vez, e estes são os botões que trocam
   function build(g, k, c) {
     const id = CH[k].id, L = c.L, tr = c.tr, h = Math.min(c.h, (L ? L.heads.length : 1) - 1);
-    let ms = 0; const { gapX, fitCell, eqRow, eqAuto, mulLayout } = arruma(g);
+    const F = !!W.celular, O_ = { falta: false }; // F: celular, só um pedaço de cada tabela, com números grandes
+    let ms = 0; const { gapX, fitCell, eqRow, eqAuto, mulLayout } = arruma(g, { junto: F });
+    const mat = (Mx, o) => (F ? fina(g, Mx, o, O_) : matView(g, Mx, o)), ped = (Mx, l, k2) => (F ? corta(Mx, l, k2) : Mx);
+    saidas = null;
     switch (id) {
       case 'emb': {
         // a tabela vai em duas colunas de meia altura: uma coluna só, com todas as palavras, ficaria pequena demais para ler
-        const Em = W.S.model.E, vis = W.vis(), half = Math.ceil(vis.length / 2), cs = Math.min(0.62, 7 / Em[0].length);
-        const Et = [0, 1].map(n => matView(g, vis.slice(n * half, (n + 1) * half).map(w => Em[w]), { cell: cs, rowLabels: vis.slice(n * half, (n + 1) * half).map(w => V[w]), rowCol: '#8A94B8', dig: 1, shape: false, range: W.maxAbs(Em) }));
-        const X0 = matView(g, tr.X0, { title: 'X₀', rowLabels: words(c), hidden: true, tcol: '#E2E8F0' });
+        const Em = W.S.model.E, vis = F ? [...new Set(c.ids.slice(0, 3).concat(W.vis()))].slice(0, 6) : W.vis(), half = F ? vis.length : Math.ceil(vis.length / 2), cs = Math.min(0.62, 7 / Em[0].length);
+        const Et = (F ? [0] : [0, 1]).map(n => mat(ped(vis.slice(n * half, (n + 1) * half).map(w => Em[w]), 6, 8), { cell: cs, rowLabels: vis.slice(n * half, (n + 1) * half).map(w => V[w]), rowCol: '#8A94B8', dig: 1, shape: false, range: W.maxAbs(Em) }));
+        const X0 = mat(ped(tr.X0, 3, 8), { title: 'X₀', rowLabels: words(c), hidden: true, tcol: '#E2E8F0' });
+        if (F) {
+          const topo = Et[0].top(); sym(g, `E · ${vis.length} das ${Em.length} linhas`, [0, topo + 0.3, 0], 0.5, '#A78BFA');
+          sym(g, '↓', [-1.6, Et[0].bottom() - 0.42, 0], 0.7); X0.grp.position.set(0, Et[0].bottom() - 0.8 - X0.h / 2, 0);
+          c.ids.slice(0, 3).forEach((w, i) => { const l = vis.indexOf(w), d0 = i * 700; later(d0, () => { Et[0].hlRow = l; Et[0].redraw(); }); fly(g, Et[0].at(l, 3.5), X0.at(i, 3.5), W.tokColor(i), 0.12, d0, 600, () => { X0.shown[i] = X0.shown[i].map(() => 1); X0.redraw(); }); });
+          ms = Math.min(3, c.T) * 700 + 800; later(ms, () => { Et[0].hlRow = -1; Et[0].redraw(); });
+          break;
+        }
         const x1 = Et[0].w / 2 + 0.6 + Et[1].labL + Et[1].w / 2; Et[1].grp.position.set(x1, (Et[0].h - Et[1].h) / 2, 0);
         sym(g, vis.length < Em.length ? `E · ${vis.length} das ${Em.length} linhas` : 'E · uma linha por palavra', [x1 / 2, Et[0].top() + 0.6, 0], 0.55, '#A78BFA');
         // X₀ à direita da tabela (computador, celular deitado) ou embaixo dela (celular em pé), o que deixar a cena maior
@@ -275,16 +302,16 @@
         break;
       }
       case 'pos': {
-        const A = matView(g, tr.X0, { title: 'X₀', rowLabels: words(c) }), B = matView(g, tr.P, { title: 'P (posições)', rowLabels: c.words.map((_, i) => `pos ${i}`), tcol: '#FACC15' }), C = matView(g, tr.X, { title: 'X', hidden: true });
+        const A = mat(ped(tr.X0, 3, 8), { title: 'X₀', rowLabels: words(c) }), B = mat(ped(tr.P, 3, 8), { title: 'P (posições)', rowLabels: c.words.map((_, i) => `pos ${i}`), tcol: '#FACC15' }), C = mat(ped(tr.X, 3, 8), { title: 'X', hidden: true });
         eqAuto([A, B, C], ['+', '=']); ms = animAdd(g, A, B, C); break;
       }
       case 'n1': case 'n2': {
-        const src = id === 'n1' ? L.in : L.res1, dst = id === 'n1' ? L.attnIn : L.mlpIn, ln = id === 'n1' ? L.ln1 : L.ln2;
-        const A = matView(g, src, { title: id === 'n1' ? 'X (entrada do bloco)' : 'X\' (depois da atenção)', rowLabels: words(c) });
-        const B = matView(g, src, { title: 'LayerNorm, linha a linha', rowLabels: words(c), tcol: '#C4B5FD', range: W.maxAbs(src) });
+        const src = ped(id === 'n1' ? L.in : L.res1, 3, 6), dst = ped(id === 'n1' ? L.attnIn : L.mlpIn, 3, 6), ln = id === 'n1' ? L.ln1 : L.ln2;
+        const A = mat(src, { title: id === 'n1' ? 'X (entrada do bloco)' : 'X\' (depois da atenção)', rowLabels: words(c) });
+        const B = mat(src, { title: 'LayerNorm, linha a linha', rowLabels: words(c), tcol: '#C4B5FD', range: W.maxAbs(src) });
         eqAuto([A, B], ['→']);
         const stats = [];
-        if (ln && ln.rows) ln.rows.forEach((r, i) => { const s = W.label(`μ ${fmt(r.mean, 2)}  σ ${fmt(r.std, 2)}`, { size: 0.26, color: '#C4B5FD', mono: true }); s.position.set(B.right() + 1.6, B.at(i, 0)[1], 0.05); s.visible = false; g.add(s); stats.push(s); });
+        if (ln && ln.rows) ln.rows.slice(0, B.rows).forEach((r, i) => { const s = W.label(`μ ${fmt(r.mean, 2)}  σ ${fmt(r.std, 2)}`, { size: F ? 0.36 : 0.26, color: '#C4B5FD', mono: true }); s.position.set(B.right() + (F ? s.scale.x / 2 + 0.15 : 1.6), B.at(i, 0)[1], 0.05); s.visible = false; g.add(s); stats.push(s); });
         ms = animMorph(B, src, dst, { rangeTo: W.maxAbs(dst), onRow: i => { if (stats[i]) stats[i].visible = true; } });
         break;
       }
@@ -292,41 +319,42 @@
         const hd = L.heads[h], cs = fitCell(L.attnIn[0].length + 3 * hd.dk, 24);
         const names = [['W_Q', 'Wq', 'Q', '#22D3EE'], ['W_K', 'Wk', 'K', '#F59E0B'], ['W_V', 'Wv', 'V', '#34D399']];
         const blk = W.S.model.blocks[c.l].heads[h];
-        const Xn = matView(g, L.attnIn, { title: 'X̂ (entrada normalizada)', rowLabels: words(c), cell: cs });
-        const Ws = names.map(n => matView(g, blk[n[1]], { title: `${n[0]} · cabeça ${h + 1}`, tcol: n[3], cell: cs }));
-        const Os = names.map(n => matView(g, hd[n[2]], { title: n[2], tcol: n[3], hidden: true, cell: cs }));
+        if (F) { saidas = names.map(n => [n[2], n[3]]); names.splice(0, 3, names[Math.min(qual, 2)]); }
+        const Xn = mat(ped(L.attnIn, 4, 4), { title: 'X̂ (entrada normalizada)', rowLabels: words(c), cell: cs });
+        const Ws = names.map(n => mat(ped(blk[n[1]], 4, 5), { title: `${n[0]} · cabeça ${h + 1}`, tcol: n[3], cell: cs }));
+        const Os = names.map(n => mat(ped(hd[n[2]], 4, 5), { title: n[2], tcol: n[3], hidden: true, cell: cs }));
         mulLayout(Xn, Ws, Os);
         let t = 0; names.forEach((_, n) => { t = animMatmul(g, Xn, Ws[n], Os[n], { delay: t, rowMs: n === 0 ? undefined : 420 }); });
         ms = t; break;
       }
       case 'sc': {
         const hd = L.heads[h], cs = fitCell(hd.dk + c.T, 20);
-        const Q = matView(g, hd.Q, { title: `Q · cabeça ${h + 1}`, rowLabels: words(c), tcol: '#22D3EE', cell: cs });
-        const Kt = matView(g, E.transpose(hd.K), { title: 'Kᵀ', colLabels: c.words, colCol: j => W.tokColor(j), tcol: '#F59E0B', cell: cs }); Kt.colLab = 1;
-        const S = matView(g, hd.Ss, { title: `S = Q·Kᵀ / √${hd.dk}`, hidden: true, tcol: '#F472B6', cell: cs });
+        const Q = mat(ped(hd.Q, 5, 4), { title: `Q · cabeça ${h + 1}`, rowLabels: words(c), tcol: '#22D3EE', cell: cs });
+        const Kt = mat(ped(E.transpose(hd.K), 4, 5), { title: 'Kᵀ', colLabels: c.words, colCol: j => W.tokColor(j), tcol: '#F59E0B', cell: cs }); Kt.colLab = 1;
+        const S = mat(ped(hd.Ss, 5, 5), { title: `S = Q·Kᵀ / √${hd.dk}`, hidden: true, tcol: '#F472B6', cell: cs });
         mulLayout(Q, [Kt], [S]);
         ms = animMatmul(g, Q, Kt, S); break;
       }
       case 'sm': {
-        const hd = L.heads[h], T = c.T;
-        const A = hd.A, mvState = { masked: false };
-        const S = matView(g, hd.Ss, { title: 'notas S', rowLabels: words(c), colLabels: c.words, colCol: j => W.tokColor(j), tcol: '#F472B6',
+        const hd = L.heads[h], T = F ? Math.min(5, c.T) : c.T;
+        const A = F ? corta(hd.A, 5, 5) : hd.A, mvState = { masked: false };
+        const S = mat(ped(hd.Ss, 5, 5), { title: 'notas S', rowLabels: words(c), colLabels: c.words, colCol: j => W.tokColor(j), tcol: '#F472B6',
           special: (i, j, v) => (j > i && mvState.masked ? { text: '−∞', bg: '#1B1030', fg: '#7C6A9A' } : null) });
-        const P = matView(g, A, { title: `A = softmax por linha · cabeça ${h + 1}`, rowLabels: words(c), colLabels: c.words, colCol: j => W.tokColor(j), hidden: true, tcol: '#F472B6', range: 1,
+        const P = mat(A, { title: F ? 'A' : `A = softmax por linha · cabeça ${h + 1}`, rowLabels: F ? null : words(c), colLabels: c.words, colCol: j => W.tokColor(j), hidden: true, tcol: '#F472B6', range: 1,
           special: (i, j) => (j > i ? { text: '0', bg: '#121a33', fg: '#4A5578' } : null) });
-        eqAuto([S, P], ['→']);
-        const sums = A.map((r, i) => { const s = W.label(`Σ = ${fmt(r.reduce((a, b) => a + b, 0), 2)}`, { size: 0.28, color: '#A7F3D0', mono: true }); s.position.set(P.right() + 1.0, P.at(i, 0)[1], 0.05); s.visible = false; g.add(s); return s; });
+        if (F) eqRow([S, P], ['→']); else eqAuto([S, P], ['→']);
+        const sums = (F ? [] : A).map((r, i) => { const s = W.label(`Σ = ${fmt(r.reduce((a, b) => a + b, 0), 2)}`, { size: 0.28, color: '#A7F3D0', mono: true }); s.position.set(P.right() + 1.0, P.at(i, 0)[1], 0.05); s.visible = false; g.add(s); return s; });
         later(300, () => { mvState.masked = true; S.redraw(); });
         const rowMs = Math.min(900, 3800 / T);
-        for (let i = 0; i < T; i++) { const d = 1300 + i * rowMs; later(d, () => { S.hlRow = i; S.redraw(); P.hlRow = i; P.redraw(); }); for (let j = 0; j <= i; j++) fly(g, S.at(i, j), P.at(i, j), '#F472B6', 0.05 + 0.1 * A[i][j], d, 520); later(d + 540, () => { P.shown[i] = P.shown[i].map(() => 1); P.redraw(); sums[i].visible = true; }); }
+        for (let i = 0; i < T; i++) { const d = 1300 + i * rowMs; later(d, () => { S.hlRow = i; S.redraw(); P.hlRow = i; P.redraw(); }); for (let j = 0; j <= i; j++) fly(g, S.at(i, j), P.at(i, j), '#F472B6', 0.05 + 0.1 * A[i][j], d, 520); later(d + 540, () => { P.shown[i] = P.shown[i].map(() => 1); P.redraw(); if (sums[i]) sums[i].visible = true; }); }
         ms = 1300 + T * rowMs + 700; later(ms, () => { S.hlRow = P.hlRow = -1; S.redraw(); P.redraw(); });
         break;
       }
       case 'mix': {
-        const hd = L.heads[h], T = c.T, cs = fitCell(T + hd.dk, 20);
-        const A = matView(g, hd.A, { title: 'A (pesos da atenção)', rowLabels: words(c), colLabels: c.words, colCol: j => W.tokColor(j), range: 1, tcol: '#F472B6', cell: cs, special: (i, j) => (j > i ? { text: '0', bg: '#121a33', fg: '#4A5578' } : null) });
-        const Vm = matView(g, hd.V, { title: 'V', rowLabels: words(c), tcol: '#34D399', cell: cs });
-        const O = matView(g, hd.O, { title: `O = A·V · cabeça ${h + 1}`, hidden: true, tcol: '#34D399', cell: cs });
+        const hd = L.heads[h], T = F ? Math.min(4, c.T) : c.T, cs = fitCell(T + hd.dk, 20);
+        const A = mat(ped(hd.A, 4, 4), { title: F ? 'A' : 'A (pesos da atenção)', rowLabels: words(c), colLabels: c.words, colCol: j => W.tokColor(j), range: 1, tcol: '#F472B6', cell: cs, special: (i, j) => (j > i ? { text: '0', bg: '#121a33', fg: '#4A5578' } : null) });
+        const Vm = mat(ped(hd.V, 4, 4), { title: 'V', rowLabels: F ? null : words(c), tcol: '#34D399', cell: cs });
+        const O = mat(ped(hd.O, 4, 4), { title: `O = A·V · cabeça ${h + 1}`, hidden: true, tcol: '#34D399', cell: cs });
         mulLayout(A, [Vm], [O]);
         const rowMs = Math.min(1300, 5200 / T);
         for (let i = 0; i < T; i++) {
@@ -340,30 +368,30 @@
       }
       case 'wo': {
         const dk = L.heads[0].dk, cs = fitCell(L.concat[0].length + L.attnOut[0].length);
-        const Cc = matView(g, L.concat, { title: 'cabeças coladas', rowLabels: words(c), colLabels: L.concat[0].map((_, j) => (j % dk === 0 ? `c${Math.floor(j / dk) + 1}` : '')), colCol: j => W.HEADCOL[Math.floor(j / dk) % W.HEADCOL.length], cell: cs });
-        const Wo = matView(g, W.S.model.blocks[c.l].Wo, { title: 'W_O', tcol: '#FB923C', cell: cs });
-        const D = matView(g, L.attnOut, { title: 'ΔX da atenção = ·W_O + b_O', hidden: true, tcol: '#FB923C', cell: cs });
+        const Cc = mat(ped(L.concat, 3, 4), { title: 'cabeças coladas', rowLabels: words(c), colLabels: L.concat[0].map((_, j) => (j % dk === 0 ? `c${Math.floor(j / dk) + 1}` : '')), colCol: j => W.HEADCOL[Math.floor(j / dk) % W.HEADCOL.length], cell: cs });
+        const Wo = mat(ped(W.S.model.blocks[c.l].Wo, 4, 5), { title: 'W_O', tcol: '#FB923C', cell: cs });
+        const D = mat(ped(L.attnOut, 3, 5), { title: 'ΔX da atenção = ·W_O + b_O', hidden: true, tcol: '#FB923C', cell: cs });
         mulLayout(Cc, [Wo], [D]); ms = animMatmul(g, Cc, Wo, D); break;
       }
       case 'r1': case 'r2': {
         const a = id === 'r1' ? L.in : L.mid, b = id === 'r1' ? L.attnOut : L.mlpOut, s2 = id === 'r1' ? L.res1 : L.res2, cs = fitCell(3 * a[0].length);
-        const A = matView(g, a, { title: id === 'r1' ? 'X' : 'X\'', rowLabels: words(c), cell: cs }), B = matView(g, b, { title: id === 'r1' ? 'ΔX atenção' : 'ΔX MLP', tcol: '#FB923C', cell: cs }), C = matView(g, s2, { title: id === 'r1' ? 'X\'' : 'saída do bloco', hidden: true, cell: cs });
+        const A = mat(ped(a, 3, 8), { title: id === 'r1' ? 'X' : 'X\'', rowLabels: words(c), cell: cs }), B = mat(ped(b, 3, 8), { title: id === 'r1' ? 'ΔX atenção' : 'ΔX MLP', tcol: '#FB923C', cell: cs }), C = mat(ped(s2, 3, 8), { title: id === 'r1' ? 'X\'' : 'saída do bloco', hidden: true, cell: cs });
         eqAuto([A, B, C], ['+', '=']); ms = animAdd(g, A, B, C); break;
       }
       case 'w1': {
         const cs = fitCell(L.mlpIn[0].length + Math.min(NEUR, L.pre[0].length));
-        const A = matView(g, L.mlpIn, { title: 'X̂\'', rowLabels: words(c), cell: cs }), Wm = matView(g, cut(W.S.model.blocks[c.l].W1), { title: 'W₁' + some(L.pre[0].length), tcol: '#A3E635', cell: cs }), Z = matView(g, cut(L.pre), { title: 'Z = X̂\'·W₁ + b₁', hidden: true, tcol: '#A3E635', cell: cs });
+        const A = mat(ped(L.mlpIn, 3, 4), { title: 'X̂\'', rowLabels: words(c), cell: cs }), Wm = mat(ped(cut(W.S.model.blocks[c.l].W1), 4, 5), { title: 'W₁' + some(L.pre[0].length), tcol: '#A3E635', cell: cs }), Z = mat(ped(cut(L.pre), 3, 5), { title: 'Z = X̂\'·W₁ + b₁', hidden: true, tcol: '#A3E635', cell: cs });
         mulLayout(A, [Wm], [Z]); ms = animMatmul(g, A, Wm, Z, { rowMs: Math.min(1300, 5600 / c.T) }); break;
       }
       case 'gelu': {
-        const PRE = cut(L.pre), HID = cut(L.hidden);
-        const Z = matView(g, PRE, { title: 'Z → GELU(Z)' + some(L.pre[0].length), rowLabels: words(c), tcol: '#A3E635', range: W.maxAbs(PRE), cell: fitCell(PRE[0].length, 20) });
+        const PRE = ped(cut(L.pre), 3, 4), HID = ped(cut(L.hidden), 3, 4);
+        const Z = mat(PRE, { title: F ? 'Z' : 'Z → GELU(Z)' + some(L.pre[0].length), rowLabels: words(c), tcol: '#A3E635', range: W.maxAbs(PRE), cell: fitCell(PRE[0].length, 20) });
         Z.grp.position.set(0, 0, 0);
         // gráfico da GELU ao lado
-        const gx = Z.w / 2 + 2.2, gs = 1.1, gy = -1.4, X = z => gx + 3.3 + z * gs, Y = y => gy + y * gs;
+        const gs = F ? 0.7 : 1.1, gx = F ? Z.w / 2 - 0.7 : Z.w / 2 + 2.2, gy = F ? -0.8 : -1.4, X = z => gx + 3.3 + z * gs, Y = y => gy + y * gs;
         g.add(W.line([[X(-3), Y(0), 0], [X(3), Y(0), 0]], '#3A4670', { op: 0.8 })); g.add(W.line([[X(0), Y(-0.6), 0], [X(0), Y(3), 0]], '#3A4670', { op: 0.8 }));
         const pts = []; for (let z = -3; z <= 3.001; z += 0.1) pts.push([X(z), Y(E.ACT.gelu(z)), 0]); g.add(W.line(pts, '#A3E635', { op: 1 }));
-        sym(g, 'GELU(z)', [X(-1.6), Y(2.6), 0], 0.5, '#A3E635'); sym(g, 'z', [X(3.3), Y(0.3), 0], 0.4, '#AAB4D0');
+        sym(g, 'GELU(z)', [X(F ? -0.8 : -1.6), Y(F ? 3.4 : 2.6), 0], 0.5, '#A3E635'); sym(g, 'z', [X(3.3), Y(0.3), 0], 0.4, '#AAB4D0');
         const rowMs = Math.min(1100, 5200 / c.T);
         ms = animMorph(Z, PRE, HID, { rowMs, dur: 800, rangeTo: W.maxAbs(HID), onRow: i => {
           PRE[i].forEach(z => { const zc = Math.max(-3, Math.min(3, z)); const m = new T3.Mesh(SPH, dotMat(z >= 0 ? '#F97316' : '#3B82F6')); m.scale.setScalar(0.08); g.add(m); tween(0, 800, tt => { const kk = W.ease(tt); m.position.set(X(zc), Y(E.ACT.gelu(zc) * kk), 0.05); }, () => later(400, () => g.remove(m))); });
@@ -372,28 +400,28 @@
       }
       case 'w2': {
         const cs = fitCell(Math.min(NEUR, L.hidden[0].length) + L.mlpOut[0].length);
-        const Hm = matView(g, cut(L.hidden), { title: 'GELU(Z)', rowLabels: words(c), tcol: '#A3E635', cell: cs }), Wm = matView(g, W.S.model.blocks[c.l].W2.slice(0, NEUR), { title: 'W₂' + some(L.hidden[0].length), tcol: '#A3E635', cell: cs }), D = matView(g, L.mlpOut, { title: 'ΔX da MLP = ·W₂ + b₂', hidden: true, tcol: '#FB923C', cell: cs });
+        const Hm = mat(ped(cut(L.hidden), 3, 4), { title: 'GELU(Z)', rowLabels: words(c), tcol: '#A3E635', cell: cs }), Wm = mat(ped(W.S.model.blocks[c.l].W2.slice(0, F ? undefined : NEUR), 4, 5), { title: 'W₂' + some(L.hidden[0].length), tcol: '#A3E635', cell: cs }), D = mat(ped(L.mlpOut, 3, 5), { title: 'ΔX da MLP = ·W₂ + b₂', hidden: true, tcol: '#FB923C', cell: cs });
         mulLayout(Hm, [Wm], [D]); ms = animMatmul(g, Hm, Wm, D); break;
       }
       case 'logit': {
-        const i = c.T - 1, top = best12(c), cs = fitCell(tr.H[i].length + top.length, 20), ws = top.map(j => V[j]);
-        const Hr = matView(g, [tr.H[i]], { title: `h de “${c.words[i]}”`, rowLabels: [c.words[i]], cell: cs });
-        const Wt = matView(g, tr.Wout.map(r => top.map(j => r[j])), { title: `Eᵀ · ${top.length} das ${M.nV()} palavras`, cell: cs, dig: 1, tcol: '#E879F9' });
-        const Z = matView(g, [top.map(j => tr.logits[i][j])], { title: 'notas z', colLabels: ws, colSize: 0.32, colRot: true, cell: cs, dig: 1, hidden: true, tcol: '#E879F9' }); Z.colLab = 1;
+        const i = c.T - 1, top = best12(c).slice(0, F ? 5 : 12), cs = fitCell(tr.H[i].length + top.length, 20), ws = top.map(j => V[j]);
+        const Hr = mat(ped([tr.H[i]], 1, 4), { title: `h de “${c.words[i]}”`, rowLabels: [c.words[i]], cell: cs });
+        const Wt = mat(ped(tr.Wout.map(r => top.map(j => r[j])), 4, 5), { title: `Eᵀ · ${top.length} das ${M.nV()} palavras`, cell: cs, dig: 1, tcol: '#E879F9' });
+        const Z = mat([top.map(j => tr.logits[i][j])], { title: 'notas z', colLabels: ws, colSize: 0.32, colRot: true, cell: cs, dig: 1, hidden: true, tcol: '#E879F9' }); Z.colLab = 1;
         mulLayout(Hr, [Wt], [Z]);
         ms = animMatmul(g, Hr, Wt, Z, { rowMs: 3600 }); break;
       }
       case 'prob': {
         // só as 12 maiores, em ordem: com as 30 lado a lado nem as notas nem as palavras ficavam legíveis
-        const i = c.T - 1, top = best12(c), p = top.map(j => tr.probs[i][j]), n = top.length, bw = 1.15, base = -1.2, Hmax = 4.4;
-        const Z = matView(g, [top.map(j => tr.logits[i][j])], { title: `notas z · as ${n} maiores de ${M.nV()}`, cell: bw, dig: 1, tcol: '#E879F9', shape: false }); Z.grp.position.set(0, base + Hmax + 3.1, 0);
-        sym(g, '↓ softmax', [0, base + Hmax + 1.9, 0.05], 0.6, '#F472B6');
+        const i = c.T - 1, top = best12(c).slice(0, F ? 6 : 12), p = top.map(j => tr.probs[i][j]), n = top.length, bw = F ? 1.25 : 1.15, base = -1.2, Hmax = F ? 2.4 : 4.4;
+        const Z = matView(g, [top.map(j => tr.logits[i][j])], { title: `notas z · as ${n} maiores de ${M.nV()}`, cell: bw, dig: 1, tcol: '#E879F9', shape: false }); Z.grp.position.set(0, base + Hmax + (F ? 2.5 : 3.1), 0);
+        sym(g, '↓ softmax', [0, base + Hmax + (F ? 1.45 : 1.9), 0.05], 0.6, '#F472B6');
         top.forEach((w, j) => {
           const x = (j - (n - 1) / 2) * bw, b = W.box([x, base, 0], [bw * 0.8, 0.02, 0.3], j === 0 ? '#F472B6' : '#60A5FA', { glow: j === 0 ? 0.6 : 0.25, tip: `${V[w]}: ${fmt(100 * p[j], 1)}%` });
-          g.add(b); const l = W.label(V[w], { size: 0.42, color: j === 0 ? '#F9A8D4' : '#A5B4D6', mono: true }); l.position.set(x, base - 0.3, 0.1); l.material.rotation = Math.PI / 2; l.center.set(1, 0.5); g.add(l);
+          g.add(b); const l = W.label(V[w], { size: F ? 0.52 : 0.42, color: j === 0 ? '#F9A8D4' : '#A5B4D6', mono: true }); l.position.set(x, base - 0.3, 0.1); l.material.rotation = Math.PI / 2; l.center.set(1, 0.5); g.add(l);
           fly(g, Z.at(0, j), [x, base + 0.1, 0], j === 0 ? '#F472B6' : '#93C5FD', 0.05 + 0.1 * Math.sqrt(p[j]), j * 80, 700);
           tween(j * 80 + 700, 700, t => { const hh = Math.max(0.02, Hmax * p[j] * W.ease(t)); b.scale.y = hh; b.position.y = base + hh / 2; });
-          const pc = W.label(p[j] < 0.005 ? '<1%' : `${Math.round(100 * p[j])}%`, { size: j === 0 ? 0.55 : 0.34, color: j === 0 ? '#F9A8D4' : '#8A94B8', mono: true }); pc.position.set(x, base + Hmax * p[j] + 0.4, 0.1); pc.visible = false; g.add(pc); later(j * 80 + 1400, () => { pc.visible = true; });
+          const pc = W.label(p[j] < 0.005 ? '<1%' : `${Math.round(100 * p[j])}%`, { size: j === 0 ? 0.6 : F ? 0.48 : 0.34, color: j === 0 ? '#F9A8D4' : '#8A94B8', mono: true }); pc.position.set(x, base + Hmax * p[j] + 0.4, 0.1); pc.visible = false; g.add(pc); later(j * 80 + 1400, () => { pc.visible = true; });
         });
         // o rótulo girado não entra na medida da cena; esta peça invisível reserva o lugar dele
         const pad = new T3.Mesh(SPH, new T3.MeshBasicMaterial({ visible: false })); pad.scale.setScalar(0.01); pad.position.set(0, base - 0.5 - 0.27 * Math.max(...top.map(w => V[w].length)), 0); g.add(pad);
@@ -401,7 +429,7 @@
         break;
       }
     }
-    return ms;
+    aviso(O_.falta); return ms;
   }
 
   /* ================= visão geral 2D: a frase atravessando as camadas ================= */
@@ -409,20 +437,20 @@
   // palavras) anda da esquerda para a direita; ao passar por um cartão ele acende, e a matriz embaixo se transforma
   // nos números reais da frase depois daquela camada.
   const hex2 = (c, a) => c + Math.round(a * 255).toString(16).padStart(2, '0');
-  function cardTexture(title, sub, mats, col) {
-    const Wp = 360, Hp = 460, cv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp;
+  function cardTexture(title, sub, mats, col, baixo) { // baixo: celular em pé, cartão mais baixo com o nome maior e sem o subtítulo
+    const Wp = 360, Hp = baixo ? 290 : 460, cv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp;
     const g = cv.getContext('2d');
     g.fillStyle = '#0B1124'; g.beginPath(); g.roundRect(4, 4, Wp - 8, Hp - 8, 26); g.fill();
     g.fillStyle = hex2(col, 0.13); g.fill(); g.strokeStyle = col; g.lineWidth = 4; g.stroke();
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF'; g.font = `44px ${SERIF}`; g.fillText(title, Wp / 2, 52);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF'; let ft = baixo ? 66 : 44; g.font = `${ft}px ${SERIF}`; while (baixo && g.measureText(title).width > Wp - 36) g.font = `${--ft}px ${SERIF}`; g.fillText(title, Wp / 2, 52);
     let fs = 31; g.font = `${fs}px Inter,system-ui,sans-serif`; while (fs > 13 && g.measureText(sub).width > Wp - 34) { fs--; g.font = `${fs}px Inter,system-ui,sans-serif`; }
-    g.fillStyle = '#C9D3F5'; g.fillText(sub, Wp / 2, 100);
-    const x0 = 22, x1 = Wp - 22, y0 = 132, y1 = Hp - 30, gap = 14, totC = mats.reduce((a, m) => a + m.M[0].length, 0), maxR = Math.max(...mats.map(m => m.M.length));
+    g.fillStyle = '#C9D3F5'; if (!baixo) g.fillText(sub, Wp / 2, 100);
+    const x0 = 22, x1 = Wp - 22, y0 = baixo ? 64 : 132, y1 = Hp - 30, gap = 14, totC = mats.reduce((a, m) => a + m.M[0].length, 0), maxR = Math.max(...mats.map(m => m.M.length));
     const cell = Math.min((x1 - x0 - gap * (mats.length - 1)) / totC, (y1 - y0 - 30) / maxR, 26);
     let x = (Wp - (cell * totC + gap * (mats.length - 1))) / 2;
     mats.forEach(m => {
       const R = m.M.length, Cn = m.M[0].length, range = W.maxAbs(m.M), top = y0 + 30 + ((y1 - y0 - 30) - R * cell) / 2;
-      g.fillStyle = col; g.font = `italic 24px ${SERIF}`; g.fillText(m.label, x + Cn * cell / 2, top - 16);
+      g.fillStyle = col; g.font = `italic ${baixo ? 34 : 24}px ${SERIF}`; g.fillText(m.label, x + Cn * cell / 2, top - 16);
       m.M.forEach((r, i) => r.forEach((v, j) => { g.fillStyle = css(W.valColor(v, range)); g.fillRect(x + j * cell + 0.5, top + i * cell + 0.5, cell - 1, cell - 1); }));
       g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; const b = Math.min(7, cell * 0.6);
       [[x - 3, 1], [x + Cn * cell + 3, -1]].forEach(([bx, d]) => { g.beginPath(); g.moveTo(bx + d * b, top - 2); g.lineTo(bx, top - 2); g.lineTo(bx, top + R * cell + 2); g.lineTo(bx + d * b, top + R * cell + 2); g.stroke(); });
@@ -451,7 +479,7 @@
     return per;
   }
   function buildPile(g, c, fresh) {
-    const m = W.S.model, tr = c.tr, B = m.blocks, Lc = B.length, cw = 3.4, chh = cw * 460 / 360, gap = 1.05;
+    const m = W.S.model, tr = c.tr, B = m.blocks, Lc = B.length, F = !!W.narrowPortrait, cw = 3.4, chh = cw * (F ? 290 : 460) / 360, gap = F ? 0.7 : 1.05;
     const go = (k, l) => () => { if (l != null) W.H.D.ctx.l = l; W.H.stepTo(k); };
     const items = [
       { title: 'Embedding', sub: 'tabela E + posição', mats: [{ M: m.E.slice(1, 9), label: 'E' }], col: '#A78BFA', go: go(K.emb) },
@@ -460,8 +488,8 @@
         { title: 'Perceptron', sub: `bloco ${l + 1} · MLP`, mats: [{ M: blk.W1.map(r => r.slice(0, 24)), label: 'W₁' }], col: '#A3E635', go: go(K.w1, l) }]),
       { title: 'Desembedding', sub: `Eᵀ → ${M.nV()} notas`, mats: [{ M: E.transpose(m.E).map(r => r.slice(1, 9)), label: 'Eᵀ' }], col: '#E879F9', go: go(K.logit), far: true },
     ];
-    const N = items.length, xs = [], ys = [], glows = [], hov = items.map(() => 0), rowGap = 2.0;
-    const T = c.T, d = tr.X[0].length, cs = Math.min(1.0, 10 / d);
+    const N = items.length, xs = [], ys = [], glows = [], hov = items.map(() => 0), rowGap = F ? 1.15 : 2.0;
+    const T = F ? 1 : c.T, d = tr.X[0].length, cs = Math.min(1.0, 10 / d);
     // Tela larga: uma fileira só. Tela estreita (celular): os cartões quebram em linhas, quantas couberem melhor no espaço livre.
     builtNarrow = (innerWidth || 1280) <= 760;
     const st = stripTexture(c.words), sh = 0.62;
@@ -481,7 +509,7 @@
       const x0 = xs[n], y = ys[n];
       const glow = new T3.Mesh(new T3.PlaneGeometry(cw + 0.45, chh + 0.45), new T3.MeshBasicMaterial({ color: it.col, transparent: true, opacity: 0, depthWrite: false }));
       glow.position.set(x0, y, -0.05); g.add(glow); glows.push(glow);
-      const card = new T3.Mesh(new T3.PlaneGeometry(cw, chh), new T3.MeshBasicMaterial({ map: cardTexture(it.title, it.sub, it.mats, it.col), transparent: true, depthWrite: false }));
+      const card = new T3.Mesh(new T3.PlaneGeometry(cw, chh), new T3.MeshBasicMaterial({ map: cardTexture(it.title, it.sub, it.mats, it.col, F), transparent: true, depthWrite: false }));
       card.position.set(x0, y, 0); g.add(card);
       card.userData = { tip: `${it.title}: clique para ver a conta animada`, onClick: it.go, hover: () => { hov[n] = 1; }, unhover: () => { hov[n] = 0; } };
       W.pickables.push(card);
@@ -501,11 +529,11 @@
       g.add(W.line([[xa, yb, 0], [xa, yb + 0.3, 0], [mid - 0.3, yb + 0.3, 0], [mid, yb + 0.62, 0], [mid + 0.3, yb + 0.3, 0], [xb, yb + 0.3, 0], [xb, yb, 0]], '#FFFFFF', { op: 0.9 }));
       sym(g, 'Muitas repetições', [mid, yb + 2.25, 0], 1.0); sym(g, `×${Lc} aqui  ·  ×96 no GPT-3`, [mid, yb + 1.3, 0], 0.8, '#AAB4D0');
     } else {
-      topLab = sym(g, `Atenção + Perceptron se repetem: ×${Lc} aqui, ×96 no GPT-3`, [mx, chh / 2 + 0.7, 0], 0.42, '#AAB4D0');
+      topLab = sym(g, F ? `os blocos se repetem: ×${Lc} aqui, ×96 no GPT-3` : `Atenção + Perceptron se repetem: ×${Lc} aqui, ×96 no GPT-3`, [mx, chh / 2 + 0.7, 0], F ? 0.7 : 0.42, '#AAB4D0');
     }
 
     // trilho e faixa da frase: passa por baixo de cada cartão, na ordem
-    const drop = chh / 2 + 0.85, stops = xs.map((xc, n) => [xc, ys[n] - drop]);
+    const drop = chh / 2 + (F ? 0.55 : 0.85), stops = xs.map((xc, n) => [xc, ys[n] - drop]);
     // o caminho: entra pela esquerda, para embaixo de cada cartão e, na troca de linha, desce por fora da borda (sem cruzar cartões)
     const dirOf = n => (n < N - 1 && ys[n + 1] === ys[n] ? Math.sign(xs[n + 1] - xs[n]) : n > 0 && ys[n - 1] === ys[n] ? Math.sign(xs[n] - xs[n - 1]) : 1);
     const pStart = [stops[0][0] - dirOf(0) * (cw / 2 + 1.9), stops[0][1]], pEnd = [stops[N - 1][0] + dirOf(N - 1) * (cw / 2 + 1.9), stops[N - 1][1]];
@@ -521,12 +549,13 @@
     strip.position.set(pStart[0], pStart[1], 0.05); g.add(strip);
 
     // a matriz da frase, embaixo e no centro: os números reais depois de cada camada
-    const stagesM = [null, tr.X, ...tr.layers.flatMap(Ly => [Ly.res1, Ly.out]), tr.H];
-    const range = Math.max(...stagesM.slice(1).map(W.maxAbs)), zeros = tr.X.map(r => r.map(() => 0));
+    const ult = X => (F ? [X[c.T - 1].slice(0, 8)] : X); // no celular em pé, só a linha da última palavra
+    const stagesM = [null, tr.X, ...tr.layers.flatMap(Ly => [Ly.res1, Ly.out]), tr.H].map(X => X && ult(X));
+    const range = Math.max(...stagesM.slice(1).map(W.maxAbs)), zeros = ult(tr.X).map(r => r.map(() => 0));
     const capY = yT - 1.25;
-    const mv = matView(g, zeros, { rowLabels: c.words, hidden: true, range, cell: cs, dig: d > 8 ? 1 : 2 });
+    const mv = matView(g, zeros, { rowLabels: F ? [c.words[c.T - 1]] : c.words, shape: !F, hidden: true, range, cell: cs, dig: d > 8 ? 1 : 2 });
     mv.grp.position.set(mx, capY - 0.8 - mv.h / 2, 0);
-    const p = tr.probs[T - 1], best = p.indexOf(Math.max(...p));
+    const p = tr.probs[c.T - 1], best = p.indexOf(Math.max(...p));
     const caps = ['a frase entrando: por enquanto são só palavras', 'X: depois do Embedding (+ posição)',
       ...tr.layers.flatMap((_, l) => [`depois da Atenção do bloco ${l + 1}`, `depois do Perceptron do bloco ${l + 1}`]), 'h: depois da norm final (a última linha vira as notas)']
       .map(t => { const sp = serif(t, 0.85, '#E2E8F0'); sp.position.set(mx, capY - 0.1, 0); sp.visible = false; g.add(sp); return sp; });
@@ -570,7 +599,7 @@
   }
 
   // as mesmas matrizes animadas servem às Camadas dos outros modelos
-  W.CAM = { matView, serif, sym, later, tween, fly, animMatmul, animAdd, animMorph, arruma, freeAspect, flatView, measure, refit, nova: () => { gen++; }, esquece: () => { gen++; lastBox = null; } };
+  W.CAM = { matView, fina, corta, aviso, serif, sym, later, tween, fly, animMatmul, animAdd, animMorph, arruma, freeAspect, flatView, measure, refit, nova: () => { gen++; }, esquece: () => { gen++; lastBox = null; } };
 
   /* ================= a cena ================= */
   W.dive('camadas', {
@@ -580,7 +609,8 @@
     // sempre em 2D: o enquadramento é calculado depois que o texto da etapa já está na tela
     view: () => flatView(),
     beforeRender: () => { stop(); gen++; },
-    leave: () => { stop(); gen++; lastBox = null; },
+    leave: () => { stop(); gen++; lastBox = null; aviso(false); },
+    chips(ch) { if (!saidas) return; const s = document.createElement('span'); s.className = 'sep'; saidas.forEach(([n, cor], i) => { const b = document.createElement('button'); b.className = 'chip stage' + (i === qual ? ' on' : ''); b.style.setProperty('--c', cor); b.textContent = n; b.onclick = () => { qual = i; W.H.rerender(); }; ch.append(b); }); ch.append(s); },
     onExplain: () => refit(400),
     rail(c) {
       const k = c.k, it = j => `<button data-k="${j}" class="ri${j === k ? ' on' : j < k ? ' done' : ''}"><i></i><span>${j === k ? '<em>você está aqui</em>' : ''}<b>${CH[j].name}</b>${j === k ? `<small>${CH[j].sub}</small>` : ''}</span></button>`;
@@ -590,9 +620,9 @@
       return h;
     },
     steps: CH.map(ch => ({ txt: STEPS[ch.id].txt, tex: STEPS[ch.id].tex, ana: STEPS[ch.id].ana,
-      act: { label: '↻ repetir a animação', fn: () => W.H.replay() } })),
+      act: { label: '↻ repetir a animação', curto: '↻ repetir', fn: () => W.H.replay() } })),
     build(g, k, fresh, c) {
-      stop(); gen++;
+      stop(); gen++; saidas = null; aviso(false);
       let ms = 0;
       if (k === 0) buildPile(g, c, fresh);
       else ms = build(g, k, c);
