@@ -476,7 +476,7 @@
     [...$('#dots').children].forEach((b, k) => { b.classList.toggle('on', k === S.cur); b.classList.toggle('done', k < S.cur); if (k === S.cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     $('#prev').disabled = S.cur < 0; $('#next').disabled = S.cur >= S.stations.length - 1;
     const card = $('#card');
-    if (!W.S.explain || S.cur < 0) { card.hidden = true; return; }
+    if (!W.S.explain || S.cur < 0) { card.hidden = true; S.lido = null; return; }
     card.hidden = false;
     $('#ck').textContent = st.block != null ? `Bloco ${st.block + 1}` : (S.cur < 5 ? 'Entrada' : 'Saída');
     $('#ct').textContent = st.name; $('#ct').style.color = st.color;
@@ -485,6 +485,7 @@
     $('#cpar').innerHTML = `<b>${st.params ? st.params.toLocaleString('pt-BR') : 0}</b> parâmetros nesta etapa${st.params ? '' : ' (só faz contas com o que já existe)'} · acumulado <b>${st.acc.toLocaleString('pt-BR')}</b> de ${S.totalParams.toLocaleString('pt-BR')}<i style="width:${100 * st.acc / S.totalParams}%"></i>`;
     $('#cpar').title = 'Parâmetros = números aprendidos no treino. Eles não dependem do tamanho da frase: a frase muda só o tamanho das ativações (T × d).';
     $('#cana').hidden = !anaOf(st); $('#canat').textContent = anaOf(st);
+    if (S.lido !== S.cur) { S.lido = S.cur; W.chega($('#ct'), $('#cx'), $('#cf'), $('#cana')); }
     const rc = S.sel && S.sel.userData.st === st ? recipeFor(st, S.sel.userData.key) : null;
     $('#cin').hidden = !rc; $('#cin').onclick = () => { W.mapReturn = { cur: S.cur }; W.inspect(rc); };
     const cell = $('#ccell');

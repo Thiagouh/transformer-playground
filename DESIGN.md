@@ -11,6 +11,31 @@ Leia antes de mexer em qualquer tela. O que está aqui já foi decidido: refine,
 3. Texto nunca fica escondido, cortado ou em cima de outro.
 4. Uma cor sempre quer dizer a mesma coisa.
 
+## Sistema de referência
+
+**Fluent 2**, da Microsoft ([layout](https://fluent2.microsoft.design/layout), [tipografia](https://fluent2.microsoft.design/typography), [movimento](https://fluent2.microsoft.design/motion)). Dele vêm as **escalas**; a cara do site continua a nossa: cores, fontes e cenas 3D não mudam.
+
+Por que ele: o site é uma ferramenta de painéis densos por cima de um palco. A escala do Fluent tem base 4 e admite 2, 6 e 10 para o ajuste dentro de um controle, que já eram os espaços mais usados aqui; a quebra de 640 px é a mesma; e ele pede alvo de toque de 44 px na web. Material 3 foi pensado para telas de aplicativo com componentes maiores, que tirariam espaço da cena; Carbon e Ant são para tabelas e formulários.
+
+Não copiamos do Fluent: a letra de 10 px (o nosso mínimo é 12), Segoe UI, os componentes e as cores.
+
+## Tokens
+
+**Ficam só em [`tokens.css`](tokens.css).** O `world.css` usa `var(--…)`; valor solto é reprovado por `node tests/design.js`. Precisa de um valor que não existe? Use o vizinho. Se nenhum servir, acrescente o token aqui e lá, com o motivo.
+
+| grupo | tokens |
+|---|---|
+| Letra | `--t-legenda` 12 · `--t-ui` 14 · `--t-corpo` 16 · `--t-sub` 20 · `--t-titulo` 24 · `--t-pagina` 32 · `--t-capa` 32 a 56 |
+| Entrelinha | `--l-titulo` 1,2 · `--l-ui` 1,35 · `--l-corpo` 1,5 |
+| Espaço | `--e-2` `4` `6` `8` `10` `12` `16` `20` `24` `32` `40` `56` · `--margem` (16; 8 no celular) da borda da tela a qualquer painel |
+| Canto | `--c-4` célula · `--c-8` campo e botão pequeno · `--c-12` botão e caixa interna · `--c-16` painel · `--c-pilula` |
+| Superfície | `--fundo` · `--painel` · `--campo` · `--botao` · `--vidro` e `--vidro-campo` (sobre a cena 3D) · `--veu` |
+| Borda | `--linha` (sobre vidro) · `--borda` · `--borda-2` (divisória) · `--eixo` (desenho, nunca texto) |
+| Texto | `--titulo` · `--texto` · `--texto-2` · `--apoio` · `--legenda` · `--tinta` (sobre cor cheia) |
+| Tempo | `--m-toque` 150 ms · `--m-painel` 200 ms · `--m-passo` 240 ms · `--m-pagina` 400 ms · `--ease-out` · `--ease-in-out` |
+
+Exceções, de propósito: letra dentro de `<svg>` (é medida do desenho e muda com a escala), ícone feito de caractere (×, ⌖, ▶), contorno de número sobre cor e foco escuro na folha do paper.
+
 ## Cores e o que significam
 
 | cor | significado |
@@ -33,12 +58,15 @@ As cores das etapas moram em `W.COL` (`core.js`); as das palavras, em `W.tokColo
 
 Só no grupo “No paper” (`paper.js`): folha clara `#F4F6FB`, tinta `#1B1F2E`, letra com serifa, legenda “Figura N: …”. As caixas usam a cor da etapa clareada, para a mesma cor continuar querendo dizer a mesma coisa. Nomes das peças em inglês, como no artigo; a explicação ao lado, em português. Figura de outro modelo: use as peças de `W.paper`, `folha: true` na bancada, e diga na legenda ou no rodapé se é redesenho ou figura nossa.
 
-## Tipografia
+## Tipografia e hierarquia
 
-- **Space Grotesk** 700: títulos. **Inter** 400 a 700: texto e botões. **JetBrains Mono**: números, tokens e frases.
-- Texto corrido de 13,5 a 16,5 px. Rótulo pequeno: 11 px no mínimo. Dentro de um desenho: 9 px **na tela**, depois da escala.
-- Números que mudam usam `tabular-nums`.
-- Toda família tem uma reserva com as mesmas medidas (`Inter reserva`, `Space Grotesk reserva`), para o texto não pular quando a fonte chega.
+- **Space Grotesk** 700: títulos. **Inter** 400, 600 e 700: texto e botões. **JetBrains Mono** 400 e 700: números, tokens e frases. Só esses pesos são carregados.
+- Um painel tem no máximo quatro níveis, sempre nesta ordem: rótulo em maiúsculas (12, `--rotulo`), título (24 no cartão, 20 no quadro de texto, 14 no celular em pé), corpo (16; 14 no celular), apoio (14 ou 12).
+- **O nome da parada mora no painel de texto**, junto de “5 / 13”, nos oito modelos. A barra do alto só o mostra quando o painel está escondido.
+- No celular em pé, a fórmula vem antes do texto comprido: quem rola é o texto.
+- Dentro de um painel: 8 px entre partes da mesma ideia, 12 px entre ideias, 16 a 20 px de borda interna.
+- Dentro de um desenho: 9 px **na tela**, no mínimo, depois da escala.
+- Números que mudam usam `tabular-nums`. Toda família tem uma reserva com as mesmas medidas, para o texto não pular quando a fonte chega.
 - Texto em português, frase curta, segunda pessoa. Fórmula sempre em LaTeX, por `W.tex`.
 
 ## Componentes
@@ -55,17 +83,22 @@ Só no grupo “No paper” (`paper.js`): folha clara `#F4F6FB`, tinta `#1B1F2E`
 | Aviso | diz o que houve e oferece o conserto. Frase vazia mantém a anterior |
 | Espera | mostra o progresso e tem “Cancelar” |
 
-Alvo de clique: 24 px no mínimo; 36 px ou mais no celular. O foco do teclado é o anel ciano de 2 px, em tudo.
+Alvo de clique: 24 px no mínimo com mouse; no celular, 36 px ou mais (44 px é o recomendado pelo Fluent: use no botão principal e no que for novo). O foco do teclado é o anel ciano de 2 px, em tudo.
 
 ## Movimento
 
 1. Movimento existe para **explicar** (de onde vem o número) ou para **responder** (o botão afunda). Só por beleza, não entra.
-2. Interface: até 200 ms, `--ease-out`. Conta animada pode demorar, porque é a aula.
+2. Interface: até 240 ms, `--ease-out`, com os tempos de `tokens.css`. Conta animada pode demorar, porque é a aula.
 3. Anime só `transform` e `opacity`. Nunca `transition: all`, nunca a partir de `scale(0)`.
 4. Painel e menu usam transição com `@starting-style`, saindo do botão que os abre. `@keyframes` só para entrada única ou repetição.
 5. **Tudo pode ser interrompido.** Clique novo parte de onde a imagem está. Avançar na mão pausa a reprodução.
 6. Timer, treino ou reprodução guarda uma senha (`TPL.turn()`) e só age se ainda for a vez dele.
 7. `prefers-reduced-motion`: a câmera corta direto e nada pulsa. Cor e opacidade continuam. No código: `W.calm()`.
+
+8. **Um lugar para ler.** Ao mudar de passo, a câmera faz a viagem longa e o texto quase não anda: `W.chega(…)` traz título, texto, fórmula e analogia nessa ordem, 40 ms entre um e outro, a 6 px do lugar e já legíveis no primeiro quadro. Trocar de palavra ou de cabeça não repete a entrada.
+9. Página que cobre a cena (Laboratório, Dúvidas, camada) aparece em 200 ms; sair é imediato.
+
+As regras 8 e 9 vêm da `cinetic-studio` (lugar fixo de leitura, um movimento principal por vez). O resto dela é para vídeo e não se aplica: nada de título cinético, corte com efeito ou movimento sem conta por trás.
 
 ## Cenas 3D
 
@@ -85,4 +118,10 @@ As regras completas estão em [`docs/politica-3d.md`](docs/politica-3d.md). As q
 | 901 a 1200 px | a frase encolhe para caber entre a marca e os modos |
 | acima de 1200 px | a caixa da frase acompanha o texto |
 
-Confira sempre em 1440×900, 768×1024 e 390×844, nos três tamanhos de modelo e com 1 e 8 palavras.
+Confira sempre em 1440×900, 768×1024, 390×844 e 390×664 (o celular com as barras do navegador), nos três tamanhos de modelo e com 1 e 8 palavras.
+
+## Verificação
+
+- `node tests/design.js`: valor solto, contraste dos textos (4,5:1) e cores iguais às de `W.COL`.
+- `node tests/visual.js --so <modelo>.<seção>` nas telas acima, nos oito modelos, **olhando as imagens**.
+- Tudo isso é navegador simulado. Celular, Safari e placa de vídeo reais continuam sem teste.
