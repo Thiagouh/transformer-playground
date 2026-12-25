@@ -6,7 +6,7 @@
   $('#full').onclick = () => W.toggleFull();
   $('#home').onclick = () => showWelcome();
   // cada botão abre a seção do modelo escolhido: a do GPT ou a do outro tipo de Transformer (modelos.js)
-  W.secao = s => { if (W.outro()) { W.abreSecao(s); return; } if (s === 'mapa') { if (W.curName === 'mapa') return; W.hist = []; W.open('mapa'); } else if (W.curName !== s || !['lab', 'avancado'].includes(s)) W.push(s); };
+  W.secao = s => { if (W.outro()) { W.abreSecao(s); return; } if (s === 'mapa') { if (W.curName === 'mapa') return; W.hist = []; W.open('mapa'); } else if (W.curName !== s) W.push(s); else if (!['lab', 'avancado'].includes(s)) W.open(s); }; // já estava nela: recomeça, sem empilhar a mesma seção no voltar
   document.querySelectorAll('#topnav [data-nav]').forEach(b => { if (b.dataset.nav !== 'faq') b.onclick = () => W.secao(b.dataset.nav); });
   try { W.S.flat = localStorage.getItem('t3-flat') === '1'; } catch (e) { /* sem armazenamento */ }
   const set2d = () => { $('#b2d').textContent = W.S.flat ? '2D' : '3D'; $('#b2d').classList.toggle('on', !!W.S.flat); $('#b2d').title = W.S.flat ? 'Etapas em 2D (clique para 3D)' : 'Etapas em 3D (clique para 2D)'; };
@@ -178,8 +178,9 @@
   function leave(go) {
     const s = ($('#wsent').value || '').trim(); if (s && s !== W.S.text) { W.S.text = s; $('#sent').value = s; W.compute(); }
     document.body.classList.remove('welcome'); $('#welcome').classList.add('gone'); W.hist = [];
-    if (go === 'mapa') W.open('mapa', { intro: true }); else if (go === 'intro') W.open('intro', {}); else { W.open('mapa', {}); W.push(go); }
+    if (go === 'mapa') W.open('mapa', { intro: true }); else if (go === 'intro') W.open('intro', {}); else { W.hist = [{ name: 'inicio' }]; W.open(go); }
   }
+  W.inicio = showWelcome;
   $('#wstart').onclick = () => leave('intro');
   $('#wmap').onclick = () => leave('mapa');
   document.querySelectorAll('.wmodes button').forEach(x => { x.onclick = () => leave(x.dataset.go); });

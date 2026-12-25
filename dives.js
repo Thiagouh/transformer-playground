@@ -69,7 +69,8 @@
     return Object.assign(c, { k: D.k, tr, T, words: W.S.words, ids: W.S.ids, i: Math.min(W.S.tok, T - 1), h: W.S.head, L: tr.layers[c.l], blk: W.S.model.blocks[c.l] });
   }
   const stepBy = k => { stopPlay(); stepTo(k); }; // passo dado à mão pausa a reprodução automática
-  function stepTo(k) { if (!D) return; const n = stepsOf().length; if (k < 0 || k >= n) return; const fresh = k === D.k + 1; D.k = k; render(fresh); }
+  function stepTo(k) { if (!D) return; const n = stepsOf().length; if (k < 0 || k >= n) return; if (D.def.anda) { W.C.touched = false; W.C.goal = null; } // no mapa cada passo é outro lugar: a câmera vai junto, mesmo que a pessoa a tenha movido
+    const fresh = k === D.k + 1; D.k = k; render(fresh); }
   function render(fresh) {
     if (D.def.beforeRender) D.def.beforeRender(); D.animMs = 0;
     const draw = anim => { W.clearAnims(); W.clear(W.root); W.pickables = []; W.note(''); const g = new T3.Group(); W.root.add(g); D.g = g; D.def.build(g, D.k, anim, ctxFull()); };
@@ -96,7 +97,8 @@
     if (D.def.chips) D.def.chips(ch, c);
     if (W.setFaqRef) W.setFaqRef(typeof D.def.faq === 'function' ? D.def.faq(c) : D.def.faq || null);
     const rl = $('#rail'); if (D.def.rail) { rl.hidden = false; rl.innerHTML = D.def.rail(c); rl.setAttribute('aria-label', 'Onde estou no Transformer'); const on = rl.querySelector('.ri.on'); if (on) on.scrollIntoView({ block: 'nearest' }); [...rl.querySelectorAll('[data-k]')].forEach(b => { b.onclick = () => { stopPlay(); stepTo(+b.dataset.k); }; }); } else rl.hidden = true;
-    if (on(D.def.layers)) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); [...Array(W.S.model.cfg.L).keys()].forEach(l => { const b = document.createElement('button'); b.className = 'chip head' + (l === c.l ? ' on' : ''); b.textContent = `bloco ${l + 1}`; b.onclick = () => { D.ctx.l = l; render(false); }; ch.append(b); }); }
+    if (on(D.def.layers)) { const sep = document.createElement('span'); sep.className = 'sep'; ch.append(sep); [...Array(W.S.model.cfg.L).keys()].forEach(l => { const b = document.createElement('button'); b.className = 'chip head' + (l === c.l ? ' on' : ''); b.textContent = `bloco ${l + 1}`; b.onclick = () => { D.ctx.l = l; W.curOpts = Object.assign({}, W.curOpts, { layer: l }); render(false); }; ch.append(b); }); }
+    if (W.updateBack) W.updateBack();
     $('#sprev').disabled = D.k === 0; $('#snext').disabled = D.k === steps.length - 1;
     document.querySelectorAll('#chips .chip').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
     requestAnimationFrame(fitRail); fitFaq();

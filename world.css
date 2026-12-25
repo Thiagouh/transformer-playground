@@ -889,3 +889,12 @@ body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important
 #ntodos{display:flex;align-items:flex-start;gap:10px;margin:8px 0 0;font-size:14px;line-height:1.45;color:#C9D3F5}#ntodos[hidden]{display:none}#ntodos svg{flex:none;width:44px;height:12px;margin-top:4px}
 #ntodos em{font-style:normal}
 @media (max-width:640px){#ntodos{font-size:13px}#ntodos em,#ntodos:not([hidden])~#nana{display:none}}
+
+/* voltar: no Laboratório e no Avançado ele divide a linha com as abas, que continuam no centro */
+#back[hidden]{display:none}
+.labtop{display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;gap:10px 12px;align-items:center;flex:none}
+.labtop .fbackb{margin:0;grid-area:1/1;justify-self:start;white-space:nowrap}.fbackb i{font-style:normal}
+.labtop #labgroups,.labtop #labtabs{grid-column:2;justify-self:center}
+.labtop #labgroups:not([hidden])~#labtabs{grid-column:1/-1}
+@media (max-width:760px){.lvhead .fbackb span,.labtop :is(i,span){display:none}.labtop{grid-template-columns:auto minmax(0,1fr)}.labtop .fbackb{min-width:40px;min-height:40px;font-size:16px;padding:0}.labtop #labtabs{justify-self:stretch}}
+@media (max-width:640px){body[data-scene=map]:has(#back:not([hidden])) .brand{display:none}} /* no celular, perto de uma etapa do mapa, o voltar entra no lugar da marca */

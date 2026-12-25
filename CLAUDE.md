@@ -64,6 +64,8 @@ Erros que já aconteceram, para não repetir:
 node tests/run.js                                                    # contas e lógica
 node tests/redes.js                                                  # redes dos outros modelos (aceita nomes, para dividir)
 node tests/troca.js                                                  # troca de modelo com cliques e relógio de verdade (aceita nomes, para dividir)
+node tests/voltar.js                                                 # voltar leva ao lugar de onde a pessoa veio (aceita --celular)
+node tests/mapa.js                                                   # setas, pontos e cliques no mapa levam a câmera (aceita --celular e nomes)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera
 node tests/visual.js --tela 1440x900
 node tests/visual.js --tela 768x1024

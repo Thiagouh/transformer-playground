@@ -109,7 +109,7 @@
   }
   let pulsos = null, vigia = null; const paraPulsos = () => { [pulsos, vigia].forEach(f => f && W.frameHooks.delete(f)); pulsos = vigia = null; };
   W.dive('m_mapa', {
-    get color() { return mod().cor; }, no2d: true, title: c => { const M = parte('mapa'), s = estacoes(M)[c.k - 1]; return s ? s.nome : `${mod().nome}: o mapa inteiro`; },
+    get color() { return mod().cor; }, no2d: true, anda: true, title: c => { const M = parte('mapa'), s = estacoes(M)[c.k - 1]; return s ? s.nome : `${mod().nome}: o mapa inteiro`; },
     view: c => (c.k ? { th: -0.26, ph: 1.24 } : VG()),
     rail: c => '<div class="rk">O CAMINHO</div>' + it(0, c.k, 'Visão geral') + lista(estacoes(parte('mapa')), c.k, 1),
     steps() { const M = parte('mapa'); return [{ txt: M.txt, tex: M.tex, ana: M.ana }].concat(estacoes(M).map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null, act: s.cap ? { label: 'Entrar nesta camada ▸', fn: () => entra(s) } : null }))); },
@@ -118,15 +118,17 @@
     build(g, k, fresh) {
       const M = parte('mapa'), A = arruma(M), ret = emPe(), z = ret ? 1.3 : 1, foco = k ? A.nos[k - 1] : null, tam = Math.min(1.9, Math.max(0.9, A.w * (ret ? 0.045 : 0.032))), resto = []; paraPulsos(); avisaTropa(M, foco && foco.s);
       A.nos.forEach((n, i) => {
-        const s = n.s, eu = n === foco, q = new T3.Group(), cor = s.cor || mod().cor, ini = W.pickables.length; q.position.set(n.x, 0, n.z); g.add(q); if (foco && !eu) q.userData.nofit = true;
-        q.add(W.box([0, 0, 0.2], [n.w, 0.12, 4.2], cor, { op: eu ? 0.3 : 0.2, glow: 0.3 })); q.add(W.line([[-n.w / 2, 0.08, -1.9], [n.w / 2, 0.08, -1.9], [n.w / 2, 0.08, 2.3], [-n.w / 2, 0.08, 2.3], [-n.w / 2, 0.08, -1.9]], cor, { op: eu ? 1 : 0.55 }));
+        const s = n.s, eu = n === foco, q = new T3.Group(), cor = s.cor || mod().cor; q.position.set(n.x, 0, n.z); g.add(q); if (foco && !eu) q.userData.nofit = true;
+        const chao = W.box([0, 0, 0.2], [n.w, 0.12, 4.2], cor, { op: eu ? 0.3 : 0.2, glow: 0.3 }); q.add(chao); q.add(W.line([[-n.w / 2, 0.08, -1.9], [n.w / 2, 0.08, -1.9], [n.w / 2, 0.08, 2.3], [-n.w / 2, 0.08, 2.3], [-n.w / 2, 0.08, -1.9]], cor, { op: eu ? 1 : 0.55 }));
         if (!foco || Math.abs(n.z - foco.z) < 1) { // de perto, as outras fileiras deixam só o chão: atrás e na frente elas embaralhariam a leitura
           const c = new T3.Group(); c.position.y = 0.35; q.add(c); n.f.f(c, { det: eu, z, fresh: fresh && eu }); if (eu && s.extra) s.extra(c, { det: true, z, fresh });
           if (eu && s.cap) { const b = W.label('entrar ▸', { size: 0.5 * z, color: '#04121A', bg: cor, weight: 700 }); b.position.set(0, n.h + 1.25 * z, 0.3); b.material.depthTest = false; b.renderOrder = 20; Object.assign(b.userData, { tip: `entrar na camada: ${s.nome}`, onClick: () => entra(s), pri: 8 }); W.pickables.push(b); c.add(b); } }
-        else resto.push(() => { const c = new T3.Group(), de = W.pickables.length; c.position.y = 0.35; q.add(c); n.f.f(c, { det: false, z }); liga(de); return c; });
+        else resto.push(() => { const c = new T3.Group(); c.position.y = 0.35; q.add(c); n.f.f(c, { det: false, z }); return c; });
         const nome = () => { const cabe = l => (n.w + 1.2) / (Math.max(...l.map(x => x.length)) * 0.58), pal = s.nome.split(' '), dois = pal.slice(1).map((_, i) => [pal.slice(0, i + 1).join(' '), pal.slice(i + 1).join(' ')]).sort((a, b) => cabe(b) - cabe(a))[0], L = dois && cabe([s.nome]) < tam * 0.8 ? dois : [s.nome], t = Math.min(tam, cabe(L)); L.forEach((l, i) => { const r = txt(q, l, [0, 0.5, 2.8 - (L.length - 1 - i) * t * 1.35], { size: t, mono: false, weight: 700, color: cor }); r.userData.pri = 6; r.material.depthTest = false; r.renderOrder = 8; }); }; // nome comprido vai em duas linhas, para continuar grande
         if (!foco) nome(); else if (!eu) resto.push(nome);
-        const liga = de => { const ir = () => W.H.stepTo(i + 1); W.pickables.slice(de).forEach(o => { o.userData.tip = `${s.nome}: ver de perto`; o.userData.onClick = ir; }); }; if (!eu) liga(ini);
+        // chão, peças e nome: clicar em qualquer um leva até a parada
+        const liga = () => { const ja = new Set(W.pickables); (eu ? [chao] : [q]).forEach(r => r.traverse(o => { if (!o.isMesh && !o.isSprite) return; o.userData.tip = `${s.nome}: ver de perto`; o.userData.onClick = () => W.H.stepTo(i + 1); if (!ja.has(o)) W.pickables.push(o); })); };
+        if (!eu) liga(); if (foco) resto.push(liga);
       });
       // quem se afasta da parada, ou olha para outro lado, vê o mapa inteiro de novo: plataforma vazia parece defeito
       if (resto.length) { vigia = () => { const C = W.C, m = C.goal; if (!C.touched || !m || (C.r < m.r * 1.3 && C.t.distanceTo(m.t) < 5)) return; W.frameHooks.delete(vigia); const L = resto.map(f => f()).filter(Boolean); W.anim(350, t => L.forEach(c => c.scale.setScalar(Math.max(0.01, W.ease(t))))); }; W.frameHooks.add(vigia); }

@@ -8,7 +8,7 @@
 
   /* ---------- referência no canto: chamada de qualquer modo ---------- */
   const TITLES = (W.faqTitles = {});
-  W.faq = (id = 'qkv') => { if (W.curName === 'mapa' && W.mapState) W.mapReturn = { cur: W.mapState.cur }; W.push('faq', { q: id }); };
+  W.faq = (id = 'qkv') => { if (W.curName === 'faq') W.open('faq', { q: id }); else W.push('faq', { q: id }); };
   W.faqPill = (id = 'qkv') => `<button class="faqpill" data-faq="${id}" title="Abrir em Dúvidas comuns">?<span>${esc(TITLES[id] || 'Dúvidas comuns')}</span></button>`;
   W.setFaqRef = id => { const b = $('#faqref'); if (!b) return; if (!id) { b.hidden = true; return; } b.innerHTML = `?<span>${esc(TITLES[id])}</span>`; b.dataset.faq = id; b.hidden = false; };
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-faq]'); if (!t) return; e.preventDefault(); e.stopPropagation(); W.faq(t.dataset.faq); }, true);
@@ -335,6 +335,7 @@
     const L = W.outro() ? W.MODELOS[W.modelo].faq : QA, it = L.find(x => x.id === cur) || L[0];
     $('#fqlist').innerHTML = L.map(x => `<button class="${x.id === it.id ? 'on' : ''}" data-id="${x.id}">${esc(x.q)}</button>`).join('');
     $('#fqlist').querySelectorAll('button').forEach(b => { b.onclick = () => { cur = b.dataset.id; render(); $('#fmain').scrollTop = 0; }; });
+    W.curOpts = Object.assign({}, W.curOpts, { q: it.id }); // sair daqui e voltar cai na mesma pergunta
     $('#fh').textContent = it.q;
     $('#fcontent').replaceChildren(it.body());
     $('#fcontent').querySelectorAll('[data-faqin]').forEach(a => { a.onclick = e => { e.preventDefault(); cur = a.dataset.faqin; render(); $('#fmain').scrollTop = 0; }; });
