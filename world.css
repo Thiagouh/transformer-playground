@@ -963,3 +963,15 @@ body:not(.noexplain) #dtitle{display:none!important}
 /* páginas que cobrem a cena aparecem por cima dela, sem corte seco; sair é imediato, para não atrasar ninguém */
 #labpage,#lvpage,#faqpage,#story,#qpanel{transition:opacity var(--m-painel) var(--ease-out)}
 @starting-style{#labpage,#lvpage,#faqpage,#story,#qpanel{opacity:0}}
+
+/* telas médias e baixas: o texto cede antes da cena e dos controles */
+#streg{letter-spacing:0;white-space:nowrap}
+@media (max-width:900px),(max-height:500px){.flead{font-size:var(--t-corpo)}}
+@media (min-width:641px) and (max-width:900px) and (min-height:501px){
+  .sentbox span{display:none}                 /* a caixa mostra a frase, não a palavra "frase" */
+  body:not([data-modelo]) #badv,body[data-modelo=gpt] #badv{display:none}   /* continua no menu ⋯, em "Ir para" */
+}
+@media (max-height:500px) and (orientation:landscape){
+  #card h2{font-size:var(--t-sub);margin:0 0 var(--e-4)}
+  #card p{font-size:var(--t-ui);margin-bottom:var(--e-8)}
+}
