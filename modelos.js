@@ -161,7 +161,7 @@
       // em cada fileira anda a tropa inteira: a frase toda, ou a imagem toda, passa junta por cada parada
       if (!W.calm()) {
         const L = vias.flatMap((v, k) => { const t = v.tropa, corte = t && t.depois ? v.muda : 2; return range(Math.max(1, Math.round(v.len / 22))).map((i, _, a) => { const e = foco ? 1 : 1.5 * z, m = t ? P.tropa(g, t, e) : W.sphere([0, 0, 0], 0.2, '#FFFFFF', { glow: 0.9 }), m2 = t && t.depois ? P.tropa(g, t.depois, e) : null; if (!t) { m.userData.nofit = true; g.add(m); } return { m, m2, v, corte, d: i / a.length }; }); });
-        const t0 = performance.now(); pulsos = now => L.forEach(p => { const u = (Math.max(0, now - t0) * 0.006 * (W.S.speed || 1) / p.v.len + p.d) % 1, b = p.m2 && u >= p.corte ? p.m2 : p.m, tg = p.v.cv.getTangentAt(u); if (p.m2) { p.m.visible = b === p.m; p.m2.visible = b === p.m2; } b.position.copy(p.v.cv.getPointAt(u)); b.position.y += 0.12; if (p.v.tropa) b.rotation.y = -Math.atan2(tg.z, tg.x); }); pulsos(t0); W.frameHooks.add(pulsos);
+        const t0 = W.UT.t.value; L.forEach(p => [p.m, p.m2].forEach(m => { if (m) m.userData.ambiente = true; })); pulsos = () => L.forEach(p => { const u = ((W.UT.t.value - t0) * 6 / p.v.len + p.d) % 1, b = p.m2 && u >= p.corte ? p.m2 : p.m, tg = p.v.cv.getTangentAt(u); if (p.m2) { p.m.visible = b === p.m; p.m2.visible = b === p.m2; } b.position.copy(p.v.cv.getPointAt(u)); b.position.y += 0.12; if (p.v.tropa) b.rotation.y = -Math.atan2(tg.z, tg.x); }); pulsos(t0); W.frameHooks.add(pulsos);
       }
     },
   });

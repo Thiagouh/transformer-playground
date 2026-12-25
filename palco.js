@@ -3,55 +3,62 @@
    Tudo é feito no material (sem textura, sem passe extra de tela), para caber em celular fraco. */
 (function () {
   'use strict';
-  const { T3 } = W, scene = W.scene, U = (W.UT = { t: { value: 0 } }); // relógio dos brilhos; parado para quem pede menos movimento
+  const { T3 } = W, scene = W.scene, U = (W.UT = { t: { value: 0 } }); // relógio dos brilhos e das tropas; parado para quem pede menos movimento e enquanto a conta está pausada
 
   /* ---------- luz: principal de cima, contorno frio por trás ---------- */
   scene.traverse(o => { if (o.isHemisphereLight) { o.color.set('#D6E4FF'); o.groundColor.set('#141B38'); o.intensity = 1.0; } if (o.isDirectionalLight) { o.intensity = 1.7; o.position.set(-18, 34, 30); } });
   const contorno = new T3.DirectionalLight('#7FA6FF', 1.1); contorno.position.set(26, 14, -30); scene.add(contorno);
 
   /* ---------- fundo: horizonte claro, alto escuro. É o primeiro desenho do quadro e cobre a tela inteira ---------- */
-  const ceu = new T3.Mesh(new T3.PlaneGeometry(2, 2), new T3.ShaderMaterial({
+  const TELA = 'vec3 tela(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(.41667)) - .055, step(.0031308, c)); }\n'; // luz linear para a cor da tela (sRGB)
+  // A cor sai em poucos pontos da tela (os vértices) e a placa de vídeo só mistura: conta por ponto da tela custaria mais que todos os cubos juntos.
+  const ceu = new T3.Mesh(new T3.PlaneGeometry(2, 2, 28, 32), new T3.ShaderMaterial({
     depthTest: false, depthWrite: false, fog: false,
-    uniforms: { inv: { value: new T3.Matrix4() }, plano: { value: 0 }, cor: { value: new T3.Color('#22D3EE') }, asp: { value: 1 } },
-    vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }',
-    fragmentShader: `varying vec2 p; uniform mat4 inv; uniform float plano, asp; uniform vec3 cor;
-      float ruido(vec2 q){ return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
+    uniforms: { inv: { value: new T3.Matrix4() }, cor: { value: new T3.Color('#22D3EE') }, foco: { value: new T3.Vector3(0, 0, 20) } },
+    vertexShader: TELA + `varying vec3 c; uniform mat4 inv; uniform vec3 cor, foco;
       void main(){
-        vec3 baixo = vec3(.0062, .0098, .0250), alto = vec3(.0014, .0022, .0060), c; // valores em luz linear
-        if (plano > .5) { float d = length(p * vec2(min(asp, 1.6), 1.0) * .62); c = mix(vec3(.0050, .0076, .0190), vec3(.0016, .0026, .0070), smoothstep(.0, 1.05, d)); }
-        else { vec4 a = inv * vec4(p, 1.0, 1.0); vec3 r = normalize(a.xyz / a.w - cameraPosition); float h = r.y; c = mix(baixo, alto, smoothstep(-.04, .55, h)); c = mix(c, alto * 1.4, smoothstep(.0, -.7, h)); c += cor * .010 * exp(-pow(h * 7.0, 2.0)); }
-        gl_FragColor = vec4(c, 1.0);
-        #include <colorspace_fragment>
-        gl_FragColor.rgb += (ruido(gl_FragCoord.xy) - .5) / 255.0; // sem isto o degradê escuro aparece em faixas
-      }` }));
+        vec2 p = position.xy; vec3 baixo = vec3(.0062, .0098, .0250), alto = vec3(.0014, .0022, .0060); // valores em luz linear
+        vec4 a = inv * vec4(p, 1.0, 1.0); vec3 raio = normalize(a.xyz / a.w - cameraPosition); float h = raio.y; c = mix(baixo, alto, smoothstep(-.04, .55, h)); c = mix(c, alto * 1.4, 1.0 - smoothstep(-.7, .0, h)); c += cor * .010 * exp(-h * h * 49.0);
+          if (h < -.01) { float d = length(cameraPosition.xz - raio.xz * (cameraPosition.y + 1.25) / h - foco.xy) / (foco.z * .62); c += cor * .012 * exp(-d * d); } // o halo no chão, em volta do que se olha
+        c = tela(c); gl_Position = vec4(p, 1.0, 1.0);
+      }`,
+    fragmentShader: 'varying vec3 c; void main(){ gl_FragColor = vec4(c + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .0058)))) - .5) / 255.0, 1.0); }' })); // o grão evita que o degradê escuro apareça em faixas
   ceu.frustumCulled = false; ceu.renderOrder = -1000; ceu.userData.nofit = true; ceu.raycast = () => {}; scene.add(ceu);
   scene.fog.color.set('#0A1022');
 
   /* ---------- chão: linhas que somem com a distância (a grade antiga virava listras no horizonte) e um halo na cor da cena ---------- */
   scene.remove(W.grid); W.grid.geometry.dispose(); W.grid.material.dispose();
-  const chao = (W.grid = new T3.Mesh(new T3.PlaneGeometry(1600, 1600), new T3.ShaderMaterial({
-    transparent: true, depthWrite: false, fog: false,
-    uniforms: { foco: { value: new T3.Vector2() }, raio: { value: 20 }, cor: { value: new T3.Color('#22D3EE') } },
-    vertexShader: 'varying vec3 w; void main(){ vec4 q = modelMatrix * vec4(position, 1.0); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
-    fragmentShader: `varying vec3 w; uniform vec2 foco; uniform float raio; uniform vec3 cor;
-      float linha(vec2 p, float passo){ vec2 q = p / passo, l = fwidth(q) + 1e-5, d = abs(fract(q - .5) - .5) / l; float some = 1.0 - smoothstep(.22, .6, max(l.x, l.y)); return (1.0 - min(min(d.x, d.y), 1.0)) * some; }
-      void main(){
-        float d = length(w.xz - foco), perto = exp(-d / (raio * 1.5)), halo = exp(-pow(d / (raio * .62), 2.0));
-        float g = linha(w.xz, 2.0) * .20 * exp(-d / (raio * .8)) + linha(w.xz, 10.0) * .42 * perto;
-        vec3 c = mix(vec3(.030, .046, .115), cor * .30, .30) * g + cor * .030 * halo;
-        gl_FragColor = vec4(c, clamp(g + halo * .35, 0.0, 1.0));
-        #include <colorspace_fragment>
-      }` })));
-  chao.rotation.x = -Math.PI / 2; chao.position.y = -1.25; chao.renderOrder = -900; chao.userData.nofit = true; chao.raycast = () => {}; scene.add(chao);
+  // São linhas de verdade, e não um plano: só gasta o ponto da tela que a linha ocupa. O sumiço é calculado em cada vértice.
+  const LIN = []; [[10, 26], [2, 36]].forEach(([passo, n]) => { for (let i = -n; i <= n; i++) for (let k = -10; k < 10; k++) for (const v of [0, 1]) LIN.push([i, (k + v) / 10, passo], [i, (k + v) / 10, -passo]); });
+  const traco = []; for (let i = 0; i < LIN.length; i += 4) traco.push(...LIN[i], ...LIN[i + 2], ...LIN[i + 1], ...LIN[i + 3]);
+  const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(traco, 3)); // (qual linha, onde nela, distância entre linhas; negativa = no outro sentido)
+  const GROSSAS = 53 * 20 * 4; // vértices das linhas de 10 em 10, que vêm primeiro
+  const chao = (W.grid = new T3.LineSegments(geo, new T3.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false, blending: T3.AdditiveBlending,
+    uniforms: { foco: ceu.material.uniforms.foco, cor: ceu.material.uniforms.cor },
+    vertexShader: TELA + `varying vec3 c; uniform vec3 foco, cor;
+      void main(){ float s = abs(position.z), fina = step(s, 5.0), raio = foco.z, tam = min(raio * 2.8, mix(260.0, 72.0, fina)); vec2 f = position.z > 0.0 ? foco.xy : foco.yx, l = vec2((position.x + floor(f.x / s + .5)) * s, f.y + position.y * tam), w = position.z > 0.0 ? l : l.yx;
+        vec4 q = viewMatrix * vec4(w.x, -1.25, w.y, 1.0); float d = length(l - f), u = min(1.0, d / tam), junto = s / max(.001, length(q.xyz) * .0016 * length(q.xyz) / max(1.0, abs(cameraPosition.y + 1.25))); // quantos pontos separam uma linha da outra
+        c = tela(mix(vec3(.030, .046, .115), cor * .30, .30)) * mix(.30 * exp(-.93 * d / raio), .13 * exp(-1.75 * d / raio), fina) * (1.0 - u * u * u) * smoothstep(1.5, 5.0, junto);
+        gl_Position = projectionMatrix * q; }`,
+    fragmentShader: 'varying vec3 c; void main(){ gl_FragColor = vec4(c, 1.0); }' })));
+  chao.renderOrder = -900; chao.frustumCulled = false; chao.userData.nofit = true; chao.raycast = () => {}; scene.add(chao);
 
   /* ---------- a cor da cena passa devagar de um lugar para o outro ---------- */
   const alvo = new T3.Color('#22D3EE'), atual = alvo.clone();
   W.tomDaCena = c => { alvo.set(c || '#22D3EE'); };
+  // Aparelho que não acompanha (média acima de 30 ms por quadro durante uns 2 s): sai o que é só ambiente e a imagem fica com menos pontos.
+  // Os números, as cores e os passos continuam os mesmos. Não volta sozinho, para a tela não ficar mudando. localStorage 't3-luz' = 'cheia' ou 'leve' fixa a escolha.
+  let leve = false, media = 0, conta = 0, fixa = null; try { fixa = localStorage.getItem('t3-luz'); } catch (e) { /* ok */ }
+  W.palcoLeve = () => { if (leve) return; leve = true; ceu.visible = false; scene.background = new T3.Color('#0A1022'); contorno.visible = false; const r = W.renderer; r.setPixelRatio(Math.max(1, r.getPixelRatio() * 0.75)); r.setSize(innerWidth, innerHeight, false); };
+  const vigia = dt => { if (leve || fixa === 'cheia') return; if (fixa === 'leve') { W.palcoLeve(); return; } if (document.hidden || dt <= 0) return; media += (dt - media) * 0.03; if (++conta > 150 && media > 0.03) W.palcoLeve(); };
   W.antesDeDesenhar = (cam, dt) => {
-    if (!W.calm()) U.t.value += dt * (W.S.speed || 1);
-    atual.lerp(alvo, W.calm() ? 1 : Math.min(1, dt * 3)); ceu.material.uniforms.cor.value.copy(atual); chao.material.uniforms.cor.value.copy(atual);
-    const u = ceu.material.uniforms; u.plano.value = W.isFlat() ? 1 : 0; u.asp.value = innerWidth / innerHeight; u.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse);
-    chao.material.uniforms.foco.value.set(W.C.t.x, W.C.t.z); chao.material.uniforms.raio.value = Math.max(9, Math.min(90, W.C.r));
+    if (!W.calm() && !W.tempo.pausado) U.t.value += dt * (W.S.speed || 1);
+    atual.lerp(alvo, W.calm() ? 1 : Math.min(1, dt * 3)); ceu.material.uniforms.cor.value.copy(atual);
+    const u = ceu.material.uniforms; ceu.visible = !leve && !W.isFlat(); // no plano 2D o fundo é liso u.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse);
+    u.foco.value.set(W.C.t.x, W.C.t.z, Math.max(9, Math.min(90, W.C.r)));
+    chao.geometry.setDrawRange(0, W.C.r > 48 || leve ? GROSSAS : Infinity); // de longe as linhas finas não aparecem: nem são enviadas
+    vigia(dt);
   };
 
   /* ---------- bloco com quina: a face dobra de leve perto da borda e pega luz ali ----------
@@ -95,7 +102,7 @@
           #include <colorspace_fragment>
         }` }));
     Object.defineProperty(m.material, 'opacity', { get: () => u.opacity.value, set: v => { u.opacity.value = v; } }); // quem apaga a estação mexe na opacidade, como em qualquer material
-    m.material.userData.forca = u.forca; return m;
+    m.material.userData.forca = u.forca; m.userData.placa = { w, h, d }; return m;
   };
 
   /* ---------- caminho: o brilho corre no sentido em que os números andam ---------- */

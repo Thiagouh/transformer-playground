@@ -150,13 +150,13 @@
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
       if (drag.touch && drag.moved < 8) return; // um toque com o dedo tremendo ainda conta como clique
       if (W.isFlat() || drag.b === 2) panBy(dx, dy);
-      else { turnBy(dx, dy); const ms = Math.max(4, e.timeStamp - (drag.t || e.timeStamp - 16)); drag.vx = 0.6 * (drag.vx || 0) + 0.4 * dx / ms; drag.vy = 0.6 * (drag.vy || 0) + 0.4 * dy / ms; drag.t = e.timeStamp; drag.gira = true; }
+      else { turnBy(dx, dy); const ms = Math.max(4, e.timeStamp - (drag.t || e.timeStamp - 16)); drag.vx = 0.6 * (drag.vx || 0) + 0.4 * dx / ms; drag.vy = 0.6 * (drag.vy || 0) + 0.4 * dy / ms; drag.t = e.timeStamp; drag.ms = Math.min(300, ms); drag.gira = true; }
     } else if (!drag && e.pointerType !== 'touch') hover(e);
   });
   const lift = e => {
     const had = pts.has(e.pointerId); pts.delete(e.pointerId);
     if (pts.size === 1) { pinch = null; const [q] = [...pts.values()]; if (drag) { drag.x = q.x; drag.y = q.y; } return; }
-    if (pts.size === 0) { pinch = null; if (had && e.type === 'pointerup' && drag && drag.moved < (drag.touch ? 12 : 5)) click(e); else if (had && e.type === 'pointerup' && drag && drag.gira && !W.calm() && e.timeStamp - drag.t < 60) solto = { x: clamp(drag.vx, 1.6), y: clamp(drag.vy, 1.6) }; drag = null; }
+    if (pts.size === 0) { pinch = null; if (had && e.type === 'pointerup' && drag && drag.moved < (drag.touch ? 12 : 5)) click(e); else if (had && e.type === 'pointerup' && drag && drag.gira && !W.calm() && e.timeStamp - drag.t < Math.max(80, drag.ms * 1.2)) solto = { x: clamp(drag.vx, 1.6), y: clamp(drag.vy, 1.6) }; drag = null; }
   };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);

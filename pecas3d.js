@@ -54,9 +54,9 @@
       if (D.det && q) q.forEach((t, i) => { const l = txt(g, t, [x0 - 0.12, y0 + (n - i - 0.5) * c, 0.05], { size: s, color: o.sel === i ? '#FDE68A' : '#C9D3F5' }); l.center.set(1, 0.5); });
       if (D.det && kn) kn.forEach((t, j) => emPe(g, t, x0 + (j + 0.5) * c, y0 - sob, 0.05, s, '#C9D3F5'));
       const g2 = new T3.Group(); g2.position.x = x0 + k * c / 2; g.add(g2); titulo(g2, D, o.nome, y0 + n * c, o.cor || '#F472B6');
-    }, tipo: 'att', n, colhe: o.sel == null || !q ? null : (g, t0) => { // a linha acompanhada puxa de cada coluna o quanto olhou para ela
-      const A1 = A[o.sel], x0 = -(k * c) / 2 + eq / 2, y = ek + (n - o.sel - 0.5) * c, L = A1.map((a, j) => [a, j]).filter(([a, j]) => a > 0.03 && !(o.m && o.m(o.sel, j))).sort((a, b) => b[0] - a[0]).slice(0, 8), diz = L.slice(0, 3).map(([a, j]) => `${W.svg.pct(a)} de “${kn ? kn[j] : j + 1}”`).join(' + ');
-      W.fase(t0, `“${q[o.sel]}” recolhe das outras; brilho é peso`, true); W.anim(1, () => {}, () => W.conta(diz), t0); W.anim(1, () => {}, () => W.conta(''), t0 + 2100);
+    }, tipo: 'att', n, colhe: o.sel == null ? null : (g, t0) => { // a linha acompanhada puxa de cada coluna o quanto olhou para ela
+      const A1 = A[o.sel], x0 = -(k * c) / 2 + eq / 2, y = ek + (n - o.sel - 0.5) * c, L = A1.map((a, j) => [a, j]).filter(([a, j]) => a > 0.03 && !(o.m && o.m(o.sel, j))).sort((a, b) => b[0] - a[0]).slice(0, 8), diz = L.slice(0, 3).map(([a, j]) => `${W.svg.pct(a)} ${kn ? `de “${kn[j]}”` : `da coluna ${j + 1}`}`).join(' + ');
+      W.fase(t0, `${q ? `“${q[o.sel]}”` : 'a linha marcada'} recolhe das outras; brilho é peso`, true); W.anim(1, () => {}, () => W.conta(diz), t0); W.anim(1, () => {}, () => W.conta(''), t0 + 2100);
       L.forEach(([a, j], i) => { const x = x0 + (j + 0.5) * c, z = 0.35 + 1.1 * a, h = W.halo(i ? '#F9A8D4' : '#FDE68A', 0.35 + 1.5 * Math.sqrt(a), 0.95); h.visible = false; g.add(h); W.anim(1500, u => { h.visible = u > 0 && u < 1; const s1 = W.ease(Math.min(1, u / 0.35)), s2 = W.ease(Math.max(0, (u - 0.35) / 0.65)); h.position.set(x + (x0 - 0.3 - x) * s2, y - 0.9 * c * n * 0.12 * (1 - s1), z + Math.sin(Math.PI * s2) * 0.6); }, () => { h.visible = false; }, t0 + i * 90); });
       return t0 + 2200;
     }, porta: i => [-(k * c) / 2 + eq / 2, ek + (n - i - 0.5) * c, 0.2] }, o);
