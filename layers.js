@@ -22,7 +22,7 @@
     const plane = new T3.Mesh(new T3.PlaneGeometry(wW, hW), new T3.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T3.DoubleSide }));
     grp.add(plane);
     const mv = { rows, cols, cs, grp, plane, w: wW, h: hW, vals: Mx.map(r => r.slice()), range: o.range || W.maxAbs(Mx), shown: Mx.map(r => r.map(() => o.hidden ? 0 : 1)),
-      hlRow: -1, hlCol: -1, hlCell: null, dim: Mx.map(r => r.map(() => 0)), dig: o.dig != null ? o.dig : (cols > 12 ? 1 : 2), special: o.special || null };
+      hlRow: -1, hlCol: -1, hlCell: null, dim: Mx.map(r => r.map(() => 0)), dig: o.dig != null ? o.dig : (cols > 12 ? 1 : 2), special: o.special || null, nomes: o.rowLabels, titulo: o.title };
     mv.redraw = () => {
       g.clearRect(0, 0, cv.width, cv.height);
       const fs = Math.round(P * (o.fonte || (mv.dig >= 2 ? 0.3 : 0.34)));
@@ -87,16 +87,19 @@
   function animMatmul(parent, A, B, C, o = {}) {
     const rows = C.rows, cols = C.cols, rowMs = o.rowMs || Math.min(1400, Math.max(650, 4200 / rows)), cellMs = rowMs / cols, t0 = o.delay || 0, flyMs = o.flyMs || 520;
     C.shown = C.vals.map(r => r.map(() => 0)); C.redraw();
-    const readout = o.readout;
+    const readout = o.readout, tt = m => (m && m.titulo ? m.titulo.replace(/ \(.*$/, '') : 'a matriz'), inteira = A && B && A.cols === B.rows;
+    // a soma do momento, com os números que estão na tela; em matriz larga, os três termos que mais pesam
+    const conta = (i, j, ai) => { if (!inteira) return ''; const L = B.vals.map((r, k) => [A.vals[ai][k], r[j]]), v = C.vals[i][j]; if (!Number.isFinite(v)) return ''; const M = L.length > 3 ? L.slice().sort((a, b) => Math.abs(b[0] * b[1]) - Math.abs(a[0] * a[1])).slice(0, 3) : L; return `${M.map(([a, b]) => `${fmt(a)}·${b < 0 ? `(${fmt(b)})` : fmt(b)}`).join(' + ')}${L.length > M.length ? ` + mais ${L.length - M.length}` : ''} → ${fmt(v)}`; };
+    for (let i = 0; i < rows; i++) { const nm = (A && A.nomes && A.nomes[o.aRow ? o.aRow(i) : i]) || (C.nomes && C.nomes[i]); W.fase(t0 + i * rowMs, `${tt(C)}: linha ${i + 1} de ${rows}${nm ? `, “${nm}”` : ''}`); }
     for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
       const d = t0 + i * rowMs + j * cellMs, ai = o.aRow ? o.aRow(i) : i;
-      later(d, () => { if (A) { A.hlRow = ai; A.redraw(); } if (B) { B.hlCol = j; B.redraw(); } C.hlCell = [i, j]; C.redraw(); if (readout) readout(i, j); });
+      later(d, () => { if (A) { A.hlRow = ai; A.redraw(); } if (B) { B.hlCol = j; B.redraw(); } C.hlCell = [i, j]; C.redraw(); W.conta(conta(i, j, ai)); if (readout) readout(i, j); });
       if (A) fly(parent, A.at(ai, Math.floor((A.cols - 1) / 2)), C.at(i, j), '#FDE68A', 0.07, d, flyMs);
       if (B) fly(parent, B.at(Math.floor((B.rows - 1) / 2), j), C.at(i, j), '#FFFFFF', 0.07, d, flyMs, () => { C.shown[i][j] = 1; C.redraw(); });
       else later(d + flyMs, () => { C.shown[i][j] = 1; C.redraw(); });
     }
     const end = t0 + rows * rowMs + flyMs + 50;
-    later(end, () => { if (A) { A.hlRow = -1; A.redraw(); } if (B) { B.hlCol = -1; B.redraw(); } C.hlCell = null; C.redraw(); });
+    later(end, () => { if (A) { A.hlRow = -1; A.redraw(); } if (B) { B.hlCol = -1; B.redraw(); } C.hlCell = null; C.redraw(); W.conta(''); });
     return end;
   }
   // A + B = C, célula a célula, linha por linha.
@@ -105,12 +108,13 @@
     C.shown = C.vals.map(r => r.map(() => 0)); C.redraw();
     for (let i = 0; i < rows; i++) {
       const d = t0 + i * rowMs;
-      later(d, () => { A.hlRow = i; B.hlRow = i; C.hlRow = i; A.redraw(); B.redraw(); C.redraw(); });
+      { const nm = (A.nomes || C.nomes || [])[i]; W.fase(d, `soma número com número: linha ${i + 1} de ${rows}${nm ? `, “${nm}”` : ''}`); }
+      later(d, () => { W.conta(`${fmt(A.vals[i][0])} + ${B.vals[i][0] < 0 ? `(${fmt(B.vals[i][0])})` : fmt(B.vals[i][0])} = ${fmt(C.vals[i][0])}`); A.hlRow = i; B.hlRow = i; C.hlRow = i; A.redraw(); B.redraw(); C.redraw(); });
       for (let j = 0; j < C.cols; j += Math.max(1, Math.floor(C.cols / 4))) { fly(parent, A.at(i, j), C.at(i, j), '#FDE68A', 0.06, d, 480); fly(parent, B.at(i, j), C.at(i, j), '#FFFFFF', 0.06, d, 480); }
       later(d + 500, () => { C.shown[i] = C.shown[i].map(() => 1); C.redraw(); });
     }
     const end = t0 + rows * rowMs + 600;
-    later(end, () => { A.hlRow = B.hlRow = C.hlRow = -1; A.redraw(); B.redraw(); C.redraw(); });
+    later(end, () => { A.hlRow = B.hlRow = C.hlRow = -1; A.redraw(); B.redraw(); C.redraw(); W.conta(''); });
     return end;
   }
   // uma matriz se transforma em outra no lugar (norma, GELU, softmax): os números deslizam do valor velho ao novo, linha por linha
@@ -119,11 +123,12 @@
     mv.vals = from.map(r => r.slice()); if (o.rangeTo) mv.range = o.rangeFrom || mv.range; mv.redraw();
     for (let i = 0; i < rows; i++) {
       const d = t0 + i * rowMs;
-      later(d, () => { mv.hlRow = i; if (o.onRow) o.onRow(i); });
+      { const nm = (mv.nomes || o.nomes || [])[i]; W.fase(d, `a linha ${i + 1} de ${rows}${nm ? `, “${nm}”,` : ''} muda no lugar`); }
+      later(d, () => { mv.hlRow = i; if (from[i].length && Number.isFinite(from[i][0]) && Number.isFinite(to[i][0])) W.conta(`${fmt(from[i][0])} → ${fmt(to[i][0])}`); if (o.onRow) o.onRow(i); });
       tween(d, dur, t => { const k = W.ease(t); mv.vals[i] = from[i].map((x, j) => (Number.isFinite(to[i][j]) && Number.isFinite(x) ? x + (to[i][j] - x) * k : (k > 0.5 ? to[i][j] : x))); mv.redraw(); });
     }
     const end = t0 + rows * rowMs + dur + 50;
-    later(end, () => { mv.hlRow = -1; mv.vals = to.map(r => r.slice()); if (o.rangeTo) mv.range = o.rangeTo; mv.redraw(); });
+    later(end, () => { mv.hlRow = -1; mv.vals = to.map(r => r.slice()); if (o.rangeTo) mv.range = o.rangeTo; mv.redraw(); W.conta(''); });
     return end;
   }
 
@@ -283,7 +288,7 @@
         if (F) {
           const topo = Et[0].top(); sym(g, `E · ${vis.length} das ${Em.length} linhas`, [0, topo + 0.3, 0], 0.5, '#A78BFA');
           sym(g, '↓', [-1.6, Et[0].bottom() - 0.42, 0], 0.7); X0.grp.position.set(0, Et[0].bottom() - 0.8 - X0.h / 2, 0);
-          c.ids.slice(0, 3).forEach((w, i) => { const l = vis.indexOf(w), d0 = i * 700; later(d0, () => { Et[0].hlRow = l; Et[0].redraw(); }); fly(g, Et[0].at(l, 3.5), X0.at(i, 3.5), W.tokColor(i), 0.12, d0, 600, () => { X0.shown[i] = X0.shown[i].map(() => 1); X0.redraw(); }); });
+          c.ids.slice(0, 3).forEach((w, i) => { const l = vis.indexOf(w), d0 = i * 700; W.fase(d0, `“${V[w]}” copia a sua linha da tabela E`); later(d0, () => { Et[0].hlRow = l; Et[0].redraw(); }); fly(g, Et[0].at(l, 3.5), X0.at(i, 3.5), W.tokColor(i), 0.12, d0, 600, () => { X0.shown[i] = X0.shown[i].map(() => 1); X0.redraw(); }); });
           ms = Math.min(3, c.T) * 700 + 800; later(ms, () => { Et[0].hlRow = -1; Et[0].redraw(); });
           break;
         }
@@ -297,7 +302,7 @@
         if (fit(colW, colH) > fit(rowW, rowH) * 1.05) { const cx = (eL + eR) / 2 + X0.labL / 2; sym(g, '↓', [cx, eB - 0.9, 0], 1.1); X0.grp.position.set(cx, eB - 2.2 - 0.6 - X0.h / 2, 0); }
         else { sym(g, '→', [eR + 0.9, 0, 0], 1.1); X0.grp.position.set(eR + 1.8 + X0.labL + X0.w / 2, 0, 0); }
         const light = id2 => Et.forEach((m, n) => { m.hlRow = id2 >= 0 && Math.floor(id2 / half) === n ? id2 % half : -1; m.redraw(); });
-        c.ids.map(w => vis.indexOf(w)).forEach((id2, i) => { const d0 = i * 700, m = Et[Math.floor(id2 / half)]; later(d0, () => light(id2)); fly(g, m.at(id2 % half, (m.cols - 1) / 2), X0.at(i, (X0.cols - 1) / 2), W.tokColor(i), 0.12, d0, 600, () => { X0.shown[i] = X0.shown[i].map(() => 1); X0.redraw(); }); });
+        c.ids.map(w => vis.indexOf(w)).forEach((id2, i) => { const d0 = i * 700, m = Et[Math.floor(id2 / half)]; W.fase(d0, `“${c.words[i]}” copia a sua linha da tabela E`); later(d0, () => light(id2)); fly(g, m.at(id2 % half, (m.cols - 1) / 2), X0.at(i, (X0.cols - 1) / 2), W.tokColor(i), 0.12, d0, 600, () => { X0.shown[i] = X0.shown[i].map(() => 1); X0.redraw(); }); });
         ms = c.T * 700 + 800; later(ms, () => light(-1));
         break;
       }
@@ -344,10 +349,10 @@
           special: (i, j) => (j > i ? { text: '0', bg: '#121a33', fg: '#4A5578' } : null) });
         if (F) eqRow([S, P], ['→']); else eqAuto([S, P], ['→']);
         const sums = (F ? [] : A).map((r, i) => { const s = W.label(`Σ = ${fmt(r.reduce((a, b) => a + b, 0), 2)}`, { size: 0.28, color: '#A7F3D0', mono: true }); s.position.set(P.right() + 1.0, P.at(i, 0)[1], 0.05); s.visible = false; g.add(s); return s; });
-        later(300, () => { mvState.masked = true; S.redraw(); });
+        W.fase(0, 'as notas de cada par de palavras'); W.fase(300, 'a máscara tapa o futuro com −∞'); later(300, () => { mvState.masked = true; S.redraw(); });
         const rowMs = Math.min(900, 3800 / T);
-        for (let i = 0; i < T; i++) { const d = 1300 + i * rowMs; later(d, () => { S.hlRow = i; S.redraw(); P.hlRow = i; P.redraw(); }); for (let j = 0; j <= i; j++) fly(g, S.at(i, j), P.at(i, j), '#F472B6', 0.05 + 0.1 * A[i][j], d, 520); later(d + 540, () => { P.shown[i] = P.shown[i].map(() => 1); P.redraw(); if (sums[i]) sums[i].visible = true; }); }
-        ms = 1300 + T * rowMs + 700; later(ms, () => { S.hlRow = P.hlRow = -1; S.redraw(); P.redraw(); });
+        for (let i = 0; i < T; i++) { const d = 1300 + i * rowMs; W.fase(d, `softmax: “${c.words[i]}” divide 100% entre ${i ? `${i + 1} palavras` : 'uma palavra só'}`); later(d, () => { W.conta(A[i].map((a, j) => [a, j]).filter(x => x[1] <= i).sort((x, y) => y[0] - x[0]).slice(0, 3).map(([a, j]) => `“${c.words[j]}” ${Math.round(100 * a)}%`).join(' · ')); S.hlRow = i; S.redraw(); P.hlRow = i; P.redraw(); }); for (let j = 0; j <= i; j++) fly(g, S.at(i, j), P.at(i, j), '#F472B6', 0.05 + 0.1 * A[i][j], d, 520); later(d + 540, () => { P.shown[i] = P.shown[i].map(() => 1); P.redraw(); if (sums[i]) sums[i].visible = true; }); }
+        ms = 1300 + T * rowMs + 700; later(ms, () => { S.hlRow = P.hlRow = -1; S.redraw(); P.redraw(); W.conta(''); });
         break;
       }
       case 'mix': {
@@ -358,8 +363,8 @@
         mulLayout(A, [Vm], [O]);
         const rowMs = Math.min(1300, 5200 / T);
         for (let i = 0; i < T; i++) {
-          const d = i * rowMs;
-          later(d, () => { A.hlRow = i; A.redraw(); O.hlRow = i; O.redraw(); });
+          const d = i * rowMs; W.fase(d, `“${c.words[i]}” junta os valores V, cada um com o seu peso`);
+          later(d, () => { W.conta(hd.A[i].map((a, j) => [a, j]).filter(x => x[1] <= i && x[0] > 0.005).sort((x, y) => y[0] - x[0]).slice(0, 3).map(([a, j]) => `${Math.round(100 * a)}% de “${c.words[j]}”`).join(' + ')); A.hlRow = i; A.redraw(); O.hlRow = i; O.redraw(); });
           for (let j = 0; j <= i; j++) { const wgt = hd.A[i][j]; if (wgt < 0.01) continue; fly(g, Vm.at(j, (Vm.cols - 1) / 2), O.at(i, (O.cols - 1) / 2), W.tokColor(j), 0.04 + 0.16 * Math.sqrt(wgt), d + j * 60, 640); }
           later(d + 720, () => { O.shown[i] = O.shown[i].map(() => 1); O.redraw(); });
         }
@@ -416,6 +421,7 @@
         const i = c.T - 1, top = best12(c).slice(0, F ? 6 : 12), p = top.map(j => tr.probs[i][j]), n = top.length, bw = F ? 1.25 : 1.15, base = -1.2, Hmax = F ? 2.4 : 4.4;
         const Z = matView(g, [top.map(j => tr.logits[i][j])], { title: `notas z · as ${n} maiores de ${M.nV()}`, cell: bw, dig: 1, tcol: '#E879F9', shape: false }); Z.grp.position.set(0, base + Hmax + (F ? 2.5 : 3.1), 0);
         sym(g, '↓ softmax', [0, base + Hmax + (F ? 1.45 : 1.9), 0.05], 0.6, '#F472B6');
+        W.fase(0, 'cada nota desce e vira uma chance'); W.fase(n * 80 + 700, 'as barras crescem até a chance; juntas, todas somam 100%');
         top.forEach((w, j) => {
           const x = (j - (n - 1) / 2) * bw, b = W.box([x, base, 0], [bw * 0.8, 0.02, 0.3], j === 0 ? '#F472B6' : '#60A5FA', { glow: j === 0 ? 0.6 : 0.25, tip: `${V[w]}: ${fmt(100 * p[j], 1)}%` });
           g.add(b); const l = W.label(V[w], { size: F ? 0.52 : 0.42, color: j === 0 ? '#F9A8D4' : '#A5B4D6', mono: true }); l.position.set(x, base - 0.3, 0.1); l.material.rotation = Math.PI / 2; l.center.set(1, 0.5); g.add(l);
@@ -619,8 +625,7 @@
       h += it(K.logit) + it(K.prob);
       return h;
     },
-    steps: CH.map(ch => ({ txt: STEPS[ch.id].txt, tex: STEPS[ch.id].tex, ana: STEPS[ch.id].ana,
-      act: { label: '↻ repetir a animação', curto: '↻ repetir', fn: () => W.H.replay() } })),
+    steps: CH.map(ch => ({ txt: STEPS[ch.id].txt, tex: STEPS[ch.id].tex, ana: STEPS[ch.id].ana })),
     build(g, k, fresh, c) {
       stop(); gen++; saidas = null; aviso(false);
       let ms = 0;

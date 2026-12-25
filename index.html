@@ -170,7 +170,7 @@ window.MathJax = {
         <div class="mkeys touch"><b>No celular</b>um dedo arrastando gira a cena (no Camadas, move) · pinça com dois dedos aproxima e afasta · dois dedos arrastando deslocam · toque num bloco para abrir</div>
         <div class="mkeys"><b>Navegar</b>W A S D ou ↑ ↓ andam · Espaço sobe · Shift desce · arrastar com o mouse: olhar em volta · R corre · roda: zoom onde está o ponteiro · botão direito: deslocar · P toca ou pausa · ← → etapas</div>
         <div class="mkeys"><b>No touchpad</b>um dedo arrastando (com clique) escolhe para onde olhar · dois dedos para cima ou para baixo andam para a frente ou para trás · dois dedos para os lados andam de lado · em 2D, um ou dois dedos movem · pinça aproxima e afasta</div>
-        <div class="mkeys"><b>No modo Camadas (2D)</b>W A S D ou ↑ ↓ andam pelo plano · E / Q aproximam e afastam · arrastar: mover · roda: zoom no ponteiro · Espaço ou P toca ou pausa</div>
+        <div class="mkeys"><b>No modo Camadas (2D)</b>W A S D ou ↑ ↓ andam pelo plano · E / Q aproximam e afastam · arrastar: mover · roda: zoom no ponteiro · Espaço ou P toca ou pausa · , e . voltam e avançam uma linha da conta</div>
       </div>
     </div>
   </div>
@@ -210,6 +210,11 @@ window.MathJax = {
   <p id="ntodos" hidden><svg viewBox="0 0 44 12" aria-hidden="true"></svg><span></span></p>
   <div id="ntex" class="ntex"></div>
   <div id="nana" class="ana" hidden><b>Analogia</b> <span id="nanat"></span></div>
+  <div id="tempo" hidden>
+    <button id="tplay" class="ic" aria-label="Pausar a conta">❚❚</button>
+    <div class="tbar"><div id="tmarcas" aria-hidden="true"></div><input type="range" id="tpos" min="0" max="1000" step="1" value="0" aria-label="Linha do tempo desta conta"></div>
+    <div id="tfase"></div>
+  </div>
   <button id="nact" class="enterbtn" hidden></button>
   <div id="nquiz" class="quiz" hidden></div>
 </div>
@@ -277,6 +282,7 @@ window.MathJax = {
 <script src="model.js"></script>
 <script src="nets.js"></script>
 <script src="core.js"></script>
+<script src="palco.js"></script>
 <script src="guarda.js"></script>
 <script src="frame.js"></script>
 <script src="map.js"></script>

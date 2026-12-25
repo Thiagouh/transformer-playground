@@ -997,3 +997,19 @@ body:not(.noexplain) #dtitle{display:none!important}
   #narr{gap:var(--e-4)}
   .ntex{font-size:var(--t-corpo)}
 }
+
+/* ---------- linha do tempo da conta (dives.js) ---------- */
+#tempo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--e-4) var(--e-10);align-items:center;width:100%;margin-top:var(--e-4)}#tempo[hidden]{display:none}
+#tplay{width:36px;height:36px;font-size:var(--t-ui)}
+.tbar{position:relative;height:36px;display:flex;align-items:center}
+#tpos{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;position:relative}
+#tpos::-webkit-slider-runnable-track{height:6px;border-radius:var(--c-pilula);background:linear-gradient(90deg,var(--acao) calc(var(--p,0)*100%),var(--eixo) 0)}
+#tpos::-moz-range-track{height:6px;border-radius:var(--c-pilula);background:linear-gradient(90deg,var(--acao) calc(var(--p,0)*100%),var(--eixo) 0)}
+#tpos::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:var(--texto);box-shadow:var(--sombra);transition:transform var(--m-toque) var(--ease-out)}
+#tpos::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--texto)}
+#tpos:active::-webkit-slider-thumb{transform:scale(1.25)}
+#tpos:focus-visible{outline:2px solid var(--acao);outline-offset:-4px;border-radius:var(--c-8)}
+#tmarcas{position:absolute;inset:0 8px;pointer-events:none;z-index:1}#tmarcas i{position:absolute;top:15px;width:2px;height:6px;margin-left:-1px;background:var(--fundo)}
+#tfase{grid-column:1/-1;min-width:0;font-size:var(--t-ui);line-height:var(--l-ui);color:var(--texto-2);min-height:calc(var(--t-ui)*var(--l-ui))}#tfase.duas{min-height:calc(var(--t-ui)*var(--l-ui)*2)}
+#tfase span,#tfase code{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tfase code{line-height:calc(var(--t-ui)*var(--l-ui));font-family:var(--f-num);font-size:var(--t-legenda);color:var(--dica)}
+@media (max-width:640px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){#tempo{order:-2;margin:0;column-gap:var(--e-8)}} /* logo abaixo do título: é o que muda enquanto a conta anda */
