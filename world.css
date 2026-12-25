@@ -889,6 +889,14 @@ body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important
 #ntodos em{font-style:normal}
 @media (max-width:640px){#ntodos{font-size:var(--t-ui)}#ntodos em,#ntodos:not([hidden])~#nana{display:none}}
 
+/* voltar: no Laboratório e no Avançado ele divide a linha com as abas, que continuam no centro */
+#back[hidden]{display:none}
+.labtop{display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;gap:var(--e-10) var(--e-12);align-items:center;flex:none}
+.labtop .fbackb{margin:0;grid-area:1/1;justify-self:start;white-space:nowrap}.fbackb i{font-style:normal}
+.labtop #labgroups,.labtop #labtabs{grid-column:2;justify-self:center}
+.labtop #labgroups:not([hidden])~#labtabs{grid-column:1/-1}
+@media (max-width:760px){.lvhead .fbackb span,.labtop :is(i,span){display:none}.labtop{grid-template-columns:auto minmax(0,1fr)}.labtop .fbackb{min-width:40px;min-height:40px;font-size:var(--t-corpo);padding:0}.labtop #labtabs{justify-self:stretch}}
+
 /* ---------- celular em pé: a cena primeiro ---------- */
 /* Os botões de cima ficam numa fileira que desliza (antes viravam de 3 a 6 fileiras e tomavam a cena); a dúvida e o botão
    principal vão para a linha do título do quadro (dives.js), que não rola com o texto. */

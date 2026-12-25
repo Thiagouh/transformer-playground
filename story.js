@@ -251,7 +251,7 @@
   ];
 
   function pickWord(j) { focus = j; render(false); }
-  function go(where) { stop(); W.hist = []; if (where === 'mapa') W.open('mapa', { intro: true }); else { W.open('mapa', {}); W.push(where); } }
+  function go(where) { stop(); W.hist = []; if (where === 'mapa') W.open('mapa', { intro: true }); else W.push(where); }
 
   /* ---------- montagem ---------- */
   function render(fresh = true) {

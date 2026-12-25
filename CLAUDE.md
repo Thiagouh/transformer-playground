@@ -70,6 +70,8 @@ node tests/design.js                                                 # tokens, c
 node tests/ritmo.js                                                  # movimento da interface: legível no primeiro quadro, curto, some com movimento reduzido
 node tests/redes.js                                                  # redes dos outros modelos (aceita nomes, para dividir)
 node tests/troca.js                                                  # troca de modelo com cliques e relógio de verdade (aceita nomes, para dividir)
+node tests/voltar.js                                                 # voltar leva ao lugar de onde a pessoa veio (aceita --celular)
+node tests/mapa.js                                                   # setas, pontos e cliques no mapa levam a câmera (aceita --celular e nomes)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera
 node tests/celular.js                                                # toques no celular, tabela inteira, modelo guardado
 node tests/visual.js --tela 1440x900

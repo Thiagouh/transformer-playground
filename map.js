@@ -451,6 +451,7 @@
   /* ============ interação ============ */
   function selectCell(m) {
     const k = S.stations.indexOf(m.userData.st); pause(); S.sel = m;
+    if (S.cur === -1) { goBy(k); return; } // na visão geral, clicar na peça leva até a etapa dela
     if (k !== S.cur) { S.cur = k; setVisibility(); W.fly(viewOf(m.userData.st)); }
     if (!W.S.explain) W.toggleExplain();
     renderHud();
@@ -466,7 +467,7 @@
     S.stations.forEach((st, k) => { const b = document.createElement('button'); b.className = 'dot' + (k && regionOf(st, k) !== regionOf(S.stations[k - 1], k - 1) ? ' rstart' : ''); b.title = st.name; b.style.setProperty('--c', st.color); b.setAttribute('aria-label', `Estação ${k + 1}: ${st.name}`); b.onclick = () => goBy(k, k === S.cur + 1); d.append(b); });
   }
   function renderHud() {
-    const st = S.stations[S.cur];
+    const st = S.stations[S.cur]; W.updateBack();
     $('#stname').textContent = S.cur === -1 ? (W.narrowPortrait ? 'Toque em ▶ ou numa estação' : 'Visão geral · aperte ▶ ou clique numa estação') : st.name;
     $('#streg').textContent = S.cur === -1 ? '' : REG[regionOf(st, S.cur)];
     $('#stnum').textContent = S.cur === -1 ? '' : `${S.cur + 1}/${S.stations.length}`;
@@ -678,5 +679,5 @@
       if (e.key === 'Escape') { if (W.S.explain) W.toggleExplain(); return true; } return false;
     },
   };
-  W.mapState = S;
+  W.mapState = S; S.go = k => goBy(k);
 })();

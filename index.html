@@ -101,14 +101,14 @@ window.MathJax = {
   </div>
 </section>
 <section id="faqpage" hidden>
-  <aside id="fside"><button id="fback" class="fbackb">← voltar</button><div class="fk">DÚVIDAS COMUNS</div><nav id="fqlist"></nav></aside>
+  <aside id="fside"><button id="fback" class="fbackb">← voltar <span>ao mapa</span></button><div class="fk">DÚVIDAS COMUNS</div><nav id="fqlist"></nav></aside>
   <main id="fmain"><h1 id="fh"></h1><div id="fcontent"></div></main>
 </section>
 <button id="faqref" class="faqref" hidden></button>
 <section id="lvpage" hidden>
   <div id="lvmain">
     <header class="lvhead">
-      <button id="lvback" class="fbackb">← voltar</button>
+      <button id="lvback" class="fbackb">← voltar <span>ao mapa</span></button>
       <div class="lvtt"><div id="lvkick" class="lvkick"></div><h1 id="lvtitle"></h1></div>
       <div class="lvnav"><button id="lvprev" class="lvbtn" aria-label="Camada anterior">◂</button><button id="lvnext" class="lvbtn"></button><button id="lvlab" class="lvbtn ghost" title="mexer nisto no Laboratório">no Laboratório</button><button id="lvalem" class="lvbtn ghost"></button><button id="lv3d" class="lvbtn ghost" title="a versão 3D desta camada">ver em 3D</button></div>
     </header>
@@ -123,8 +123,11 @@ window.MathJax = {
 </section>
 <section id="labpage" hidden>
   <div id="labmain">
-    <nav id="labgroups" class="seg" aria-label="Grupos do Avançado" hidden></nav>
-    <nav id="labtabs" class="seg" role="tablist" aria-label="Bancadas do Laboratório"></nav>
+    <div class="labtop">
+      <button id="labback" class="fbackb">← <i>voltar</i> <span>ao mapa</span></button>
+      <nav id="labgroups" class="seg" aria-label="Grupos do Avançado" hidden></nav>
+      <nav id="labtabs" class="seg" role="tablist" aria-label="Bancadas do Laboratório"></nav>
+    </div>
     <p id="labq"></p>
     <div class="labstage"><svg id="labsvg" data-audit="1" viewBox="0 0 1100 430" preserveAspectRatio="xMidYMid meet"></svg></div>
     <div id="labctl"></div>
@@ -135,7 +138,7 @@ window.MathJax = {
   <div class="tbl">
     <button id="home" class="brand" title="Início">Transformer <b>3D</b></button>
     <button id="bqual" title="Trocar o tipo de Transformer" aria-haspopup="true" aria-expanded="false" aria-controls="qpanel"><b>GPT</b><i aria-hidden="true">▾</i></button>
-    <button id="back" aria-label="Voltar" class="tbback dive-only" title="Voltar (Esc)">←</button>
+    <button id="back" aria-label="Voltar" class="tbback" title="Voltar (Esc)">←</button>
     <span id="dtitle" class="dtitle dive-only"></span>
   </div>
   <div class="tbc">
