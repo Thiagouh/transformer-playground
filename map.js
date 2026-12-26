@@ -17,7 +17,7 @@
     st.group.position.x = st.x; W.root.add(st.group); return st;
   }
   function addCube(st, key, pos, value, range, info, o = {}) {
-    const mat = new T3.MeshStandardMaterial({ color: o.color || valColor(value, range), roughness: 0.45, metalness: 0.1, transparent: true });
+    const mat = W.chanfro(new T3.MeshStandardMaterial({ color: o.color || valColor(value, range), roughness: 0.42, metalness: 0.05, transparent: true }));
     mat.emissive = mat.color.clone().multiplyScalar(0.28);
     const m = new T3.Mesh(o.geo || BOX, mat); m.position.set(...pos); if (o.scale) m.scale.set(...o.scale);
     if (o.num && W.S.num) { m.scale.set(1, 1, 1.9); const f = new T3.Mesh(FACE, new T3.MeshBasicMaterial({ map: numTex(value), transparent: true, depthWrite: false })); f.rotation.y = -Math.PI / 2; f.position.set(-0.315, 0, 0); f.raycast = () => {}; m.add(f); }
@@ -48,9 +48,7 @@
   }
   function platform(st, w, color) {
     st.half = w / 2;
-    const zr = (T - 1) / 2 * TZ + 1.2, g = new T3.BoxGeometry(w, 0.08, 2 * zr);
-    const m = new T3.Mesh(g, new T3.MeshStandardMaterial({ color: '#0E1630', transparent: true, opacity: 0.9 })); m.position.set(0, -1.05, 0); st.group.add(m); st.extras.push(m);
-    const e = new T3.LineSegments(new T3.EdgesGeometry(g), new T3.LineBasicMaterial({ color, transparent: true, opacity: 0.7 })); e.position.copy(m.position); st.group.add(e); st.extras.push(e);
+    const zr = (T - 1) / 2 * TZ + 1.2, m = W.placa(w, 0.08, 2 * zr, color, { sombra: 0.35, fundo: zr - 0.9 }); m.position.set(0, -1.05, 0); st.group.add(m); st.extras.push(m);
   }
   function title(st, text, sub, color, y) {
     const a = label(`${st.index + 1}. ${text}`, { size: 0.62, color }); a.userData.pri = 2; a.position.set(0, y + 2.3, 0); st.titleY = y + 2.3; st.group.add(a); st.labels.push(a);
@@ -59,9 +57,7 @@
   function tokenLabels(st, words, y = -0.75, x = 0) { words.forEach((w, i) => { const l = label(w, { size: 0.36, color: '#C9D3F5', mono: true }); l.position.set(x - 0.2, y, tz(i)); st.group.add(l); st.labels.push(l); }); }
   const HEADCOL = W.HEADCOL = ['#38BDF8', '#F472B6', '#A3E635', '#FBBF24', '#C084FC', '#2DD4BF', '#FB7185', '#818CF8'];
   function lanePad(st, w, z0, h) { // piso de uma pista (uma cabeça)
-    const lw = T * TZ + 1.2, g = new T3.BoxGeometry(w, 0.08, lw), col = HEADCOL[h % HEADCOL.length];
-    const m = new T3.Mesh(g, new T3.MeshStandardMaterial({ color: '#0E1630', transparent: true, opacity: 0.9 })); m.position.set(0, -1.05, z0); st.group.add(m); st.extras.push(m);
-    const e = new T3.LineSegments(new T3.EdgesGeometry(g), new T3.LineBasicMaterial({ color: col, transparent: true, opacity: 0.85 })); e.position.copy(m.position); st.group.add(e); st.extras.push(e);
+    const lw = T * TZ + 1.2, m = W.placa(w, 0.08, lw, HEADCOL[h % HEADCOL.length], { sombra: Math.max(0.35, w / 2 - 1.1), fundo: lw / 2 - 0.7 }); m.position.set(0, -1.05, z0); st.group.add(m); st.extras.push(m);
   }
   const flow = (st, fromSt, fromKey, toKey, w = 1) => st.flows.push({ from: fromSt, fk: fromKey, tk: toKey, w });
 
@@ -191,7 +187,7 @@
       const wh = Math.max(0, Math.ceil(FF / 8) - 1) / 2 * (W.S.num ? 1.25 : 0.72); board(up, 0, top, COL.mlp, { z: -zOff, x: wh }); board(up, 0, top, COL.mlp, { z: zOff, x: wh });
       { const gp = new T3.Group(); gp.position.set(0, top / 2, 0); const pts = []; for (let t = -2.5; t <= 2.5; t += 0.1) pts.push([0, E.ACT.gelu(t) * 0.5, t * 0.5]); gp.add(W.line(pts, '#D9F99D', { op: 1 })); gp.add(W.line([[0, 0, -1.3], [0, 0, 1.3]], '#5A6488')); gp.add(W.line([[0, -0.4, 0], [0, 1.4, 0]], '#5A6488')); up.group.add(gp); up.extras.push(gp);
         [['z = x·W₁ + b₁', -zOff, top + 0.85], ['GELU', 0, top / 2 + 1.9], ['h = GELU(z)', zOff, top + 0.85]].forEach(([t, zz, yy2]) => { const l2 = label(t, { size: 0.38, color: '#D9F99D', weight: 700 }); l2.position.set(0, yy2, zz); up.group.add(l2); up.labels.push(l2); }); }
-      { const g = new T3.BoxGeometry(3 + Math.max(0, FF / 8 - 1) * (W.S.num ? 1.25 : 0.72), 0.08, 2 * zOff + T * TZ + 1.4), m = new T3.Mesh(g, new T3.MeshStandardMaterial({ color: '#0E1630', transparent: true, opacity: 0.9 })); m.position.set(0, -1.05, 0); up.group.add(m); up.extras.push(m); const e = new T3.LineSegments(new T3.EdgesGeometry(g), new T3.LineBasicMaterial({ color: COL.mlp, transparent: true, opacity: 0.7 })); e.position.copy(m.position); up.group.add(e); up.extras.push(e); } up.half = 1.5; title(up, `${B} · MLP ${D} → ${FF}`, `${FF} neurônios por palavra · ${T}×${FF}`, COL.mlp, top + 1.1);
+      { const m = W.placa(3 + Math.max(0, FF / 8 - 1) * (W.S.num ? 1.25 : 0.72), 0.08, 2 * zOff + T * TZ + 1.4, COL.mlp); m.position.set(0, -1.05, 0); up.group.add(m); up.extras.push(m); } up.half = 1.5; title(up, `${B} · MLP ${D} → ${FF}`, `${FF} neurônios por palavra · ${T}×${FF}`, COL.mlp, top + 1.1);
 
       // MLP: projeção
       const down = add({ name: `${B} · MLP (projeção)`, block: l, color: COL.mlp, text: `A camada oculta volta para ${D} dimensões, para poder ser somada ao caminho residual.`, formula: 'MLP(x) = h·W₂ + b₂', dims: `${T}×${D}`, lab: 'mlp' });
@@ -251,6 +247,8 @@
     REGL.forEach(l => { l.visible = S.cur === -1; });
     S.stations.forEach((st, k) => {
       const on = k <= S.cur || S.cur === -1, focus = k === S.cur;
+      const m = focus ? st.malha : malhaDe(st), op = on ? (S.cur === -1 ? 1 : st.lanes || S.stations[S.cur].lanes ? 0.14 : 0.4) : 0.06; if (m) { m.visible = !focus; m.material.opacity = op; m.material.depthWrite = op > 0.5; }
+      st.cubes.forEach(c => c.layers.set(m && !focus ? 1 : 0));
       st.cubes.forEach(c => { c.material.opacity = on ? (c.userData.dim || c.userData.soft ? 0.28 : 1) * (S.cur === -1 || focus ? 1 : c.userData.st.lanes || S.stations[S.cur].lanes ? 0.14 : 0.4) : 0.06; c.visible = true; c.children.forEach(f => { f.visible = on; }); });
       st.labels.forEach(l => { l.visible = focus; });
       st.extras.forEach(e => { e.visible = true; if (e.material) { if (e.material.userData.op == null) e.material.userData.op = e.material.opacity; e.material.opacity = on ? e.material.userData.op * (S.cur === -1 || focus ? 1 : 0.25) : 0.04; } });
@@ -258,6 +256,14 @@
       if (st.short) st.short.visible = S.cur === -1;
       if (focus) st.cubes.forEach(c => { c.material.emissiveIntensity = 1; });
     });
+  }
+  /* De longe, os cubos de uma estação são uma malha só (um desenho no lugar de dezenas). De perto, cada cubo volta a ser um objeto, para acender, crescer e ser clicado.
+     Os cubos que a malha substitui ficam na camada 1, que a câmera não desenha e o ponteiro ainda enxerga. */
+  function malhaDe(st) {
+    if (st.malha || W.S.num) return st.malha; const n = st.cubes.length; if (!n) return null;
+    const m = new T3.InstancedMesh(BOX, W.chanfro(new T3.MeshStandardMaterial({ roughness: 0.42, metalness: 0.05, transparent: true }), { nome: 'longe', brilho: 'totalEmissiveRadiance += diffuseColor.rgb * 0.28;' }), n), M4 = new T3.Matrix4(), q = new T3.Quaternion(), c = new T3.Color();
+    st.cubes.forEach((o, i) => { m.setMatrixAt(i, M4.compose(o.position, q, o.userData.base)); c.copy(o.material.color); if (o.userData.dim || o.userData.soft) c.lerp(DARK, 0.45).multiplyScalar(0.45); m.setColorAt(i, c); });
+    m.frustumCulled = false; m.userData.nofit = true; m.raycast = () => {}; st.group.add(m); return (st.malha = m);
   }
   const anims = []; const pool = [];
   function particle(color) { const m = pool.pop() || new T3.Mesh(BALL, new T3.MeshBasicMaterial({ transparent: true, blending: T3.AdditiveBlending, depthWrite: false })); m.material.color.set(color); m.visible = true; W.scene.add(m); return m; }
@@ -313,8 +319,8 @@
     k = Math.max(-1, Math.min(S.stations.length - 1, k));
     const forward = k === S.cur + 1;
     S.cur = k; S.sel = null; clearAnims(); setRows(k === -1, 900); setVisibility();
-    if (k === -1) { W.fly(overview(), 1600); renderHud(); return; }
-    const st = S.stations[k]; W.fly(viewOf(st));
+    if (k === -1) { W.tomDaCena(); W.fly(overview(), 1600); renderHud(); return; }
+    const st = S.stations[k]; W.tomDaCena(st.color); W.fly(viewOf(st));
     let dur = 600;
     if (animate && forward && !W.calm()) dur = animateStation(st);
     renderHud();
@@ -366,7 +372,8 @@
     S.stations.forEach((st, k) => { const s = SHORT.find(q => q[0].test(st.name)), l = label(s ? s[1] : st.name.replace(/^Bloco \d+ · /, ''), { size: 1.7, color: st.color, weight: 700 });
       // o rótulo fica acima do cubo que aparece mais alto na tela (a câmera vê de cima, então o que está no fundo sobe)
       const sz = st.wide ? 0.5 : st.lanes ? rowW() / S.spanZ : 1, cz = st.cubes.map(c => c.position.z * sz), z0 = Math.min(0, ...cz), up = Math.max(st.top, ...st.cubes.map((c, j) => c.position.y - cz[j] + z0));
-      l.position.set(0, up + 1.7, z0 / sz); Object.assign(l.userData, { pri: 2, tip: `ir para: ${st.name}`, onClick: () => goBy(k) }); W.pickables.push(l); l.visible = S.cur === -1; st.group.add(l); st.short = l; });
+      l.position.set(0, up + 1.7, z0 / sz); Object.assign(l.userData, { pri: 2, tip: `ir para: ${st.name}`, onClick: () => goBy(k) }); W.pickables.push(l); l.visible = S.cur === -1; st.group.add(l); st.short = l;
+      st.extras.filter(e => e.userData.placa).forEach(e => { Object.assign(e.userData, { tip: `ir para: ${st.name}`, onClick: () => { if (S.cur !== k) goBy(k); } }); W.pickables.push(e); }); });
     // o fio da fila: passa por todas as estações, faz a curva junto com elas e tem uma seta em cada vão
     const A = SNAKE.at, y = -1, V3 = (x, z) => new T3.Vector3(x, y, z);
     const arc = (p, q, t) => (q.turn ? V3(p.x + (q.x - p.x) * Math.sin(t * Math.PI / 2), p.z + (q.z - p.z) * (1 - Math.cos(t * Math.PI / 2))) : p.turn ? V3(q.x + (p.x - q.x) * Math.cos(t * Math.PI / 2), p.z + (q.z - p.z) * Math.sin(t * Math.PI / 2)) : V3(p.x + (q.x - p.x) * t, p.z));
@@ -559,7 +566,7 @@
     st.flows.forEach(f => { if (f.tk !== key) return; const c = f.from.cells[f.fk]; if (!c || seen.has(c)) return; seen.add(c); srcs.push({ c, col: f.from.color }); });
     const g = new T3.Group(); W.root.add(g); HL = { m, srcs, g, timers: [] };
     const tp = m.getWorldPosition(new T3.Vector3());
-    srcs.forEach(s => { s.c.material.emissiveIntensity = 2.8; s.c.scale.copy(s.c.userData.base).multiplyScalar(1.22); const sp = s.c.getWorldPosition(new T3.Vector3()); g.add(W.line([[sp.x, sp.y, sp.z], [tp.x, tp.y, tp.z]], s.col, { op: 0.55, dash: 0.15 })); });
+    srcs.forEach(s => { s.c.layers.enable(0); s.c.material.emissiveIntensity = 2.8; s.c.scale.copy(s.c.userData.base).multiplyScalar(1.22); const sp = s.c.getWorldPosition(new T3.Vector3()); g.add(W.line([[sp.x, sp.y, sp.z], [tp.x, tp.y, tp.z]], s.col, { op: 0.55, dash: 0.15 })); });
     m.material.emissiveIntensity = 2.8; m.scale.copy(m.userData.base).multiplyScalar(1.3);
     const run = () => { if (!HL || HL.m !== m) return; calcAnim(m, srcs, g, tp); };
     HL.timers.push(setTimeout(run, 380)); HL.timers.push(setInterval(run, 2600));
@@ -580,7 +587,7 @@
   }
   function unhl() {
     if (!HL) return; HL.timers.forEach(t => { clearTimeout(t); clearInterval(t); });
-    HL.srcs.forEach(s => { s.c.material.emissiveIntensity = 1; s.c.scale.copy(s.c.userData.base); }); HL.m.material.emissiveIntensity = 1; HL.m.scale.copy(HL.m.userData.base);
+    HL.srcs.forEach(s => { const e = s.c.userData.st; if (e.malha && e.malha.visible) s.c.layers.set(1); s.c.material.emissiveIntensity = 1; s.c.scale.copy(s.c.userData.base); }); HL.m.material.emissiveIntensity = 1; HL.m.scale.copy(HL.m.userData.base);
     W.root.remove(HL.g); HL = null;
   }
 

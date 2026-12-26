@@ -70,6 +70,7 @@
         if (e.key === ' ') { togglePlay(); return true; }
         if (e.key === 'ArrowRight') { stepBy(D.k + 1); return true; }
         if (e.key === 'ArrowLeft') { stepBy(D.k - 1); return true; }
+        if ((e.key === '.' || e.key === ',') && !$('#tempo').hidden) { pulaFase(e.key === '.' ? 1 : -1); return true; }
         if (e.key === 'Escape') { W.back(); return true; }
         if (/^[1-8]$/.test(e.key) && def.tokens && +e.key <= W.S.words.length) { W.S.tok = +e.key - 1; render(false); return true; }
         return false;
@@ -86,11 +87,44 @@
   }
   const stepBy = k => { stopPlay(); stepTo(k); }; // passo dado à mão pausa a reprodução automática
   function stepTo(k) { if (!D) return; const n = stepsOf().length; if (k < 0 || k >= n) return; if (D.def.anda) { W.C.touched = false; W.C.goal = null; } // no mapa cada passo é outro lugar: a câmera vai junto, mesmo que a pessoa a tenha movido
-    const fresh = k === D.k + 1; D.k = k; render(fresh); }
+    const fresh = k === D.k + 1 || (!!D.def.passagem && k > Math.max(0, D.k)); // no mapa, chegar a uma parada mais à frente, por clique ou por ponto, também mostra a conta acontecendo
+    D.k = k; render(fresh); }
+  function desenha(anim) {
+    W.clearAnims(); W.clear(W.root); W.pickables = []; W.note(''); const g = new T3.Group(); W.root.add(g); D.g = g;
+    D.fases = []; D.duas = !!D.def.flat; D.base = W.tempo.t; W.conta(''); W.tempo.livre = W.calm(); D.def.build(g, D.k, anim, ctxFull()); W.tempo.livre = false;
+    D.total = Math.max(D.animMs || 0, W.tempo.fim() - D.base); if (D.def.flat && !D.fases.length) D.fases.push({ t: 0, nome: 'os números chegam ao lugar' });
+  }
+  /* ---------- a linha do tempo da conta: parar, voltar, arrastar; e uma frase dizendo o que está acontecendo ---------- */
+  const TP = $('#tpos'); let contaAgora = '', arrasta = false;
+  W.fase = (ms, nome, duas) => { if (D && D.fases) { D.fases.push({ t: ms, nome }); if (duas) D.duas = true; } };       // a partir de ms, esta é a frase
+  W.conta = t => { contaAgora = t; };                                                  // a conta do momento, com os números dela
+  const passado = () => (D ? Math.min(D.total, W.tempo.t - D.base) : 0);
+  function montaTempo() {
+    const el = $('#tempo'); el.hidden = !(D.total >= 1200 && D.fases.length); D.pintou = ''; if (el.hidden) return; $('#tfase').classList.toggle('duas', D.duas); // o lugar da conta fica reservado: aparecer e sumir empurraria o quadro e a câmera
+    const L = D.fases.sort((a, b) => a.t - b.t), m = $('#tmarcas'); m.replaceChildren(...L.filter((f, i) => i && f.t < D.total * 0.985 && L.length < 26).map(f => { const i = document.createElement('i'); i.style.left = 100 * f.t / D.total + '%'; return i; }));
+    if (W.calm()) W.tempo.avanca(D.base + D.total + 1); mostraTempo();
+  }
+  function mostraTempo() {
+    if (!D || $('#tempo').hidden) return; const t = passado(), fim = t >= D.total - 1, f = D.fases.filter(q => q.t <= t + 1).pop(), est = fim ? 'fim' : W.tempo.pausado ? 'parado' : 'toca', txt = fim ? 'Pronto. Arraste a barra para rever.' : f ? f.nome : '';
+    if (!arrasta) TP.value = Math.round(1000 * t / D.total); $('#tempo').style.setProperty('--p', t / D.total);
+    const chave = est + txt + (fim ? '' : contaAgora); if (chave === D.pintou) return; D.pintou = chave;
+    const b = $('#tplay'); b.textContent = { fim: '↻', parado: '▶', toca: '❚❚' }[est]; b.setAttribute('aria-label', { fim: 'Repetir a conta', parado: 'Continuar a conta', toca: 'Pausar a conta' }[est]); b.title = b.getAttribute('aria-label');
+    const e = $('#tfase'), l = document.createElement('span'); l.textContent = txt; l.title = txt; e.replaceChildren(l); if (!fim && contaAgora) { const c = document.createElement('code'); c.textContent = contaAgora; e.append(c); }
+    TP.setAttribute('aria-valuetext', txt + (!fim && contaAgora ? '. ' + contaAgora : ''));
+  }
+  // para trás não existe: redesenha do começo e anda até o ponto pedido, no mesmo quadro
+  function vaiPara(ms) { if (ms < passado() - 1) { if (D.def.beforeRender) D.def.beforeRender(); desenha(true); } W.tempo.avanca(D.base + ms); }
+  // vírgula e ponto: uma frase para trás ou para a frente, e para ali
+  function pulaFase(d) { const t = passado(), F = D.fases, alvo = d > 0 ? F.find(f => f.t > t + 5) : F.slice().reverse().find(f => f.t < t - 250); stopPlay(); vaiPara(alvo ? alvo.t + 2 : d > 0 ? D.total + 1 : 0); W.tempo.pausado = passado() < D.total - 1; mostraTempo(); }
+  let pede = null; TP.addEventListener('input', () => { if (!D) return; stopPlay(); arrasta = true; const novo = pede == null; pede = TP.value / 1000 * D.total; if (novo) requestAnimationFrame(() => { if (D && pede != null) { vaiPara(pede); W.tempo.pausado = pede < D.total - 1; mostraTempo(); } pede = null; }); });
+  TP.addEventListener('change', () => { arrasta = false; });
+  $('#tplay').onclick = () => { if (!D) return; if (passado() >= D.total - 1) { if (W.calm()) { vaiPara(0); W.tempo.pausado = false; } else W.H.replay(); } else { W.tempo.pausado = !W.tempo.pausado; if (W.tempo.pausado) stopPlay(); } mostraTempo(); };
+  W.frameHooks.add(mostraTempo);
   function render(fresh) {
     if (D.def.beforeRender) D.def.beforeRender(); D.animMs = 0;
-    const draw = anim => { W.clearAnims(); W.clear(W.root); W.pickables = []; W.note(''); const g = new T3.Group(); W.root.add(g); D.g = g; D.def.build(g, D.k, anim, ctxFull()); };
-    const c = ctxFull(), measure = fresh && !D.def.selfFrame;
+    W.tomDaCena(D.def.color);
+    const draw = desenha;
+    const c = ctxFull(), measure = (fresh || D.def.passagem) && !D.def.selfFrame;
     draw(fresh && !measure); // mede o desenho já pronto; a versão animada vem depois, com a câmera no lugar certo
     const steps = stepsOf(), st = steps[D.k];
     $('#dtitle').textContent = typeof D.def.title === 'function' ? D.def.title(c) : D.def.title;
@@ -122,8 +156,9 @@
     cabecalho(); alinhaChips();
     requestAnimationFrame(fitRail); fitFaq();
     if (!D.def.selfFrame) D.pts = W.pointsOf(D.g); // guardado: durante a animação as setas ainda estão curtas
-    fitRail(); frame(D.framed ? 900 : 1500);
-    if (measure) { if (D.def.beforeRender) D.def.beforeRender(); draw(true); }
+    const viagem = D.framed ? 900 : 1500, alto = $('#narr').offsetHeight; fitRail(); frame(viagem);
+    if (measure) { if (D.def.beforeRender) D.def.beforeRender(); draw(true); if (!fresh) W.tempo.avanca(D.base + D.total + 1); } // quem volta a uma parada a encontra pronta, com a linha do tempo no fim
+    montaTempo(); if ($('#narr').offsetHeight !== alto) { fitRail(); fitFaq(); if (!D.def.selfFrame) frame(viagem); } // a linha do tempo entrou ou saiu: o espaço livre mudou
     if (D.def.afterRender) D.def.afterRender(c, fresh);
   }
   $('#sprev').onclick = () => { if (D) stepBy(D.k - 1); }; $('#snext').onclick = () => { if (D) stepBy(D.k + 1); }; // fora de uma etapa (mapa) os botões ficam escondidos, mas não podem quebrar
@@ -595,5 +630,5 @@
       W.note(`${fora.length && k >= 1 ? `com nome: ${visiveis.size} das ${Em.length - 1} palavras · ` : ''}${shrink > 1 ? `h desenhada ${fmt(shrink, 1)}× menor · ` : ''}projeção linear ${h.length}D → 3D · os produtos escalares são calculados em ${h.length}D`);
     },
   });
-  W.dive = dive; W.H = { grow, moveArrow, pop, txt, linProj, axes3, pm, vec, wq, plane2D, hull, polygon, stepTo, rerender: () => D && render(false), replay: () => D && render(true), get D() { return D; } };
+  W.dive = dive; W.H = { grow, moveArrow, pop, txt, linProj, axes3, pm, vec, wq, plane2D, hull, polygon, stepTo, rerender: () => D && render(false), refaz: () => D && render(true), /* a rede desta cena acabou de treinar: redesenha tudo, com botões e câmera */ replay: () => { if (D) { if (D.def.beforeRender) D.def.beforeRender(); desenha(true); montaTempo(); } }, get D() { return D; } };
 })();

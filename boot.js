@@ -73,7 +73,7 @@
         if (frames.has(k)) film.push({ step: k, model: AG.fromTensors(P, cfg) }); // retratos mais frequentes, para a tela Treino
         opt.zeroGrad(); const L = AG.batchLoss(P, M.lote(pairs, rng), W.FLAGS); AG.backward(L);
         if (aquece) opt.o.lr = Z.lr * Math.min(1, (k + 1) / 20) * (1 - 0.9 * k / STEPS); // lotes sorteados pedem passo menor no fim, senão o modelo fica balançando
-        opt.step(); suave = suave == null ? L.d[0] : aquece ? suave * 0.95 + L.d[0] * 0.05 : L.d[0]; loss = suave; losses.push(loss); if (first == null) first = loss; k++;
+        W.treinou = performance.now(); opt.step(); suave = suave == null ? L.d[0] : aquece ? suave * 0.95 + L.d[0] * 0.05 : L.d[0]; loss = suave; losses.push(loss); if (first == null) first = loss; k++;
       }
       $('#lbar').style.transform = `scaleX(${k / STEPS})`;
       $('#lloss').textContent = `passo ${k}/${STEPS} · loss ${W.fmt(first, 2)} → ${W.fmt(loss, 2)}`;

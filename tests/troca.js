@@ -14,7 +14,7 @@ async function abrir(b) {
 const cena = (p, nome) => p.waitForFunction(n => W.curName === n, nome, { timeout: 100000, polling: 100 }), gptPronto = p => p.waitForFunction(() => !document.querySelector('#wstart').disabled, null, { timeout: 100000, polling: 100 });
 const escolhe = async (p, id) => { await p.click('#bqual'); await p.click(`#qlista [data-id=${id}]`); };
 // quantas plataformas do mapa têm peças em cima, e quantas existem
-const plataformas = p => p.evaluate(() => { const n = W.MODELOS[W.modelo].mapa, L = []; W.root.traverse(o => { if (o.type === 'Group' && o.children.some(c => c.isMesh && c.scale.y === 0.12 && c.scale.z === 4.2)) L.push(o.children.some(c => c.type === 'Group' && c.scale.x > 0.99 && c.children.length)); }); return { com: L.filter(Boolean).length, total: L.length, tem: !!n }; });
+const plataformas = p => p.evaluate(() => { const n = W.MODELOS[W.modelo].mapa, L = []; W.root.traverse(o => { if (o.type === 'Group' && o.children.some(c => c.userData.placa && c.userData.placa.d === 4.2)) L.push(o.children.some(c => c.type === 'Group' && c.scale.x > 0.99 && c.children.length)); }); return { com: L.filter(Boolean).length, total: L.length, tem: !!n }; });
 let n = 0; const ok = m => { n++; console.log('  ✓ ' + m); };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

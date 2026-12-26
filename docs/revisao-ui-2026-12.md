@@ -122,3 +122,33 @@ Skills lidas: `project-design-systems` (escolher um sistema, um só arquivo de t
 | Troca de passo | o texto trocava seco | cada parte chega legível, 6 px, em até 0,4 s |
 
 `tests/design.js` acusa valor solto e contraste baixo; `tests/ritmo.js` confere o movimento. Capturas dos oito modelos em 1440×900 e 390×664, no Chromium com toque e placa de vídeo simulados. Sobram dois toques de borda de poucos pixels, sem texto coberto: barra de baixo com o rodapé (Swin, Camadas) e a fileira de botões com a barra de cima (GPT, Espaço, celular).
+
+## Evolução do palco e das contas (2026-12-25)
+
+Skills: `project-design-systems` (tokens, componente novo e estados no `DESIGN.md`), `cinetic-studio` (luz, câmera, ritmo, objeto levado de um estado ao outro) e `cinetic-remotion-guide`, só consulta: a edição da nuvem não traz o kit, e nada de Remotion entrou no site. Nenhuma dependência nova.
+
+| antes | depois |
+|---|---|
+| a conta passava uma vez; perdeu, repetia inteira | linha do tempo: pausa, volta, adianta, com etapa e soma escritas |
+| as peças de uma parada apareciam juntas | surgem na ordem da conta; faíscas ligam coluna a coluna; a atenção recolhe com brilho igual ao peso |
+| clique ou ponto levava a uma parada já pronta | toda chegada para a frente mostra a conta |
+| grade em listras no horizonte, blocos chapados | céu, chão que some com a distância, quina nos blocos, plataformas com sombra |
+| no celular, peças empilhadas e pequenas | a arrumação que deixa as peças maiores no palco |
+| “entrar” podia perder o clique para uma caixa invisível | o botão desenhado por cima recebe o clique |
+
+Quadros por segundo, antes → depois, em 1280 × 720, **sem placa de vídeo** (SwiftShader). Nesse ambiente o depois entra sozinho no modo leve:
+
+| modelo | mapa geral | parada | Camadas | Espaço |
+|---|---|---|---|---|
+| GPT | 27 → 29 | 20 → 20 | 60 → 60 | 60 → 60 |
+| BERT | 32 → 34 | 42 → 56 | 56 → 54 | 60 → 60 |
+| 2017 | 27 → 33 | 36 → 44 | 60 → 58 | 60 → 60 |
+| Mixtral | 39 → 38 | 36 → 40 | 60 → 60 | 60 → 60 |
+| ViT | 22 → 23 | 27 → 31 | 53 → 57 | 51 → 57 |
+| Swin | 15 → 17 | 25 → 29 | 56 → 51 | 46 → 53 |
+| DETR | 23 → 24 | 35 → 35 | 29 → 25 | 60 → 60 |
+| CLIP | 26 → 28 | 38 → 40 | 29 → 25 | 60 → 60 |
+
+No mapa do GPT, as chamadas de desenho caíram de 1.681 para 329 e o tempo de JavaScript por quadro, de 10,6 para 4,3 ms. O tempo até o modelo ficar pronto não mudou (média de três medidas: 4,2 s antes, 4,3 s depois). Com o visual completo forçado, sem placa de vídeo, o Espaço cai de 60 para cerca de 30 quadros: por isso existe o modo leve.
+
+Não testado: placa de vídeo de verdade, celular físico, Safari e Firefox.

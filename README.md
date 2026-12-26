@@ -73,6 +73,7 @@ O mini fica com 30 palavras de propósito: com 4 números por palavra ele não a
 | `logic.js` | regras da interface sem desenho, com teste (frase válida, quem tem a vez, linhas do mapa) |
 | `core.js` | cena 3D, câmera, navegação entre cenas |
 | `guarda.js` | guarda no aparelho o modelo já treinado (IndexedDB), para a próxima visita abrir direto |
+| `palco.js` | luz, céu, chão, plataformas, quina dos blocos e brilhos; modo leve para aparelho lento |
 | `frame.js` | enquadramento automático e rótulos 3D sem sobreposição (ver `docs/politica-3d.md`) |
 | `map.js` | o mapa 3D |
 | `dives.js`, `layers.js` | cenas 3D de cada etapa |

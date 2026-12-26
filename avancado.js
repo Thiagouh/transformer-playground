@@ -16,7 +16,7 @@
     const j = J[key] || (J[key] = entry(key, make)); active = key;
     if (!j.done && !j.on) { j.on = true; const home = K.tab(); let shown = 0; const tick = () => {
       if (K.tab() !== home || active !== key) { j.on = false; return; }
-      const t0 = performance.now(); while (!j.done && performance.now() - t0 < 32) { if (!j.now) j.now = j.steps[j.i](); j.now.step(); if (j.now.done) { if (j.after) j.after(j.i, j.now); j.now = null; j.i++; j.done = j.i >= j.steps.length; } }
+      const t0 = (W.treinou = performance.now()); while (!j.done && performance.now() - t0 < 32) { if (!j.now) j.now = j.steps[j.i](); j.now.step(); if (j.now.done) { if (j.after) j.after(j.i, j.now); j.now = null; j.i++; j.done = j.i >= j.steps.length; } }
       if (j.done) { j.on = false; j.ctl ? K.render() : K.draw(); return; }
       if (t0 - shown > 110) { shown = t0; K.draw(); } setTimeout(tick, 0); }; setTimeout(tick, 30); }
     return j;
@@ -130,7 +130,7 @@
       build(g, k, fresh, c) {
         if (ok()) { def.build(g, k, fresh, c); return; }
         const j = J[key] || (J[key] = entry(key, MK[key])), me = ++vez3d, wd = 8; W.H.txt(g, `treinando: ${what}`, [0, 1.2, 0], { size: 0.6, mono: false, weight: 700 }); g.add(W.box([0, 0, 0], [wd, 0.5, 0.3], '#141C3C')); const b = W.box([0, 0, 0.05], [0.01, 0.52, 0.34], def.color, { glow: 0.6 }); g.add(b);
-        const go = () => { if (me !== vez3d) return; const t0 = performance.now(); while (!j.done && performance.now() - t0 < 26) { if (!j.now) j.now = j.steps[j.i](); j.now.step(); if (j.now.done) { if (j.after) j.after(j.i, j.now); j.now = null; j.i++; j.done = j.i >= j.steps.length; } } if (j.done) { W.H.replay(); return; } const f = frac(j) * wd; b.scale.x = Math.max(0.01, f); b.position.x = (f - wd) / 2; setTimeout(go, 0); }; setTimeout(go, 30);
+        const go = () => { if (me !== vez3d) return; const t0 = (W.treinou = performance.now()); while (!j.done && performance.now() - t0 < 26) { if (!j.now) j.now = j.steps[j.i](); j.now.step(); if (j.now.done) { if (j.after) j.after(j.i, j.now); j.now = null; j.i++; j.done = j.i >= j.steps.length; } } if (j.done) { W.H.refaz(); return; } const f = frac(j) * wd; b.scale.x = Math.max(0.01, f); b.position.x = (f - wd) / 2; setTimeout(go, 0); }; setTimeout(go, 30);
       },
     }));
   }

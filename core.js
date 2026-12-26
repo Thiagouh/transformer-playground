@@ -94,12 +94,14 @@
     let dth = to.th - from.th; while (dth > Math.PI) dth -= 2 * Math.PI; while (dth < -Math.PI) dth += 2 * Math.PI;
     // duração e curva fixadas na partida: mudar a velocidade no meio do voo não faz a câmera pular. Se ela já vinha em movimento, só desacelera (não freia e arranca de novo).
     const ms = W.calm() ? 1 : dur / W.S.speed, moving = !!flight;
-    flight = now => { let k = Math.max(0, Math.min(1, (now - t0) / ms)); k = moving ? 1 - Math.pow(1 - k, 3) : k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      C.t.lerpVectors(from.t, to.t, k); C.r = from.r + (to.r - from.r) * k; C.th = from.th + dth * k; C.ph = from.ph + (to.ph - from.ph) * k; if (k >= 1) flight = null; };
+    // viagem longa: a câmera recua no meio, mostra de onde sai e aonde chega, e só então aproxima. O alvo chega um pouco antes da distância, para o olho já ter onde pousar.
+    const longe = W.isFlat() ? 0 : from.t.distanceTo(to.t), arco = Math.min(longe * 0.3, Math.max(from.r, to.r) * 0.55), curva = k => (moving ? 1 - Math.pow(1 - k, 3) : k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+    flight = now => { const u = Math.max(0, Math.min(1, (now - t0) / ms)), k = curva(Math.min(1, u * 1.1)), kr = curva(u);
+      C.t.lerpVectors(from.t, to.t, k); C.r = from.r + (to.r - from.r) * kr + arco * Math.pow(Math.sin(Math.PI * kr), 2); C.th = from.th + dth * kr; C.ph = from.ph + (to.ph - from.ph) * kr; if (u >= 1) flight = null; };
   };
   W.view = (t, r, th = -0.5, ph = 1.15) => ({ t: new T3.Vector3(...t), r, th, ph });
   // Mouse e toque. Um dedo (ou o mouse) gira no 3D e move no 2D; dois dedos fazem pinça (zoom) e deslocam a vista.
-  let drag = null;
+  let drag = null, solto = null; // solto: ao largar no meio do gesto, a cena ainda gira um pouco e para sozinha
   const pts = new Map(); let pinch = null;
   const rectOf = () => { const r = canvas.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width || innerWidth, h: r.height || innerHeight }; };
   // zoom com o ponto (cx, cy) da tela parado; f < 1 aproxima
@@ -137,7 +139,7 @@
   }
   const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   canvas.addEventListener('pointerdown', e => {
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } flight = null;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } flight = solto = null;
     if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, b: e.button, moved: 0, touch: e.pointerType === 'touch' };
     else if (pts.size === 2) { pinch = two(); if (drag) drag.moved = 999; $('#tip').hidden = true; }
   });
@@ -148,13 +150,13 @@
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
       if (drag.touch && drag.moved < 8) return; // um toque com o dedo tremendo ainda conta como clique
       if (W.isFlat() || drag.b === 2) panBy(dx, dy);
-      else turnBy(dx, dy);
+      else { turnBy(dx, dy); const ms = Math.max(4, e.timeStamp - (drag.t || e.timeStamp - 16)); drag.vx = 0.6 * (drag.vx || 0) + 0.4 * dx / ms; drag.vy = 0.6 * (drag.vy || 0) + 0.4 * dy / ms; drag.t = e.timeStamp; drag.ms = Math.min(300, ms); drag.gira = true; }
     } else if (!drag && e.pointerType !== 'touch') hover(e);
   });
   const lift = e => {
     const had = pts.has(e.pointerId); pts.delete(e.pointerId);
     if (pts.size === 1) { pinch = null; const [q] = [...pts.values()]; if (drag) { drag.x = q.x; drag.y = q.y; } return; }
-    if (pts.size === 0) { pinch = null; if (had && e.type === 'pointerup' && drag && drag.moved < (drag.touch ? 12 : 5)) click(e); drag = null; }
+    if (pts.size === 0) { pinch = null; if (had && e.type === 'pointerup' && drag && drag.moved < (drag.touch ? 12 : 5)) click(e); else if (had && e.type === 'pointerup' && drag && drag.gira && !W.calm() && e.timeStamp - drag.t < Math.max(80, drag.ms * 1.2)) solto = { x: clamp(drag.vx, 1.6), y: clamp(drag.vy, 1.6) }; drag = null; }
   };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
@@ -268,7 +270,7 @@
     m.set = at => { for (let i = 0; i < n; i++) P.set(at(i), i * 3); geo.attributes.position.needsUpdate = true; return m; }; return m; };
   const bolinha = () => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(16, 16, 15, 0, 7); x.fill(); return new T3.CanvasTexture(c); };
   W.line = (pts, color, o = {}) => { const geo = new T3.BufferGeometry().setFromPoints(pts.map(p => new T3.Vector3(...p))); const mat = o.dash ? new T3.LineDashedMaterial({ color, dashSize: o.dash, gapSize: o.dash * 0.7, transparent: true, opacity: o.op ?? 0.9 }) : new T3.LineBasicMaterial({ color, transparent: true, opacity: o.op ?? 0.9 }); const l = new T3.Line(geo, mat); if (o.dash) l.computeLineDistances(); return l; };
-  W.box = (p, s, color, o = {}) => { const mat = new T3.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: o.glow ?? 0.25, roughness: 0.45, transparent: true, opacity: o.op ?? 1 }); const m = new T3.Mesh(BOXG, mat); m.position.set(...p); m.scale.set(...s); if (o.tip) { m.userData.tip = o.tip; W.pickables.push(m); } if (o.onClick) { m.userData.onClick = o.onClick; W.pickables.push(m); } return m; };
+  W.box = (p, s, color, o = {}) => { const mat = W.chanfro(new T3.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: o.glow ?? 0.25, roughness: 0.42, transparent: true, opacity: o.op ?? 1 })); const m = new T3.Mesh(BOXG, mat); m.position.set(...p); m.scale.set(...s); if (o.tip) { m.userData.tip = o.tip; W.pickables.push(m); } if (o.onClick) { m.userData.onClick = o.onClick; W.pickables.push(m); } return m; };
   const BOXG = new T3.BoxGeometry(1, 1, 1);
   W.bar = (x, z, h, color, o = {}) => { const hh = Math.max(0.02, Math.abs(h)), base = o.base || 0; return W.box([x, base + (h >= 0 ? hh / 2 : -hh / 2), z], [o.w || 0.5, hh, o.d || 0.5], color, o); };
   // plano com grade (orientação: 'xy' vertical, 'xz' horizontal)
@@ -284,21 +286,30 @@
   W.maxAbs = Mx => Math.max(1e-9, ...Mx.flat(Infinity).filter(Number.isFinite).map(Math.abs));
 
   /* ---------- animação ---------- */
-  const anims = [];
-  W.anim = (dur, step, done, delay = 0) => { const calmNow = W.calm(), a = { t0: performance.now() + (calmNow ? 0 : delay / W.S.speed), dur: calmNow ? 1 : Math.max(1, dur / W.S.speed), step, done }; step(0); anims.push(a); return a; };
-  W.clearAnims = () => { anims.splice(0).forEach(a => { a.step(1); a.done && a.done(); }); };
+  // As animações das cenas seguem um relógio próprio, que a pessoa pode parar, acelerar e arrastar (linha do tempo, em dives.js).
+  // `avanca` anda evento por evento, na ordem certa: pular para o meio dá o mesmo quadro que esperar até lá.
+  const anims = [], tempo = (W.tempo = { t: 0, pausado: false, livre: false }); // livre: com movimento reduzido, a cena é montada inteira e a linha do tempo a leva direto ao fim
+  W.anim = (dur, step, done, delay = 0) => { const ja = W.calm() && !tempo.livre, a = { t0: tempo.t + (ja ? 0 : delay), dur: ja ? 1 : Math.max(1, dur), step, done }; step(0); anims.push(a); return a; };
+  W.clearAnims = () => { anims.splice(0).forEach(a => { a.step(1); a.done && a.done(); }); tempo.pausado = false; };
+  tempo.fim = () => anims.reduce((m, a) => Math.max(m, a.t0 + a.dur), tempo.t);
+  tempo.avanca = ate => {
+    for (let voltas = 0; voltas < 20000; voltas++) {
+      let k = -1, fim = Infinity; anims.forEach((a, i) => { const f = a.t0 + a.dur; if (f <= ate && f < fim) { fim = f; k = i; } }); if (k < 0) break;
+      const a = anims[k]; anims.splice(k, 1); tempo.t = Math.max(tempo.t, fim); a.step(1); a.done && a.done();
+    }
+    tempo.t = Math.max(tempo.t, ate); anims.slice().forEach(a => { if (tempo.t >= a.t0) a.step(Math.min(1, (tempo.t - a.t0) / a.dur)); });
+  };
   const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
   W.ease = ease;
-  function runAnims(now) { for (let k = anims.length - 1; k >= 0; k--) { const a = anims[k]; if (now < a.t0) continue; const t = Math.min(1, (now - a.t0) / a.dur); a.step(t); if (t >= 1) { anims.splice(k, 1); a.done && a.done(); } } }
   W.frameHooks = W.frameHooks || new Set();
 
   /* ---------- seleção ---------- */
   W.pickables = [];
-  const ray = new T3.Raycaster(), ptr = new T3.Vector2();
+  const ray = new T3.Raycaster(), ptr = new T3.Vector2(); ray.layers.enableAll(); // no mapa do GPT os cubos de longe são desenhados juntos (map.js), mas continuam clicáveis um a um
   function pick(e) {
     ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, W.activeCam());
     const objs = W.pickables.filter(o => o.visible && o.parent && (!o.material || o.material.opacity > 0.15) && isShown(o));
-    return ray.intersectObjects(objs, false)[0] || null;
+    const L = ray.intersectObjects(objs, false); return L.find(h => h.object.material && h.object.material.depthTest === false && h.object.userData.onClick) || L[0] || null; // o botão desenhado por cima de tudo também recebe o clique primeiro, mesmo com outra peça na frente dele
   }
   function isShown(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
   let hovered = null;
@@ -413,14 +424,15 @@
   W.toggleExplain = () => { W.S.explain = !W.S.explain; $('#info').setAttribute('aria-pressed', W.S.explain); document.body.classList.toggle('noexplain', !W.S.explain); $('#info').classList.toggle('on', W.S.explain); if (W.cur && W.cur.onExplain) W.cur.onExplain(); };
 
   /* ---------- laço ---------- */
-  let last = performance.now();
+  let last = performance.now(), pulo = false; W.treinou = -1e9; W.treinando = () => performance.now() - W.treinou < 250; // quem treina uma rede marca aqui a hora de cada pedaço
   const PAGE2D = new Set(['story', 'layer', 'faq', 'lab']); // páginas que cobrem a tela: não gasta GPU desenhando atrás delas
   function loop(now) {
     requestAnimationFrame(loop); // agenda antes: um erro num quadro não congela o site
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    walk(dt); if (flight) flight(now); runAnims(now); W.frameHooks.forEach(f => f(now, dt)); applyCam();
+    const passou = Math.max(0, now - last), dt = Math.min(0.05, passou / 1000); last = now;
+    walk(dt); if (solto) { if (flight || Math.hypot(solto.x, solto.y) < 0.02) solto = null; else { turnBy(solto.x * dt * 1000, solto.y * dt * 1000); const f = Math.exp(-dt * 7); solto.x *= f; solto.y *= f; } } if (flight) flight(now); if (!tempo.pausado) tempo.avanca(tempo.t + Math.min(400, passou) * W.S.speed); W.frameHooks.forEach(f => f(now, dt)); applyCam();
     if (PAGE2D.has(document.body.dataset.scene)) return;
-    renderer.render(scene, W.activeCam());
+    if (W.treinando() && (pulo = !pulo)) return; // durante o treino, metade dos quadros: sobra processador para ele acabar antes
+    const cam = W.activeCam(); cam.updateMatrixWorld(); if (W.antesDeDesenhar) W.antesDeDesenhar(cam, dt); renderer.render(scene, cam);
     if (!IN.active) return;
     const r = $('#insetbox').getBoundingClientRect(); if (r.width <= 10) return;
     const x = r.left, y = innerHeight - r.bottom; if (!W.calm()) IN.yaw += dt * 0.25;
