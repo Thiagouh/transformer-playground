@@ -111,6 +111,9 @@ Aparece quando a conta dura 1,2 s ou mais. Botão e barra têm 36 px, traços ma
 10. **Toda conta tem linha do tempo.** `W.anim` corre no relógio da cena (`W.tempo`): pausa, volta, adianta e muda de velocidade. Cada etapa se anuncia com `W.fase(ms, 'frase curta')` e, se houver, a soma com `W.conta('…')`. Voltar redesenha a cena e avança até o ponto: o mesmo instante dá sempre o mesmo quadro (`tests/tempo.js`).
 11. **O que surge vem de algum lugar.** A peça nova aparece coluna por coluna, na ordem da conta, e a faísca sai da coluna que a formou.
 12. **A câmera abre no meio da viagem longa e chega.** O alvo chega antes da distância; viagem curta vai direto. Ao soltar o arraste no meio do gesto, a cena desliza um pouco e para.
+13. **O mapa se monta na ordem da conta.** Na primeira visita a um modelo, as peças de cada bloco pousam na plataforma, bloco por bloco, com o nome dele na linha do tempo. Depois o mapa já aparece pronto. No mapa do GPT, cada parada diz quem está sendo calculado e mostra uma conta de verdade daquela parte.
+14. **Barra cresce do pé.** Pilar de atenção, nota e chance crescem a partir da base, porque a altura é o número. O rótulo com a resposta só aparece no fim.
+15. **O sorteio se repete.** Animação que espalha pontos usa uma sorte fixa (`acaso` em `map.js`): voltar a barra dá o mesmo quadro.
 
 As regras 8 a 12 adaptam a `cinetic-studio` (um lugar para ler, um movimento principal, ritmo interno, profundidade por luz e oclusão, o mesmo objeto levado de um estado ao outro). A `cinetic-remotion-guide` serviu só de consulta: ela é para vídeo em Remotion, que não foi instalado. Continua fora: título cinético, corte com efeito e movimento sem conta por trás.
 

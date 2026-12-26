@@ -59,13 +59,13 @@
         W.grid.visible = def.grid !== false; W.gridWanted = def.grid !== false; stopPlay();
         const ctx = Object.assign({}, o, { l: o.layer || 0, final: !!o.final, norm2: !!o.norm2 });
         if (o.tok != null) W.S.tok = o.tok; if (o.head != null) W.S.head = o.head;
-        D = { name, def, k: o.step || 0, ctx };
+        D = { name, def, k: o.step || 0, ctx, refaz() { if (def.beforeRender) def.beforeRender(); desenha(true); }, repete: () => W.H.replay(), para: stopPlay }; TL = D;
         W.curStep = () => (D ? D.k : 0);
         if (def.enter) def.enter(ctxFull());
         W.C.touched = false; render(true);
         if (def.selfFrame) W.fly(def.view(ctxFull()), 1500);
       },
-      leave() { stopPlay(); if (def.leave) def.leave(); if (def.beforeRender) def.beforeRender(); D = null; $('#rail').hidden = true; },
+      leave() { stopPlay(); if (def.leave) def.leave(); if (def.beforeRender) def.beforeRender(); D = TL = null; $('#rail').hidden = true; },
       key(e) {
         if (e.key === ' ') { togglePlay(); return true; }
         if (e.key === 'ArrowRight') { stepBy(D.k + 1); return true; }
@@ -95,30 +95,39 @@
     D.total = Math.max(D.animMs || 0, W.tempo.fim() - D.base); if (D.def.flat && !D.fases.length) D.fases.push({ t: 0, nome: 'os números chegam ao lugar' });
   }
   /* ---------- a linha do tempo da conta: parar, voltar, arrastar; e uma frase dizendo o que está acontecendo ---------- */
-  const TP = $('#tpos'); let contaAgora = '', arrasta = false;
-  W.fase = (ms, nome, duas) => { if (D && D.fases) { D.fases.push({ t: ms, nome }); if (duas) D.duas = true; } };       // a partir de ms, esta é a frase
+  const TP = $('#tpos'); let TL = null, contaAgora = '', arrasta = false; // TL: a cena dona da linha agora (uma etapa daqui ou uma parada do mapa do GPT), com base, total, fases, refaz, repete e para
+  W.fase = (ms, nome, duas) => { if (TL && TL.fases) { TL.fases.push({ t: ms, nome }); if (duas) TL.duas = true; } };       // a partir de ms, esta é a frase
   W.conta = t => { contaAgora = t; };                                                  // a conta do momento, com os números dela
-  const passado = () => (D ? Math.min(D.total, W.tempo.t - D.base) : 0);
+  const passado = () => (TL ? Math.min(TL.total, W.tempo.t - TL.base) : 0);
   function montaTempo() {
-    const el = $('#tempo'); el.hidden = !(D.total >= 1200 && D.fases.length); D.pintou = ''; if (el.hidden) return; $('#tfase').classList.toggle('duas', D.duas); // o lugar da conta fica reservado: aparecer e sumir empurraria o quadro e a câmera
-    const L = D.fases.sort((a, b) => a.t - b.t), m = $('#tmarcas'); m.replaceChildren(...L.filter((f, i) => i && f.t < D.total * 0.985 && L.length < 26).map(f => { const i = document.createElement('i'); i.style.left = 100 * f.t / D.total + '%'; return i; }));
-    if (W.calm()) W.tempo.avanca(D.base + D.total + 1); mostraTempo();
+    const el = $('#tempo'); el.hidden = !(TL.total >= 1200 && TL.fases.length); TL.pintou = ''; if (el.hidden) return; $('#tfase').classList.toggle('duas', TL.duas); // o lugar da conta fica reservado: aparecer e sumir empurraria o quadro e a câmera
+    const L = TL.fases.sort((a, b) => a.t - b.t), m = $('#tmarcas'); m.replaceChildren(...L.filter((f, i) => i && f.t < TL.total * 0.985 && L.length < 26).map(f => { const i = document.createElement('i'); i.style.left = 100 * f.t / TL.total + '%'; return i; }));
+    if (W.calm()) W.tempo.avanca(TL.base + TL.total + 1); mostraTempo();
   }
   function mostraTempo() {
-    if (!D || $('#tempo').hidden) return; const t = passado(), fim = t >= D.total - 1, f = D.fases.filter(q => q.t <= t + 1).pop(), est = fim ? 'fim' : W.tempo.pausado ? 'parado' : 'toca', txt = fim ? 'Pronto. Arraste a barra para rever.' : f ? f.nome : '';
-    if (!arrasta) TP.value = Math.round(1000 * t / D.total); $('#tempo').style.setProperty('--p', t / D.total);
-    const chave = est + txt + (fim ? '' : contaAgora); if (chave === D.pintou) return; D.pintou = chave;
+    if (!TL || $('#tempo').hidden) return; const t = passado(), fim = t >= TL.total - 1, f = TL.fases.filter(q => q.t <= t + 1).pop(), est = fim ? 'fim' : W.tempo.pausado ? 'parado' : 'toca', txt = fim ? 'Pronto. Arraste a barra para rever.' : f ? f.nome : '';
+    if (!arrasta) TP.value = Math.round(1000 * t / TL.total); $('#tempo').style.setProperty('--p', t / TL.total);
+    const chave = est + txt + (fim ? '' : contaAgora); if (chave === TL.pintou) return; TL.pintou = chave;
     const b = $('#tplay'); b.textContent = { fim: '↻', parado: '▶', toca: '❚❚' }[est]; b.setAttribute('aria-label', { fim: 'Repetir a conta', parado: 'Continuar a conta', toca: 'Pausar a conta' }[est]); b.title = b.getAttribute('aria-label');
     const e = $('#tfase'), l = document.createElement('span'); l.textContent = txt; l.title = txt; e.replaceChildren(l); if (!fim && contaAgora) { const c = document.createElement('code'); c.textContent = contaAgora; e.append(c); }
     TP.setAttribute('aria-valuetext', txt + (!fim && contaAgora ? '. ' + contaAgora : ''));
   }
   // para trás não existe: redesenha do começo e anda até o ponto pedido, no mesmo quadro
-  function vaiPara(ms) { if (ms < passado() - 1) { if (D.def.beforeRender) D.def.beforeRender(); desenha(true); } W.tempo.avanca(D.base + ms); }
+  function vaiPara(ms) { if (ms < passado() - 1) TL.refaz(); W.tempo.avanca(TL.base + ms); }
   // vírgula e ponto: uma frase para trás ou para a frente, e para ali
-  function pulaFase(d) { const t = passado(), F = D.fases, alvo = d > 0 ? F.find(f => f.t > t + 5) : F.slice().reverse().find(f => f.t < t - 250); stopPlay(); vaiPara(alvo ? alvo.t + 2 : d > 0 ? D.total + 1 : 0); W.tempo.pausado = passado() < D.total - 1; mostraTempo(); }
-  let pede = null; TP.addEventListener('input', () => { if (!D) return; stopPlay(); arrasta = true; const novo = pede == null; pede = TP.value / 1000 * D.total; if (novo) requestAnimationFrame(() => { if (D && pede != null) { vaiPara(pede); W.tempo.pausado = pede < D.total - 1; mostraTempo(); } pede = null; }); });
+  function pulaFase(d) { const t = passado(), F = TL.fases, alvo = d > 0 ? F.find(f => f.t > t + 5) : F.slice().reverse().find(f => f.t < t - 250); TL.para(); vaiPara(alvo ? alvo.t + 2 : d > 0 ? TL.total + 1 : 0); W.tempo.pausado = passado() < TL.total - 1; mostraTempo(); }
+  let pede = null; TP.addEventListener('input', () => { if (!TL) return; TL.para(); arrasta = true; const novo = pede == null; pede = TP.value / 1000 * TL.total; if (novo) requestAnimationFrame(() => { if (TL && pede != null) { vaiPara(pede); W.tempo.pausado = pede < TL.total - 1; mostraTempo(); } pede = null; }); });
   TP.addEventListener('change', () => { arrasta = false; });
-  $('#tplay').onclick = () => { if (!D) return; if (passado() >= D.total - 1) { if (W.calm()) { vaiPara(0); W.tempo.pausado = false; } else W.H.replay(); } else { W.tempo.pausado = !W.tempo.pausado; if (W.tempo.pausado) stopPlay(); } mostraTempo(); };
+  $('#tplay').onclick = () => { if (!TL) return; if (passado() >= TL.total - 1) { if (W.calm()) { vaiPara(0); W.tempo.pausado = false; } else TL.repete(); } else { W.tempo.pausado = !W.tempo.pausado; if (W.tempo.pausado) TL.para(); } mostraTempo(); };
+  // o mapa do GPT não é uma sequência de etapas: ele empresta a mesma linha do tempo e a mostra dentro do próprio quadro
+  const casa = document.createComment('tempo'); $('#tempo').before(casa);
+  W.linha = {
+    abre(o, antesDe) { if (!antesDe.previousElementSibling || antesDe.previousElementSibling.id !== 'tempo') antesDe.before($('#tempo')); TL = Object.assign({ fases: [], total: 0, base: W.tempo.t, duas: true }, o); W.conta(''); W.tempo.livre = W.calm(); TL.monta(); W.tempo.livre = false; TL.total = W.tempo.fim() - TL.base; montaTempo(); },
+    recomeca() { TL.fases = []; TL.base = W.tempo.t; W.conta(''); W.tempo.livre = W.calm(); TL.monta(); W.tempo.livre = false; TL.total = W.tempo.fim() - TL.base; },
+    fim() { W.tempo.avanca(TL.base + TL.total + 1); mostraTempo(); }, dura: () => (TL ? TL.total : 0),
+    fecha() { TL = null; $('#tempo').hidden = true; casa.after($('#tempo')); },
+    pula: d => { if ($('#tempo').hidden) return false; pulaFase(d); return true; },
+  };
   W.frameHooks.add(mostraTempo);
   function render(fresh) {
     if (D.def.beforeRender) D.def.beforeRender(); D.animMs = 0;

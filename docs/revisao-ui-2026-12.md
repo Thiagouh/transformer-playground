@@ -152,3 +152,27 @@ Quadros por segundo, antes → depois, em 1280 × 720, **sem placa de vídeo** (
 No mapa do GPT, as chamadas de desenho caíram de 1.681 para 329 e o tempo de JavaScript por quadro, de 10,6 para 4,3 ms. O tempo até o modelo ficar pronto não mudou (média de três medidas: 4,2 s antes, 4,3 s depois). Com o visual completo forçado, sem placa de vídeo, o Espaço cai de 60 para cerca de 30 quadros: por isso existe o modo leve.
 
 Não testado: placa de vídeo de verdade, celular físico, Safari e Firefox.
+
+## Mapa guiado e fundo mais leve (2026-12-26)
+
+Feito com as skills do repositório. Nenhuma biblioteca nova e nenhum script delas foi executado.
+
+| skill | o que saiu dela |
+|---|---|
+| `iart-webgl` | pontos de luz do mapa do GPT numa malha só (`InstancedMesh`), no lugar de até 600 objetos; teste de memória abrindo e fechando cenas |
+| `iart-educational-motion` | revelação em etapas: as peças pousam bloco por bloco e a parte ativa se anuncia |
+| `chart-animation` | pilares, notas e chances crescem da base; o rótulo da resposta espera a conta |
+| `motion-art-direction`, `animation-principles` | um protagonista por vez, a mesma desaceleração em tudo, duração total limitada |
+| `iart-web-motion` | com movimento reduzido, a conta chega pronta e a barra continua funcionando |
+| `project-design-systems` | regras 13 a 15 do `DESIGN.md`; o componente da linha do tempo é o mesmo nos dois lugares |
+| `visual-engineering-toolkit` | consultada para decidir não acrescentar biblioteca |
+
+Lidas em parte ou só pelo resumo e não aplicadas: `animated-infographic` e `javascript-animation` (feitas para vídeo).
+
+| antes | depois |
+|---|---|
+| no mapa do GPT, uma chuva de pontos ao acaso e tudo pronto em 2 s, sem pausa | palavra por palavra (ou Q, K e V; ou antes e depois da GELU), com frase, conta e linha do tempo |
+| a visão geral dos outros sete aparecia inteira de uma vez | os blocos se montam na ordem do cálculo, só na primeira visita |
+| aparelho sem placa de vídeo: visual completo a 37 quadros no Espaço, ou o modo leve inteiro | sai só o degradê do céu, e o Espaço vai a 60 (BERT e ViT, 1280 × 720, SwiftShader) |
+
+Memória da placa de vídeo depois de abrir e fechar cenas várias vezes: estável no GPT e no BERT. Conferência curta, a pedido do Thiago: `run`, `design`, `ritmo`, `tempo` (GPT, BERT, CLIP), `mapa` e poucas telas. Não testado: placa de vídeo de verdade, celular físico, Safari e Firefox.

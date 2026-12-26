@@ -47,15 +47,17 @@
   /* ---------- a cor da cena passa devagar de um lugar para o outro ---------- */
   const alvo = new T3.Color('#22D3EE'), atual = alvo.clone();
   W.tomDaCena = c => { alvo.set(c || '#22D3EE'); };
-  // Aparelho que não acompanha (média acima de 30 ms por quadro durante uns 2 s): sai o que é só ambiente e a imagem fica com menos pontos.
+  // Aparelho que não acompanha, medido durante uns 2 s. Acima de 22 ms por quadro: sai só o degradê do céu, que sem placa de vídeo é metade do custo do quadro.
+  // Ainda acima de 30 ms: saem a luz de contorno e as linhas finas, e a imagem fica com menos pontos.
   // Os números, as cores e os passos continuam os mesmos. Não volta sozinho, para a tela não ficar mudando. localStorage 't3-luz' = 'cheia' ou 'leve' fixa a escolha.
-  let leve = false, media = 0, conta = 0, fixa = null; try { fixa = localStorage.getItem('t3-luz'); } catch (e) { /* ok */ }
-  W.palcoLeve = () => { if (leve) return; leve = true; ceu.visible = false; scene.background = new T3.Color('#0A1022'); contorno.visible = false; const r = W.renderer; r.setPixelRatio(Math.max(1, r.getPixelRatio() * 0.75)); r.setSize(innerWidth, innerHeight, false); };
-  const vigia = dt => { if (leve || fixa === 'cheia') return; if (fixa === 'leve') { W.palcoLeve(); return; } if (document.hidden || dt <= 0) return; if (W.treinando()) { conta = 0; media = 0; return; } /* lento por causa do treino não é aparelho lento */ media += (dt - media) * 0.03; if (++conta > 150 && media > 0.03) W.palcoLeve(); };
+  let leve = false, semCeu = false, media = 0, conta = 0, fixa = null; try { fixa = localStorage.getItem('t3-luz'); } catch (e) { /* ok */ }
+  const tiraCeu = () => { semCeu = true; ceu.visible = false; scene.background = new T3.Color('#0A1022'); conta = 0; };
+  W.palcoLeve = () => { if (leve) return; leve = true; tiraCeu(); contorno.visible = false; const r = W.renderer; r.setPixelRatio(Math.max(1, r.getPixelRatio() * 0.75)); r.setSize(innerWidth, innerHeight, false); };
+  const vigia = dt => { if (leve || fixa === 'cheia') return; if (fixa === 'leve') { W.palcoLeve(); return; } if (document.hidden || dt <= 0) return; if (W.treinando()) { conta = 0; media = 0; return; } /* lento por causa do treino não é aparelho lento */ media += (dt - media) * 0.03; if (++conta > 150 && media > 0.022) { if (semCeu || media > 0.045) { if (media > 0.03) W.palcoLeve(); } else tiraCeu(); } };
   W.antesDeDesenhar = (cam, dt) => {
     if (!W.calm() && !W.tempo.pausado) U.t.value += dt * (W.S.speed || 1);
     atual.lerp(alvo, W.calm() ? 1 : Math.min(1, dt * 3)); ceu.material.uniforms.cor.value.copy(atual);
-    const u = ceu.material.uniforms; ceu.visible = !leve && !W.isFlat() && !W.treinando(); // no plano 2D o fundo é liso; durante o treino o processador é do treino u.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse);
+    const u = ceu.material.uniforms; ceu.visible = !semCeu && !W.isFlat() && !W.treinando(); // no plano 2D o fundo é liso; durante o treino o processador é do treino u.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse);
     u.foco.value.set(W.C.t.x, W.C.t.z, Math.max(9, Math.min(90, W.C.r)));
     chao.geometry.setDrawRange(0, W.C.r > 48 || leve || W.treinando() ? GROSSAS : Infinity); // de longe as linhas finas não aparecem: nem são enviadas
     vigia(dt);

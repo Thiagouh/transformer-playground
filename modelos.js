@@ -123,6 +123,7 @@
     el.querySelector('span').textContent = `${t.todos}${t.um && !W.narrowPortrait ? ` Em amarelo, o que você acompanha: ${t.um}.` : ''}`; if (s && s.nota) { const e = document.createElement('em'); e.textContent = ' ' + s.nota; el.querySelector('span').append(e); }
   }
   let pulsos = null, vigia = null; const paraPulsos = () => { [pulsos, vigia].forEach(f => f && W.frameHooks.delete(f)); pulsos = vigia = null; };
+  const montados = new Set();
   W.dive('m_mapa', {
     get color() { return mod().cor; }, no2d: true, anda: true, passagem: true, title: c => { const M = parte('mapa'), s = estacoes(M)[c.k - 1]; return s ? s.nome : `${mod().nome}: o mapa inteiro`; },
     view: c => (c.k ? { th: -0.22, ph: 1.36 } : VG()),
@@ -130,14 +131,16 @@
     steps() { const M = parte('mapa'); return [{ txt: M.txt, tex: M.tex, ana: M.ana }].concat(estacoes(M).map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null, act: s.cap ? { label: 'Entrar nesta camada ▸', curto: 'Entrar ▸', fn: () => entra(s) } : null }))); },
     chips: ch => chips(ch, 'mapa', true), faq: c => { const s = estacoes(parte('mapa'))[c.k - 1]; return (s && s.faq) || mod().faq[0].id; },
     leave() { paraPulsos(); $('#ntodos').hidden = true; },
+    // a montagem toca na primeira visita a cada modelo; depois o mapa já aparece pronto, e a linha do tempo serve para rever
+    afterRender(c, fresh) { if (c.k || !fresh) return; const id = W.modelo; if (montados.has(id)) W.tempo.avanca(W.tempo.fim() + 1); montados.add(id); },
     build(g, k, fresh) {
-      const M = parte('mapa'), A = arruma(M), ret = emPe(), z = ret ? 1.3 : 1, foco = k ? A.nos[k - 1] : null, tam = Math.min(1.9, Math.max(0.9, A.w * (ret ? 0.045 : 0.032))), resto = []; paraPulsos(); avisaTropa(M, foco && foco.s);
+      const M = parte('mapa'), A = arruma(M), pousa = [], ret = emPe(), z = ret ? 1.3 : 1, foco = k ? A.nos[k - 1] : null, tam = Math.min(1.9, Math.max(0.9, A.w * (ret ? 0.045 : 0.032))), resto = []; paraPulsos(); avisaTropa(M, foco && foco.s);
       A.nos.forEach((n, i) => {
         const s = n.s, eu = n === foco, f = !eu ? n.f : ret ? [9, 13, 18].map(x => P.fileira(s.pecas, x)).reduce((a, b) => (Math.max(b.w / 1.9, b.h + 1.5) < Math.max(a.w / 1.9, a.h + 1.5) ? b : a)) : n.w > 15 ? P.fileira(s.pecas, 13) : n.f, // em pé, o palco é mais largo que alto: vale a arrumação que deixa as peças maiores. // de perto, uma fila comprida vira duas: as peças ficam quase do dobro do tamanho
           q = new T3.Group(), cor = s.cor || mod().cor; q.position.set(n.x, 0, n.z); g.add(q); if (foco && !eu) q.userData.nofit = true;
         const chao = W.placa(eu ? Math.max(3.4, f.w + 1.4) : n.w, 0.12, 4.2, cor, { forca: eu ? 1 : foco ? 0.26 : 0.62, meio: -0.2 }); chao.position.z = 0.2; q.add(chao);
         if (!foco || Math.abs(n.z - foco.z) < 1) { // de perto, as outras fileiras deixam só o chão: atrás e na frente elas embaralhariam a leitura
-          const c = new T3.Group(); c.position.y = 0.35; q.add(c); const Dp = { det: eu, z, fresh: fresh && eu, conta: true, luz: foco && !eu ? 0.4 : 1 }; f.f(c, Dp); if (Dp.fim && W.H.D) W.H.D.animMs = Dp.fim; if (eu && s.extra) s.extra(c, { det: true, z, fresh });
+          const c = new T3.Group(); c.position.y = 0.35; q.add(c); const Dp = { det: eu, z, fresh: fresh && eu, conta: true, luz: foco && !eu ? 0.4 : 1 }; f.f(c, Dp); if (Dp.fim && W.H.D) W.H.D.animMs = Dp.fim; if (eu && s.extra) s.extra(c, { det: true, z, fresh }); if (!foco && fresh) pousa.push({ s, c });
           if (eu && s.cap) { const b = W.label('entrar ▸', { size: 0.5 * z, color: '#04121A', bg: cor, weight: 700 }); b.position.set(0, f.h + 0.55 * z, 0.3); b.material.depthTest = false; b.renderOrder = 20; Object.assign(b.userData, { tip: `entrar na camada: ${s.nome}`, onClick: () => entra(s), pri: 8 }); W.pickables.push(b); c.add(b); } }
         else resto.push(() => { const c = new T3.Group(); c.position.y = 0.35; q.add(c); n.f.f(c, { det: false, z }); return c; });
         const nome = () => { const cabe = l => (n.w + 1.2) / (Math.max(...l.map(x => x.length)) * 0.58), pal = s.nome.split(' '), dois = pal.slice(1).map((_, i) => [pal.slice(0, i + 1).join(' '), pal.slice(i + 1).join(' ')]).sort((a, b) => cabe(b) - cabe(a))[0], L = dois && cabe([s.nome]) < tam * 0.8 ? dois : [s.nome], t = Math.min(tam, cabe(L)); L.forEach((l, i) => { const r = txt(q, l, [0, 0.5, 2.8 - (L.length - 1 - i) * t * 1.35], { size: t, mono: false, weight: 700, color: cor }); r.userData.pri = 6; r.material.depthTest = false; r.renderOrder = 8; }); }; // nome comprido vai em duas linhas, para continuar grande
@@ -147,6 +150,12 @@
         if (!eu) { const alvo = W.box([0, n.h / 2 + 0.35, 0], [n.w, n.h + 0.7, 0.8], cor); alvo.material.visible = false; alvo.userData.nofit = true; q.add(alvo); } // vão entre as peças também conta como clique nela
         if (!eu) liga(); if (foco) resto.push(liga);
       });
+      // visão geral: as peças de cada bloco pousam no lugar, na ordem em que a conta passa por elas
+      if (pousa.length) {
+        const B = []; pousa.forEach(p => { const reg = (p.s.reg || p.s.nome).split(':')[0], u = B[B.length - 1]; if (u && u.reg === reg) u.L.push(p); else B.push({ reg, L: [p] }); });
+        const ms = Math.min(1000, 5600 / B.length); B.forEach((b, i) => { W.fase(i * ms, b.reg, true); W.anim(ms, k => { if (k > 0 && k < 1) W.conta(b.L.map(p => p.s.nome).join(' → ')); }, null, i * ms);
+          b.L.forEach(({ c }, j) => W.anim(460, k => { const e = 1 - Math.pow(1 - k, 3); c.visible = k > 0; c.position.y = 0.35 + 3.2 * (1 - e); }, null, i * ms + j * (ms * 0.6) / b.L.length)); });
+      }
       // visão geral em pé: um nome grande por bloco. O nome de cada parada (3 px na tela) aparece ao chegar perto dela
       if (!foco && ret) {
         const T = []; A.nos.forEach((n, i) => { const u = T[T.length - 1], reg = (n.s.reg || n.s.nome).split(':')[0]; if (u && u.reg === reg && Math.abs(u.z - n.z) < 1) { u.a = Math.min(u.a, n.x - n.w / 2); u.b = Math.max(u.b, n.x + n.w / 2); } else T.push({ reg, i, z: n.z, a: n.x - n.w / 2, b: n.x + n.w / 2, cor: n.s.cor || mod().cor }); });
