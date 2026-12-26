@@ -1013,3 +1013,5 @@ body:not(.noexplain) #dtitle{display:none!important}
 #tfase{grid-column:1/-1;min-width:0;font-size:var(--t-ui);line-height:var(--l-ui);color:var(--texto-2);min-height:calc(var(--t-ui)*var(--l-ui))}#tfase.duas{min-height:calc(var(--t-ui)*var(--l-ui)*2)}
 #tfase span,#tfase code{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tfase code{line-height:calc(var(--t-ui)*var(--l-ui));font-family:var(--f-num);font-size:var(--t-legenda);color:var(--dica)}
 @media (max-width:640px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){#tempo{order:-2;margin:0;column-gap:var(--e-8)}} /* logo abaixo do título: é o que muda enquanto a conta anda */
+#card #tempo{order:0;margin:0 0 var(--e-8)} /* no mapa do GPT, a linha do tempo mora entre o título e o texto */
+#card #tfase.duas{min-height:calc(var(--t-ui)*var(--l-ui)*3)}#card #tfase code{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} /* quadro estreito: a conta ganha duas linhas */

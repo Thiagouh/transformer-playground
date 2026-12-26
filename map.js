@@ -21,7 +21,7 @@
     mat.emissive = mat.color.clone().multiplyScalar(0.28);
     const m = new T3.Mesh(o.geo || BOX, mat); m.position.set(...pos); if (o.scale) m.scale.set(...o.scale);
     if (o.num && W.S.num) { m.scale.set(1, 1, 1.9); const f = new T3.Mesh(FACE, new T3.MeshBasicMaterial({ map: numTex(value), transparent: true, depthWrite: false })); f.rotation.y = -Math.PI / 2; f.position.set(-0.315, 0, 0); f.raycast = () => {}; m.add(f); }
-    m.userData = { st, key, value, info, base: m.scale.clone() };
+    m.userData = { st, key, value, info, base: m.scale.clone(), pos: m.position.clone() };
     st.group.add(m); st.cubes.push(m); st.cells[key] = m;
     m.userData.tip = () => tipOf(st, key, m.userData.value); m.userData.onClick = () => selectCell(m); W.pickables.push(m);
     return m;
@@ -218,7 +218,7 @@
     const last = T - 1, z = tr.logits[last], zr = maxAbs([z]), order = z.map((v, k) => k).sort((a, b) => z[b] - z[a]), tops = W.L.pickRows(nV, order.slice(0, 30), [], 30), bz = k => (tops.indexOf(k) - (tops.length - 1) / 2) * 0.62;
     x += 3; const lg = add({ name: 'Logits', color: COL.logit, text: `O vetor final do último token (${wd(last)}) é comparado, por produto escalar, com o vetor de cada palavra do vocabulário. Resultado: um score (logit) por palavra. Logits não são probabilidades: podem ser negativos.${pouco ? ` Aqui estão as ${tops.length} maiores notas.` : ''}`, formula: 'z = h · Eᵀ + b', dims: `1×${nV}`, lab: 'lmhead', wide: true });
     tops.forEach(k => { const v = z[k], hgt = Math.max(0.05, Math.abs(v) / zr * 3); addCube(lg, `Z:0:${k}`, [0, (v >= 0 ? hgt / 2 : -hgt / 2) + 0.3, bz(k)], v, zr, () => `logit(“${V[k]}”) = h · E[“${V[k]}”] + b = ${tr.H[last].map((hv, d) => `${fmt(hv)}·${fmt(tr.Wout[d][k])}`).join(' + ')} + ${fmt(S.model.bout[k])} = ${fmt(v, 3)}`, { color: v >= 0 ? new T3.Color(COL.logit) : new T3.Color('#6D3A7A'), scale: [0.8, hgt / 0.62, 0.8] }); rg(D).forEach(d => flow(lg, nf, `F:${last}:${d}`, `Z:0:${k}`, 0.3)); });
-    order.slice(0, 5).forEach(k => { const l2 = label(V[k], { size: 0.34, mono: true, color: '#F5D0FE' }); l2.position.set(0, Math.max(0.3, Math.abs(z[k]) / zr * 3 + 0.8), bz(k)); lg.group.add(l2); lg.labels.push(l2); });
+    order.slice(0, 5).forEach(k => { const l2 = label(V[k], { size: 0.34, mono: true, color: '#F5D0FE' }); l2.position.set(0, Math.max(0.3, Math.abs(z[k]) / zr * 3 + 0.8), bz(k)); lg.group.add(l2); lg.labels.push(l2); l2.userData.resposta = true; });
     platform(lg, 3, COL.logit); title(lg, 'Logits (LM Head)', pouco ? `as ${tops.length} maiores notas, de ${nV} palavras` : `uma pontuação para cada uma das ${nV} palavras`, COL.logit, 3.4);
 
     // Probabilidades
@@ -226,8 +226,8 @@
     x += 4; const pr = add({ name: 'Próximo token', color: COL.prob, text: `O softmax transforma os logits em probabilidades que somam 1. Escolhendo a mais provável (greedy), o modelo prevê “${V[best]}”. Clique no rótulo para acrescentá-lo à frase e rodar tudo de novo.`, formula: 'p = softmax(z) = e^z / Σ e^z', dims: `1×${nV}`, lab: 'geracao', wide: true });
     const ssum = z.reduce((a, v) => a + Math.exp(v - z[best]), 0);
     tops.forEach(k => { const v = p[k], hgt = Math.max(0.03, v * 5); addCube(pr, `Pb:0:${k}`, [0, hgt / 2 - 0.9, bz(k)], v, 1, () => `p(“${V[k]}”) = e^z / Σ e^z = e^(${fmt(z[k], 2)}) / Σ = ${fmt(Math.exp(z[k] - z[best]) / ssum, 4)} = ${fmt(v * 100, 1)}%`, { color: k === best ? new T3.Color('#FDF2F8') : DARK.clone().lerp(new T3.Color(COL.prob), 0.3 + 0.7 * Math.sqrt(v)), scale: [0.8, hgt / 0.62, 0.8] }); flow(pr, lg, `Z:0:${k}`, `Pb:0:${k}`, 0.5); });
-    order.slice(1, 4).forEach(k => { const l2 = label(`${V[k]} ${fmt(p[k] * 100, 0)}%`, { size: 0.3, mono: true, color: '#F9A8D4' }); l2.position.set(0, p[k] * 5 - 0.4, bz(k)); pr.group.add(l2); pr.labels.push(l2); });
-    const win = label(`+ ${V[best]}  ${fmt(p[best] * 100, 0)}%`, { size: 0.8, mono: true, color: '#0B1020', bg: '#F472B6', weight: 700 }); win.position.set(0, p[best] * 5 - 0.2, bz(best)); Object.assign(win.userData, { tip: `acrescentar “${V[best]}” à frase`, onClick: () => appendToken(V[best]), pri: 2 }); W.pickables.push(win); pr.group.add(win); pr.labels.push(win); pr.win = win;
+    order.slice(1, 4).forEach(k => { const l2 = label(`${V[k]} ${fmt(p[k] * 100, 0)}%`, { size: 0.3, mono: true, color: '#F9A8D4' }); l2.position.set(0, p[k] * 5 - 0.4, bz(k)); pr.group.add(l2); pr.labels.push(l2); l2.userData.resposta = true; });
+    const win = label(`+ ${V[best]}  ${fmt(p[best] * 100, 0)}%`, { size: 0.8, mono: true, color: '#0B1020', bg: '#F472B6', weight: 700 }); win.position.set(0, p[best] * 5 - 0.2, bz(best)); Object.assign(win.userData, { tip: `acrescentar “${V[best]}” à frase`, onClick: () => appendToken(V[best]), pri: 2, resposta: true }); W.pickables.push(win); pr.group.add(win); pr.labels.push(win); pr.win = win;
     platform(pr, 3, COL.prob); title(pr, 'Próximo token', pouco ? `as ${tops.length} mais prováveis, de ${nV} palavras` : 'softmax sobre o vocabulário', COL.prob, 4.6);
 
     // estradas residuais (caminho laranja por cima de cada sub-camada)
@@ -249,7 +249,7 @@
       const on = k <= S.cur || S.cur === -1, focus = k === S.cur;
       const m = focus ? st.malha : malhaDe(st), op = on ? (S.cur === -1 ? 1 : st.lanes || S.stations[S.cur].lanes ? 0.14 : 0.4) : 0.06; if (m) { m.visible = !focus; m.material.opacity = op; m.material.depthWrite = op > 0.5; }
       st.cubes.forEach(c => c.layers.set(m && !focus ? 1 : 0));
-      st.cubes.forEach(c => { c.material.opacity = on ? (c.userData.dim || c.userData.soft ? 0.28 : 1) * (S.cur === -1 || focus ? 1 : c.userData.st.lanes || S.stations[S.cur].lanes ? 0.14 : 0.4) : 0.06; c.visible = true; c.children.forEach(f => { f.visible = on; }); });
+      st.cubes.forEach(c => { c.material.opacity = on ? (c.userData.dim || c.userData.soft ? 0.28 : 1) * (S.cur === -1 || focus ? 1 : c.userData.st.lanes || S.stations[S.cur].lanes ? 0.14 : 0.4) : 0.06; c.children.forEach(f => { f.visible = on; }); });
       st.labels.forEach(l => { l.visible = focus; });
       st.extras.forEach(e => { e.visible = true; if (e.material) { if (e.material.userData.op == null) e.material.userData.op = e.material.opacity; e.material.opacity = on ? e.material.userData.op * (S.cur === -1 || focus ? 1 : 0.25) : 0.04; } });
       if (st.hwGroup) st.hwGroup.visible = S.cur !== -1 && on;
@@ -267,25 +267,68 @@
   }
   const anims = []; const pool = [];
   function particle(color) { const m = pool.pop() || new T3.Mesh(BALL, new T3.MeshBasicMaterial({ transparent: true, blending: T3.AdditiveBlending, depthWrite: false })); m.material.color.set(color); m.visible = true; W.scene.add(m); return m; }
-  function animateStation(st) {
-    const now = performance.now(), sp = S.speed, arrive = new Map();
-    const flows = st.flows.length > 600 ? st.flows.filter((_, k) => k % Math.ceil(st.flows.length / 600) === 0) : st.flows;
-    flows.forEach(fl => {
-      const src = fl.from.cells[fl.fk], dst = st.cells[fl.tk]; if (!src || !dst) return;
-      const a = src.getWorldPosition(new T3.Vector3()), b = dst.getWorldPosition(new T3.Vector3()), mid = a.clone().lerp(b, 0.5); mid.y += 1.5 + Math.random() * 1.5;
-      const delay = Math.random() * 500, dur = 900 + Math.random() * 300, t0 = now + delay / sp;
-      const ptc = particle(fl.from.color); ptc.scale.setScalar(0.6 + 1.2 * Math.min(1, fl.w)); ptc.material.opacity = 0.35 + 0.65 * Math.min(1, fl.w); ptc.position.copy(a);
-      anims.push({ t0, dur: dur / sp, step: k => { const u = 1 - k; ptc.position.set(u * u * a.x + 2 * u * k * mid.x + k * k * b.x, u * u * a.y + 2 * u * k * mid.y + k * k * b.y, u * u * a.z + 2 * u * k * mid.z + k * k * b.z); }, done: () => { ptc.visible = false; W.scene.remove(ptc); pool.push(ptc); } });
-      arrive.set(dst, Math.max(arrive.get(dst) || 0, t0 + dur / sp));
+  /* A conta de uma parada, em etapas (relógio W.tempo: dá para parar, voltar e arrastar). As peças surgem na ordem em que a conta
+     acontece: palavra por palavra, ou Q, K e V, ou antes e depois da GELU. Quem sai junto chega junto. */
+  const PILAR = { A: -1, Z: 0.3, P: -0.9 }; // onde fica o pé das barras: elas crescem dali, não do meio
+  const partes = c => { const [n, i, j] = c.userData.key.split(':'); return [n, +i, +j]; };
+  function etapas(st) { // devolve [de que etapa é o cubo, frase de cada etapa]
+    const w = i => `“${S.words[i]}”`, nm = st.name, porPalavra = f => [c => partes(c)[1], S.words.map((_, i) => f(w(i), i))];
+    if (/^Texto/.test(nm)) return porPalavra(q => `${q} vira um número: o seu endereço no vocabulário`);
+    if (/^Tabela/.test(nm)) return [() => 0, ['cada linha é uma palavra; as da frase estão acesas']];
+    if (/^Embedding/.test(nm)) return porPalavra(q => `${q} busca a sua linha na tabela`);
+    if (/^Posição/.test(nm)) return porPalavra((q, i) => `o lugar ${i + 1} da frase tem o seu próprio vetor`);
+    if (/^Entrada X/.test(nm)) return porPalavra(q => `${q}: significado + lugar na frase`);
+    if (/Norm/.test(nm)) return porPalavra(q => `${q} é posta na mesma escala das outras`);
+    if (/Q, K, V/.test(nm)) return [c => 'QKV'.indexOf(partes(c)[0][0]), ['Q: o que cada palavra procura', 'K: como cada palavra é encontrada', 'V: o que cada palavra entrega']];
+    if (/Atenção/.test(nm)) return porPalavra((q, i) => (i ? `${q} olha para si e para quem veio antes` : `${q} é a primeira: só pode olhar para si`));
+    if (/Mistura/.test(nm)) return porPalavra(q => `${q} junta os valores V, conforme os pesos`);
+    if (/W_O/.test(nm)) return porPalavra(q => `${q}: as cabeças se juntam num vetor só`);
+    if (/Residual/.test(nm)) return porPalavra(q => `${q}: o que já era + o que aprendeu agora`);
+    if (/expansão/.test(nm)) return [c => (partes(c)[0] === 'Hz' ? 0 : 1), ['cada neurônio faz a sua soma', 'a GELU quase apaga o que é negativo']];
+    if (/projeção/.test(nm)) return porPalavra(q => `${q} volta ao tamanho de antes`);
+    if (/Logits/.test(nm)) return [() => 0, ['cada palavra do vocabulário recebe uma nota']];
+    return [() => 0, ['as notas viram chances que somam 100%']];
+  }
+  // a conta escrita, com os números dela; soma comprida mostra o começo e o resultado
+  function contaCurta(c) {
+    const L = String(c.userData.info()).split('\n'), t = (L[L.length - 1]).replace(/  .*$/, '');
+    return t.split(' = ').map(p => { const q = p.split(' + '); return q.length > 3 ? `${q.slice(0, 2).join(' + ')} + …` : p; }).join(' = ');
+  }
+  const acaso = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }; // “sorte” que se repete: voltar a barra dá o mesmo quadro
+  function animateStation(st, ligeiro) {
+    const [de, frases] = etapas(st), rm = frases.length > 1 ? Math.min(1100, (ligeiro ? 3200 : 5200) / frases.length) : 1300, voo = 620, por = frases.map(() => []), zero = new T3.Matrix4().makeScale(0, 0, 0);
+    st.cubes.forEach(c => { const g = de(c); (por[g] || por[0]).push(c); });
+    // os pontos de luz são uma malha só: um desenho por quadro, sejam 10 ou 600
+    const passo = Math.max(1, Math.ceil(st.flows.length / 600)), F = st.flows.filter((f, k) => k % passo === 0 && f.from.cells[f.fk] && st.cells[f.tk]);
+    if (F.length) {
+      const m = new T3.InstancedMesh(BALL, new T3.MeshBasicMaterial({ transparent: true, blending: T3.AdditiveBlending, depthWrite: false }), F.length), cor = new T3.Color(), M4 = new T3.Matrix4(); m.frustumCulled = false; m.userData.nofit = true; m.raycast = () => {};
+      const L = F.map((f, k) => { const a = f.from.cells[f.fk].userData.pos.clone(), b = st.cells[f.tk].userData.pos.clone(), w = Math.min(1, f.w); a.x += f.from.x - st.x; const meio = a.clone().lerp(b, 0.5); meio.y += 1.5 + acaso(k) * 1.5; m.setColorAt(k, cor.set(f.from.color).multiplyScalar(0.35 + 0.65 * w)); return { a, b, meio, r: 0.6 + 1.2 * w, t: Math.max(0, de(st.cells[f.tk])) * rm + acaso(k + 0.5) * Math.min(260, rm * 0.3) }; });
+      st.group.add(m); const fim = Math.max(...L.map(q => q.t)) + voo;
+      W.anim(fim, k => { const t = k * fim; m.visible = k < 1; L.forEach((q, i) => { const u = (t - q.t) / voo; if (u <= 0 || u >= 1) { m.setMatrixAt(i, zero); return; } const v = 1 - u, at = e => v * v * q.a[e] + 2 * u * v * q.meio[e] + u * u * q.b[e]; m.setMatrixAt(i, M4.makeScale(q.r, q.r, q.r).setPosition(at('x'), at('y'), at('z'))); }); m.instanceMatrix.needsUpdate = true; }, () => { st.group.remove(m); m.material.dispose(); m.dispose(); });
+    }
+    por.forEach((L, g) => {
+      const t0 = g * rm + (st.flows.length ? voo - 120 : 0), solta = Math.min(18, 320 / Math.max(1, L.length));
+      W.fase(g * rm, frases[g]);
+      const vivo = L.filter(c => !c.userData.dim && Number.isFinite(c.userData.value)).sort((a, b) => Math.abs(b.userData.value) - Math.abs(a.userData.value))[0];
+      if (vivo) W.anim(rm, k => { if (k > 0 && k < 1) W.conta(contaCurta(vivo)); }, null, g * rm);
+      L.forEach((c, n) => {
+        const b = c.userData.base, p = c.userData.pos, pe = PILAR[c.userData.key[0] === 'P' && c.userData.key[1] !== 'b' ? '' : c.userData.key[0]], barra = pe != null;
+        W.anim(barra ? 520 : 380, k => {
+          c.visible = k > 0; if (!k) return;
+          if (barra) { const e = 1 - Math.pow(1 - k, 3); c.scale.set(b.x, Math.max(0.001, b.y * e), b.z); c.position.y = pe + (p.y - pe) * e; }
+          else { const s2 = k < 1 ? 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2) : 1; c.scale.set(b.x * s2, b.y * s2, b.z * s2); }
+          c.material.emissiveIntensity = 1 + 1.6 * (1 - k); // nasce aceso e assenta: o olho acha o que acabou de mudar
+        }, () => { c.visible = true; c.scale.copy(b); c.position.copy(p); c.material.emissiveIntensity = 1; }, t0 + n * solta);
+      });
     });
-    st.cubes.forEach((c, n) => {
-      const end = arrive.get(c) || now + (200 + n * 8) / sp, base = c.userData.base.clone();
-      c.scale.setScalar(0.001);
-      anims.push({ t0: end - 260 / sp, dur: 380 / sp, step: k => { const s2 = k < 1 ? 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2) : 1; c.scale.set(base.x * s2, base.y * s2, base.z * s2); }, done: () => c.scale.copy(base) });
-    });
-    st.labels.forEach(l => { l.visible = false; }); const showAt = Math.max(now, ...arrive.values()) ;
-    anims.push({ t0: showAt, dur: 1, step: () => {}, done: () => st.labels.forEach(l => { l.visible = st === S.stations[S.cur]; }) });
-    return Math.max(now + 600 / sp, showAt) - now;
+    const fim = (frases.length - 1) * rm + voo + 700, L = st.labels.filter(l => l.userData.resposta); // a resposta só aparece depois da conta
+    if (L.length) W.anim(1, k => L.forEach(l => { l.visible = k >= 1 && st === S.stations[S.cur]; }), null, fim); else W.anim(1, () => {}, null, fim);
+  }
+  // abre a linha do tempo da parada; `anda`: a conta acontece agora. Sem isso ela já chega pronta, e a barra serve para rever
+  function conta(st, anda) {
+    const ligeiro = S.playing, refaz = () => { unhl(); const p = W.tempo.pausado; W.clearAnims(); W.tempo.pausado = p; W.linha.recomeca(); };
+    W.linha.abre({ monta: () => animateStation(st, ligeiro), refaz, repete: () => { pause(); refaz(); renderHud(); }, para: () => { if (S.playing) { pause(); renderHud(); } } }, $('#cfaq'));
+    if (!anda) W.linha.fim(); return W.linha.dura();
   }
   function runAnims(now) {
     for (let k = anims.length - 1; k >= 0; k--) { const a = anims[k]; if (now < a.t0) continue; const t = Math.min(1, (now - a.t0) / a.dur); a.step(t); if (t >= 1) { a.done && a.done(); anims.splice(k, 1); } }
@@ -299,9 +342,9 @@
     const th = st.lanes ? -1.05 : -0.78, ph = st.lanes ? 1.02 : 1.12;
     const big = st.cubes.filter(c => !c.userData.dim), objs = (st.wide ? st.cubes : big).concat(st.labels), seen = objs.map(o => o.visible);
     objs.forEach(o => { o.visible = true; }); // durante a animação de entrada alguns ainda estão escondidos ou encolhidos
-    const sc = st.cubes.map(c => c.scale.clone()); st.cubes.forEach(c => c.scale.copy(c.userData.base));
+    const sc = st.cubes.map(c => [c.scale.clone(), c.position.clone(), c.visible]); st.cubes.forEach(c => { c.scale.copy(c.userData.base); c.position.copy(c.userData.pos); c.visible = true; });
     const v = atHome(() => W.fitView(objs, th, ph, { min: 13 })) || W.view([st.x, 2, 0], 14, th, ph);
-    objs.forEach((o, k) => { o.visible = seen[k]; }); st.cubes.forEach((c, k) => c.scale.copy(sc[k]));
+    st.cubes.forEach((c, k) => { c.scale.copy(sc[k][0]); c.position.copy(sc[k][1]); c.visible = sc[k][2]; }); objs.forEach((o, k) => { o.visible = seen[k]; });
     v.r *= S.zoom; return v;
   }
   function overview() {
@@ -317,18 +360,16 @@
   function go(k, animate = true) {
     if (!S.stations.length) return;
     k = Math.max(-1, Math.min(S.stations.length - 1, k));
-    const forward = k === S.cur + 1;
-    S.cur = k; S.sel = null; clearAnims(); setRows(k === -1, 900); setVisibility();
+    const forward = k > Math.max(-1, S.cur); // chegar a uma parada mais à frente, por seta, ponto ou clique, mostra a conta
+    S.cur = k; S.sel = null; clearAnims(); W.clearAnims(); W.linha.fecha(); setRows(k === -1, 900); setVisibility();
     if (k === -1) { W.tomDaCena(); W.fly(overview(), 1600); renderHud(); return; }
     const st = S.stations[k]; W.tomDaCena(st.color); W.fly(viewOf(st));
-    let dur = 600;
-    if (animate && forward && !W.calm()) dur = animateStation(st);
-    renderHud();
+    renderHud(); const dur = conta(st, animate && forward); W.refit(900); // com a linha do tempo o quadro muda de altura
     return dur;
   }
   function togglePlay() {
     S.playing = !S.playing; clearTimeout(playTimer);
-    if (S.playing) { if (S.cur >= S.stations.length - 1) go(-1, false); const tick = () => { if (!S.playing) return; if (S.cur >= S.stations.length - 1) { S.playing = false; renderHud(); return; } const d = go(S.cur + 1, true) || 800; playTimer = setTimeout(tick, d + 1400 / S.speed); }; tick(); }
+    if (S.playing) { if (S.cur >= S.stations.length - 1) go(-1, false); const tick = () => { if (!S.playing) return; if (S.cur >= S.stations.length - 1) { S.playing = false; renderHud(); return; } const d = go(S.cur + 1, true) || 800; playTimer = setTimeout(tick, (d + 1400) / S.speed); }; tick(); }
     renderHud();
   }
 
@@ -535,7 +576,7 @@
   const CHEV = new T3.ConeGeometry(0.26, 0.55, 3);
   function ribbon(pts, w, color, op) { for (let n = 0; n < pts.length - 1; n++) { const [ax, az] = pts[n], [bx, bz] = pts[n + 1], len = Math.hypot(bx - ax, bz - az); if (len < 0.05) continue;
     const m = new T3.Mesh(new T3.PlaneGeometry(len + w * 0.5, w), new T3.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.rotation.order = 'YXZ'; m.rotation.y = -Math.atan2(bz - az, bx - ax); m.rotation.x = -Math.PI / 2; m.position.set((ax + bx) / 2, -1.0, (az + bz) / 2); W.root.add(m); st0(m); } }
-  function chev(pts, color, k) { for (let n = 0; n < pts.length - 1; n++) for (let q = 0; q < 2; q++) { const m = new T3.Mesh(CHEV, new T3.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })); m.rotation.order = 'YXZ'; m.rotation.y = -Math.atan2(pts[n + 1][1] - pts[n][1], pts[n + 1][0] - pts[n][0]); m.rotation.z = -Math.PI / 2; m.scale.set(1, 1, 0.25); W.root.add(m); st0(m); chevrons.push({ m, a: pts[n], b: pts[n + 1], off: q / 2, k }); } }
+  function chev(pts, color, k) { for (let n = 0; n < pts.length - 1; n++) for (let q = 0; q < 2; q++) { const m = new T3.Mesh(CHEV, new T3.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })); m.userData.ambiente = true; m.rotation.order = 'YXZ'; m.rotation.y = -Math.atan2(pts[n + 1][1] - pts[n][1], pts[n + 1][0] - pts[n][0]); m.rotation.z = -Math.PI / 2; m.scale.set(1, 1, 0.25); W.root.add(m); st0(m); chevrons.push({ m, a: pts[n], b: pts[n + 1], off: q / 2, k }); } }
   function addRoad() {
     chevrons = [];
     for (let k = 0; k < S.stations.length - 1; k++) {
@@ -671,15 +712,16 @@
       build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); });
       W.curOpts = {};
       setRows(!!o.intro || !(W.mapReturn && W.mapReturn.cur >= 0), 0); if (o.intro) { S.cur = -1; setVisibility(); const ov = overview(); W.C.touched = false; W.C.t.copy(ov.t); W.C.r = ov.r; W.C.th = ov.th; W.C.ph = ov.ph; S.cur = -1; setVisibility(); renderHud(); setTimeout(() => { if (W.curName === 'mapa' && S.cur === -1) go(0, true); }, 700); }
-      else { const k = W.mapReturn ? W.mapReturn.cur : -1; S.cur = k; setVisibility(); if (k >= 0) W.fly(viewOf(S.stations[k]), 1200); else W.fly(overview(), 1200); renderHud(); }
+      else { const k = W.mapReturn ? W.mapReturn.cur : -1; S.cur = k; setVisibility(); if (k >= 0) { renderHud(); conta(S.stations[k], false); W.fly(viewOf(S.stations[k]), 1200); } else W.fly(overview(), 1200); renderHud(); }
     },
-    leave() { W.frameHooks.delete(runAnims); W.frameHooks.delete(roadHook); unhl(); W.inset.active = false; $('#insetbox').hidden = true; clearAnims(); S.playing = false; clearTimeout(playTimer); $('#card').hidden = true; },
+    leave() { W.frameHooks.delete(runAnims); W.frameHooks.delete(roadHook); unhl(); W.inset.active = false; $('#insetbox').hidden = true; clearAnims(); W.clearAnims(); W.linha.fecha(); S.playing = false; clearTimeout(playTimer); $('#card').hidden = true; },
     onExplain() { renderHud(); W.refit(500); },
     refit(ms) { if (SNAKE && SNAKE.rows !== plan().rows) { again(ms); return; } // a tela mudou de forma: a fila dobra em outro lugar
       W.fly(S.cur >= 0 ? viewOf(S.stations[S.cur]) : overview(), ms); },
     recenter() { S.zoom = 1; this.refit(600); },
     rebuild() { build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.stations.forEach(st => { st.tex = texOf(st); }); S.cur = -1; go(-1); },
     key(e) {
+      if (e.key === '.' || e.key === ',') return W.linha.pula(e.key === '.' ? 1 : -1);
       if (e.key === 'ArrowRight') { goBy(S.cur + 1, true); return true; } if (e.key === 'ArrowLeft') { goBy(S.cur - 1, true); return true; }
       if (e.key === '+' || e.key === '-') { S.zoom = Math.max(0.35, Math.min(3, S.zoom * (e.key === '+' ? 0.8 : 1.25))); if (S.cur >= 0) W.fly(viewOf(S.stations[S.cur]), 350); else W.fly(overview(), 350); return true; }
       if (e.key === ' ') { togglePlay(); return true; } if (e.key === 'Enter' && S.cur >= 0) { enter(S.stations[S.cur]); return true; }

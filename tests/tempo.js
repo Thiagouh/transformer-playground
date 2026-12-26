@@ -11,12 +11,12 @@ const url = 'file://' + path.join(__dirname, '..', 'index.html'), so = process.a
   // tudo que a cena mostra, resumido: posição, tamanho, brilho e números de cada peça; o vaivém das tropas tem relógio próprio e fica de fora
   const cena = p => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { const L = []; W.root.updateMatrixWorld(true); W.root.traverse(o => { let v = o.visible, q = o; while (q && v) { v = q.visible && !q.userData.ambiente; q = q.parent; } if (!v) return; const m = o.material; L.push([o.type, ...o.matrixWorld.elements.slice(12, 15), o.scale.x, m && !Array.isArray(m) ? m.opacity : 0, m && m.userData && m.userData.uni && m.userData.uni.onda ? m.userData.uni.onda.value : 0, ...(o.isInstancedMesh ? [o.instanceMatrix, o.instanceColor].map(z => (z ? z.array.reduce((x, y, i) => x + y * (i % 97), 0) : 0)) : [])].map(x => (typeof x === 'number' ? +x.toFixed(2) : x)).join(' ')); }); r({ n: L.length, s: L.sort().join('|'), fase: document.querySelector('#tfase').innerText, t: W.tempo.t }); }))));
   const vai = async (p, f) => { await p.evaluate(f => { const e = document.querySelector('#tpos'); e.value = Math.round(f * 1000); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, f); await p.waitForTimeout(250); };
-  const abreCena = async (p, id, s, k) => { await p.evaluate(([n, k]) => W.open(n, { step: k }), [(id === 'gpt' ? '' : 'm_') + s, k]); await p.waitForTimeout(500); return p.isVisible('#tempo'); };
+  const abreCena = async (p, id, s, k) => { if (id === 'gpt' && s === 'mapa') await p.evaluate(k => { W.mapReturn = null; W.open('mapa'); W.mapState.go(k); }, k).then(() => p.waitForTimeout(900)); else await p.evaluate(([n, k]) => W.open(n, { step: k }), [(id === 'gpt' ? '' : 'm_') + s, k]); await p.waitForTimeout(500); return p.isVisible('#tempo'); };
   try {
     const p = await abre({});
     for (const id of MODELOS) {
       await troca(p, id); let vistas = 0;
-      for (const [s, k] of id === 'gpt' ? [['camadas', 6], ['camadas', 8]] : [['mapa', 4], ['mapa', 5], ['camadas', 4], ['camadas', 6]]) {
+      for (const [s, k] of id === 'gpt' ? [['mapa', 4], ['mapa', 7], ['camadas', 6], ['camadas', 8]] : [['mapa', 4], ['mapa', 5], ['camadas', 4], ['camadas', 6]]) {
         if (!await abreCena(p, id, s, k)) continue; vistas++;
         const onde = `${id}, ${s} ${k}`;
         await vai(p, 0.45); const a = await cena(p); await p.waitForTimeout(500); const a2 = await cena(p); assert.equal(a2.t, a.t, `${onde}: pausada, a conta não anda`); assert.equal(a2.s, a.s, `${onde}: pausada, a cena não muda`);
