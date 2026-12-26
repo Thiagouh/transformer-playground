@@ -64,6 +64,8 @@ Erros que já aconteceram, para não repetir:
 
 ## Conferir
 
+**Revisão mínima, mas funcional** (pedido do Thiago, 2026-12-25): rode `run`, `design` e só o teste da parte que mudou, e olhe umas poucas telas no computador e no celular. Nada de varrer todas as telas em todos os tamanhos a cada mudança.
+
 ```bash
 node tests/run.js                                                    # contas e lógica
 node tests/design.js                                                 # tokens, contraste e cores iguais às do 3D

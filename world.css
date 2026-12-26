@@ -916,7 +916,7 @@ body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important
   #narr #nk .enterbtn{margin:0;flex:none;min-height:36px;padding:var(--e-6) var(--e-16);font-size:var(--t-ui);white-space:nowrap;letter-spacing:normal}
 }
 @media (max-width:640px) and (orientation:portrait){
-  body[data-scene] #chips.tc{top:98px}
+  body[data-scene] #chips.tc{top:102px}
   #topbar .brand{display:none}
   #topbar{padding-bottom:var(--e-4)}
   body[data-modelo]:not([data-modelo=gpt]) #chips.tc{top:56px}
@@ -959,7 +959,7 @@ body:not(.noexplain) #dtitle{display:none!important}
 #card .cd{margin-bottom:var(--e-8)}
 #rail .ri{padding-block:var(--e-4)}
 /* a barra de baixo, a legenda e o crédito do treino não se tocam */
-#legend,#badge,#dnote{max-width:calc(50vw - 350px)}
+#legend,#badge,#dnote{max-width:calc(50vw - 410px)}
 @media (max-width:640px){
   .nav{padding-block:var(--e-4)}
   #narr{gap:var(--e-6)}

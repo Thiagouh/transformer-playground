@@ -156,9 +156,10 @@
     cabecalho(); alinhaChips();
     requestAnimationFrame(fitRail); fitFaq();
     if (!D.def.selfFrame) D.pts = W.pointsOf(D.g); // guardado: durante a animação as setas ainda estão curtas
-    fitRail(); frame(D.framed ? 900 : 1500);
+    const viagem = D.framed ? 900 : 1500, alto = $('#narr').offsetHeight; fitRail(); frame(viagem);
     if (measure) { if (D.def.beforeRender) D.def.beforeRender(); draw(true); if (!fresh) W.tempo.avanca(D.base + D.total + 1); } // quem volta a uma parada a encontra pronta, com a linha do tempo no fim
-    montaTempo(); if (D.def.afterRender) D.def.afterRender(c, fresh);
+    montaTempo(); if ($('#narr').offsetHeight !== alto) { fitRail(); fitFaq(); if (!D.def.selfFrame) frame(viagem); } // a linha do tempo entrou ou saiu: o espaço livre mudou
+    if (D.def.afterRender) D.def.afterRender(c, fresh);
   }
   $('#sprev').onclick = () => { if (D) stepBy(D.k - 1); }; $('#snext').onclick = () => { if (D) stepBy(D.k + 1); }; // fora de uma etapa (mapa) os botões ficam escondidos, mas não podem quebrar
   // reprodução automática dos passos, com velocidade
@@ -629,5 +630,5 @@
       W.note(`${fora.length && k >= 1 ? `com nome: ${visiveis.size} das ${Em.length - 1} palavras · ` : ''}${shrink > 1 ? `h desenhada ${fmt(shrink, 1)}× menor · ` : ''}projeção linear ${h.length}D → 3D · os produtos escalares são calculados em ${h.length}D`);
     },
   });
-  W.dive = dive; W.H = { grow, moveArrow, pop, txt, linProj, axes3, pm, vec, wq, plane2D, hull, polygon, stepTo, rerender: () => D && render(false), replay: () => { if (D) { if (D.def.beforeRender) D.def.beforeRender(); desenha(true); montaTempo(); } }, get D() { return D; } };
+  W.dive = dive; W.H = { grow, moveArrow, pop, txt, linProj, axes3, pm, vec, wq, plane2D, hull, polygon, stepTo, rerender: () => D && render(false), refaz: () => D && render(true), /* a rede desta cena acabou de treinar: redesenha tudo, com botões e câmera */ replay: () => { if (D) { if (D.def.beforeRender) D.def.beforeRender(); desenha(true); montaTempo(); } }, get D() { return D; } };
 })();
