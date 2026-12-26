@@ -142,5 +142,5 @@
     }).filter(p => p.x.length >= 1);
   }
 
-  return { DIM_NAMES, VOCAB, VOCAB_EMB, ID, CFG, SIZES, cfgOf, setSize, nV, corpus, treino, lote, MOSTRA, GRUPOS, encode, manualModel, randomModel, trainingPairs };
+  return { DIM_NAMES, VOCAB, VOCAB_EMB, ID, CFG, SIZES, cfgOf, setSize, nV, corpus, treino, lote, LOTE, MOSTRA, GRUPOS, encode, manualModel, randomModel, trainingPairs };
 });

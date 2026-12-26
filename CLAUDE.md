@@ -75,6 +75,7 @@ O tamanho do vocabulário muda com o modelo: use `M.nV()`, nunca 30. Tabela ou c
 
 Erros que já aconteceram, para não repetir:
 
+- Erro do modelo medido só na vitrine (`M.corpus()`): no médio e no grande ela é uma parte mínima do treino, e o fundo do vale sai do lugar. Para curva de erro, use `W.L.espalha(M.treino(), 512)`, em fatias. E o ponto fica onde o treino o deixou: nunca empurre para o fundo.
 - Número mostrado como um cubo sozinho com o valor em cima: não explica nada. Mostre a tabela dele, a posição numa régua e o que o formou.
 - `setTimeout` que toca algo depois: guarde a senha de `TPL.turn()` e confira antes de agir.
 - Atalho de teclado (Espaço, Enter, setas): não pode roubar a tecla de um botão focado.

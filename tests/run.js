@@ -223,6 +223,12 @@ test('contagem de parâmetros por peça: bate com o GPT-2 small publicado e com 
   Object.keys(M.SIZES).forEach(z => { const m = M.randomModel(1, z); assert.equal(UI.paramCount(Object.assign({ outBias: true }, m.cfg)).total, conta([m.E, m.P, m.blocks, m.lnf, m.bout]), z); });
 });
 test('e^x rápido: 9 casas certas em toda a faixa', () => { for (let x = 0; x > -42; x -= 0.0137) assert.ok(Math.abs(AG.expNeg(x) / Math.exp(x) - 1) < 1e-9); assert.equal(AG.expNeg(-100), 0); });
+test('curva de erro de um peso: o fundo achado é o da curva, e o ponto não é movido', () => {
+  const curva = (c, f) => Array.from({ length: 25 }, (_, i) => { const x = 1 + 1.2 * (i - 12) / 12; return [x, f(x - c)]; }), q = UI.vale(curva(1.33, x => 2 + x * x));
+  close(q.fundo, 1.33, 1e-6); close(q.lo, 2, 1e-6); close(q.here, 2 + 0.33 ** 2, 1e-9); assert.ok(q.marca && !q.perto && !q.borda && !q.flat);
+  assert.ok(UI.vale(curva(1.02, x => x * x)).perto); assert.ok(UI.vale(curva(9, x => x * x)).borda); assert.ok(UI.vale(curva(1.33, x => x * x / 1000)).flat);
+});
+test('amostra do treino passa pela lista inteira', () => { const a = UI.espalha([...Array(4000).keys()], 512); assert.equal(new Set(a).size, 512); assert.ok(a[0] === 0 && a[511] > 3980); assert.equal(UI.espalha([1, 2], 5).length, 2); });
 test('erro em lote = erro pelo forward completo', () => { const m = M.randomModel(2, 'medio'), b = M.treino('medio').slice(0, 6); let s = 0, n = 0; b.forEach(p => { const t = E.forward(m, p.x); p.y.forEach((y, i) => { s -= Math.log(t.probs[i][y]); n++; }); }); close(require('../nets.js').lossOf(m, b, {}), s / n, 1e-9); });
 test('linhas mostradas: as da frase sempre entram, sem repetir e na ordem da tabela', () => { const r = UI.pickRows(549, [500, 3, 0, 3], [7, 900, 8, 9, 10], 6); assert.deepEqual(r, [0, 3, 7, 8, 9, 500]); assert.equal(UI.pickRows(30, [1], [], 30).length, 30); assert.equal(UI.pickRows(549, [], [], 10).length, 10); });
 test('o modelo médio aprende o que cada um faz', () => {
