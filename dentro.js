@@ -78,17 +78,29 @@
     ];
     const film = W.S.train && W.S.train.film, s = [onde(r, r.v)];
     if (film) { const v0 = r.mat(film[0].model)[r.r][r.c]; s.push({ id: 'filme', txt: `Ninguém escolheu este valor. Ele começou sorteado em ${fmt(v0, 2)} e o treino o empurrou, passo a passo, até ${fmt(r.v, 2)}.`, tex: `${fmt(v0, 3)} \\;\\to\\; ${fmt(r.v, 3)}` }); }
-    s.push({ id: 'vale', txt: () => { const q = valley(r); return `E se ele fosse outro? Mexendo só neste peso, o erro do modelo nas frases do treino faz esta curva. ${q.flat ? 'O erro quase não muda: este peso, sozinho, importa pouco.' : q.gain < 0.02 ? 'O treino parou no fundo do vale.' : 'O treino parou perto do fundo do vale.'}`; }, tex: '\\text{erro}(w)', act: { label: 'Ver o treino inteiro ▸', fn: () => W.push('treino') } });
+    s.push({ id: 'vale', txt: () => valeTxt(valley(r)), tex: '\\text{erro}(w)', act: { label: 'Ver o treino inteiro ▸', fn: () => W.push('treino') } });
     return s;
   }
 
-  // o erro do modelo para vários valores de um único peso, com todo o resto parado
-  let vale = null;
+  // o erro do modelo para vários valores de um único peso, com todo o resto parado. As frases são uma amostra espalhada por tudo que o
+  // treino leu: com só as poucas da vitrine, o fundo do vale saía do lugar. A conta anda em fatias (step), para a tela não travar.
+  const AMOSTRA = 512, FATIA = 64, K = 12;
+  let vale = null, calc = null; // calc: a conta em andamento
   function valley(r) {
     const key = r.title + r.at.name; if (vale && vale.key === key && vale.model === md()) return vale;
-    const m = E.deepClone(md()), row = r.mat(m)[r.r], pairs = M.trainingPairs(M.corpus().join('\n')), R0 = Math.max(1.2, Math.abs(r.v) * 1.4), pts = [];
-    for (let k = -12; k <= 12; k++) { row[r.c] = r.v + R0 * k / 12; pts.push([row[r.c], window.TPN.lossOf(m, pairs, W.FLAGS)]); }
-    const L = pts.map(p => p[1]), here = L[12], lo = Math.min(...L); return (vale = { key, model: md(), pts, here, gain: here - lo, flat: Math.max(...L) - lo < 0.12 });
+    const m = E.deepClone(md()), row = r.mat(m)[r.r], R0 = Math.max(1.2, Math.abs(r.v) * 1.4), frases = L_.espalha(M.treino(), AMOSTRA), partes = [], pts = []; let i = 0, soma = 0, n = 0;
+    for (let a = 0; a < frases.length; a += FATIA) { const f = frases.slice(a, a + FATIA); partes.push({ f, n: f.reduce((s, p) => s + p.y.length, 0) }); }
+    return (vale = { key, model: md(), pts, frases: frases.length, done: false, step() {
+      const x = r.v + R0 * (pts.length - K) / K, p = partes[i++]; row[r.c] = x; soma += window.TPN.lossOf(m, p.f, W.FLAGS) * p.n; n += p.n;
+      if (i === partes.length) { pts.push([x, soma / n]); i = soma = n = 0; if (pts.length === 2 * K + 1) Object.assign(this, L_.vale(pts), { done: true }); }
+    } });
+  }
+  W.medindoVale = () => !!calc && !!vale && !vale.done; // o teste visual espera a conta acabar
+  function valeTxt(q) {
+    const s = `E se ele fosse outro? Mexendo só neste peso, o erro do modelo em ${q.frases} frases do treino faz esta curva. `; if (!q.done) return s;
+    if (q.flat) return s + 'O erro quase não muda: este peso, sozinho, importa pouco.';
+    if (q.perto) return s + 'O treino parou praticamente no fundo do vale.';
+    return s + `${q.borda ? 'O treino parou antes do fundo' : `O fundo fica em ${fmt(q.fundo, 2)}, e lá o erro ${q.gain < 0.005 ? 'seria quase o mesmo' : `cairia só ${fmt(q.gain, 2)}`}`}. O treino empurra todos os pesos juntos${M.treino().length > M.LOTE ? ', com poucas frases por vez' : ''}; por isso cada um termina perto do seu fundo, não exatamente nele.`;
   }
 
   /* ================= cena ================= */
@@ -261,11 +273,20 @@
       lado(txt(g, `sorteado: ${fmt(P[0][1], 2)}`, [-0.3, f.Y(P[0][1]) + (Math.abs(f.Y(P[0][1]) - f.Y(0)) < 0.5 ? (P[0][1] < 0 ? -0.5 : 0.5) : 0), 0], { size: 0.42 * z, color: '#C9D3F5' }), 1); lado(txt(g, fmt(r.v, 3), [w + 0.4, f.Y(r.v), 0], { size: 0.7 * z, weight: 800 }), 0).userData.pri = 9;
       txt(g, `passos do treino (0 a ${f.x1})`, [w / 2, 0.35, 0], { size: 0.38 * z, mono: false, color: '#8A94B8' });
     } else {
-      const q = valley(r), P = q.pts, f = frame(P, null, [q.here - 0.03, q.here + 0.25]), ln = tube(g, P.map(([a, b]) => [f.X(a), f.Y(b), 0]), COL.grad, 0.07); if (fresh) crescer(ln, 1500);
+      const q = valley(r);
+      if (!q.done) {
+        eixo(0.8); txt(g, 'medindo o erro…', [w / 2, 3, 0], { size: 0.6 * z }).userData.pri = 9;
+        const vez = (calc = {}), go = () => { if (calc !== vez || vale !== q || !g.parent) return; const t0 = performance.now(); while (!q.done && performance.now() - t0 < 26) q.step(); if (q.done) { calc = null; W.H.refaz(); } else setTimeout(go, 0); }; setTimeout(go, 20); return;
+      }
+      const P = q.pts, f = frame(P, null, [q.here - 0.03, q.here + 0.25]), ln = tube(g, P.map(([a, b]) => [f.X(a), f.Y(b), 0]), COL.grad, 0.07); if (fresh) crescer(ln, 1500);
       const y = f.Y(q.here), b = W.sphere([w / 2, y + 0.26, 0], 0.24, '#FFFFFF', { glow: 0.8 }); g.add(b); if (fresh) W.anim(1600, t => { const x = Math.cos(t * 9) * Math.pow(1 - t, 1.5) * 0.42 + 0.5, k = x * (P.length - 1), i = Math.min(P.length - 2, Math.floor(k)); b.position.set(x * w, f.Y(P[i][1] + (P[i + 1][1] - P[i][1]) * (k - i)) + 0.26, 0); });
       g.add(W.line([[w / 2, 0.8, 0], [w / 2, y, 0]], '#FDE68A', { dash: 0.15 })); txt(g, `valor aprendido: ${fmt(r.v, 3)}`, [w / 2, 0.4, 0], { size: 0.5 * z, weight: 800 }).userData.pri = 9; eixo(0.8);
       txt(g, fmt(P[0][0], 2), [0, 0.4, 0], { size: 0.38 * z, color: '#8A94B8' }); txt(g, fmt(P[P.length - 1][0], 2), [w, 0.4, 0], { size: 0.38 * z, color: '#8A94B8' });
       [0, P.length - 1].forEach(k => txt(g, `erro ${fmt(P[k][1], 2)}`, [f.X(P[k][0]), f.Y(P[k][1]) + 0.45, 0], { size: 0.4 * z, color: '#FCA5A5' })); txt(g, `erro ${fmt(q.here, 2)}`, [w / 2, y + 0.95, 0], { size: 0.46 * z, color: '#FCA5A5' });
+      if (q.marca) { // onde o fundo fica de verdade, para comparar com o ponto
+        const x = f.X(q.fundo), yf = f.Y(q.lo), G = '#4ADE80'; g.add(W.line([[x, 0.8, 0], [x, yf, 0]], G, { dash: 0.15 })); g.add(W.sphere([x, yf, 0.08], 0.13, G));
+        txt(g, `fundo do vale: ${fmt(q.fundo, 3)}`, [x, -0.4, 0], { size: 0.44 * z, weight: 700, color: G }).userData.pri = 8;
+      }
     }
   }
 })();

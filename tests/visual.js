@@ -118,7 +118,7 @@ const audit = p => p.evaluate(() => {
   // cada tipo de receita do "por dentro": conta com pesos, nota, mistura, neurônio, softmax, soma e peso aprendido
   if (want('dentro')) for (const [nome, i] of ['qkv', 'nota', 'mistura', 'wo', 'neuronio', 'mlp', 'logit', 'atencao', 'soma', 'entrada', 'peso', 'peso_mlp'].map((n, i) => [n, i])) for (let k = 0, n = 1; k < n; k++) {
     await p.evaluate(([i, k]) => { document.body.classList.remove('welcome'); document.querySelector('#welcome').style.display = 'none'; W.hist = []; const R = W.R, u = W.S.words.length - 1, d = W.S.model.cfg.d - 1; W.open('dentro', { step: k, recipe: [() => R.qkv(0, 0, 'V', 0, 1), () => R.score(1, 1, u, 0), () => R.mix(0, 1, u, 0), () => R.wo(1, u, d), () => R.hidden(0, u, 2), () => R.mlpOut(1, u, 1), () => R.logit(5), () => R.attn(0, 0, u, 0), () => R.res(1, 2, u, 0), () => R.xsum(u, 1), () => R.E(5, 1), () => R.W1(0, 1, 3)][i]() }); }, [i, k]);
-    await settle(p, 9000, 80); n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length); await snap(`dentro_${nome}_${k}`);
+    await settle(p, 9000, 80); if (/^peso/.test(nome) && k === 2) { await p.waitForFunction(() => !W.medindoVale(), null, { timeout: 60000, polling: 50 }); await settle(p, 9000, 80); } n = await p.evaluate(() => document.querySelectorAll('#sdots .dot').length); await snap(`dentro_${nome}_${k}`);
   }
   // o filme do treino: cada cena no começo, no meio e no fim; na montanha, também a bola solta e parada
   if (want('treino')) for (let k = 0; k < 4; k++) for (const [nome, f] of [['a_inicio', 0], ['b_meio', 0.35], ['c_fim', 1]]) {

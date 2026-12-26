@@ -90,5 +90,17 @@
     p.block = 2 * p.norm + p.att + p.ffn; p.total = p.emb + p.pos + L * p.block + p.normf + p.out; return p;
   }
 
-  return { wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
+  // n itens espalhados por igual na lista: uma amostra que passa por todos os tipos de frase, e é sempre a mesma.
+  function espalha(lista, n) { return lista.length <= n ? lista : Array.from({ length: n }, (_, i) => lista[Math.floor(i * lista.length / n)]); }
+
+  // Lê a curva de erro de um peso. pts: [valor, erro], em passos iguais, com o valor aprendido no meio.
+  // fundo e lo: onde a curva é mais baixa (entre dois pontos, por uma parábola). borda: o fundo está fora do trecho medido.
+  function vale(pts) {
+    const Y = pts.map(p => p[1]), meio = (pts.length - 1) / 2, here = Y[meio], k = Y.indexOf(Math.min(...Y)), borda = k === 0 || k === pts.length - 1; let fundo = pts[k][0], lo = Y[k];
+    if (!borda) { const a = Y[k - 1], c = Y[k + 1], curva = a - 2 * lo + c; if (curva > 0) { const t = (a - c) / (2 * curva); fundo += t * (pts[1][0] - pts[0][0]); lo -= (a - c) * t / 4; } }
+    const amp = Math.max(...Y) - lo, desvio = Math.abs(fundo - pts[meio][0]) / (pts[pts.length - 1][0] - pts[meio][0]), perto = desvio < 0.06;
+    return { here, fundo, lo, borda, desvio, perto, gain: Math.max(0, here - lo), flat: amp < 0.12, marca: !borda && !perto && amp >= 0.02 };
+  }
+
+  return { espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
 });
