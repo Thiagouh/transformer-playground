@@ -35,6 +35,24 @@ Versões usadas até aqui (leia o `SKILL.md` no commit; preserve as licenças; n
 
 O detector do `impeccable` acusa borda lateral colorida, texto em degradê, brilho e as fontes Inter e Space Grotesk. **São a identidade do site: ignore.**
 
+## Skills que já vêm no repositório
+
+Dez, em `.claude/skills/` (pedido do Thiago, 2026-12-26). Aparecem nas sessões que abrem este repositório; leia só a que a tarefa pede. Origem, commits e hashes: `.claude/skills/FONTES.json`.
+
+| skill | quando |
+|---|---|
+| `iart-webgl` | Cena Three.js: câmera, instâncias, partículas, shader, liberar a GPU |
+| `iart-web-motion` | Animação na página: 60 fps, movimento reduzido, microinteração, SVG |
+| `iart-educational-motion` | Explicar um processo: diagrama que se revela, vista isométrica ou explodida |
+| `animation-principles` | Escolher duração, curva e atraso entre itens |
+| `motion-art-direction` | Decidir o que se move e o que fica parado |
+| `project-design-systems` | Tokens, `DESIGN.md`, consistência entre telas |
+| `visual-engineering-toolkit` | Avaliar se uma biblioteca vale a pena |
+| `chart-animation`, `animated-infographic` | Número que conta, barra que cresce, revelação em sequência |
+| `javascript-animation` | Filme em canvas 2D, para divulgação; não para as telas do site |
+
+São referência, e as regras deste arquivo, do `DESIGN.md` e de `docs/politica-3d.md` vencem. Muitos exemplos usam GSAP, React, Remotion ou Three.js por CDN: aproveite a técnica com o que o site já tem, sem instalar nada. Leia um script delas antes de rodar. Os pacotes `iart-*` citam uma pasta `scripts/` que não veio; a mesma está em `animation-principles/scripts/`. `javascript-animation` cita a skill `soundtrack`, que não faz parte do conjunto.
+
 ## Onde mexer
 
 A tabela de arquivos está no [`README.md`](README.md). Regra sem desenho (o que conta como frase, quem tem a vez) vai em `logic.js`, com teste. Rede nova do Avançado vai em `nets.js`, com teste; o desenho dela, em `avancado.js`. Ela só treina quando o tema abre, em pedaços de 30 ms (`job`), e para se a pessoa sai.

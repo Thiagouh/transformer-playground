@@ -1,0 +1,246 @@
+{
+  "project-design-systems": {
+    "mode": "local authored",
+    "files_sha256": {
+      "SKILL.md": "a702bf3a2c9ddbc5510192120bc643bdb4026794b738f83d4249b960c83276bb",
+      "assets/DESIGN.template.md": "0ee1a9b27fac29b19f3b61e60791b7168d38506ab041bdb35538f4a6d7676bf2",
+      "references/official-systems.md": "c57ace618cc7e5e48d18ee621abd2bb086a95d0db390195853ab4c3b6c53ed5f"
+    }
+  },
+  "visual-engineering-toolkit": {
+    "mode": "local guide",
+    "repo": "official upstream links in SKILL.md",
+    "files_sha256": {
+      "SKILL.md": "1df217d57033fa50de8708878e2b8241047e10507e5783fde463d84f215fc882"
+    },
+    "local_change": "Scope guards; reference-only where indicated; no media, paid adapters or automated installs."
+  },
+  "iart-webgl": {
+    "mode": "grouped upstream reference",
+    "upstream_trees": {
+      "webgl-animation-skills": "e4430a8537dbc7427941ba717a6af4b5e9ca8d32"
+    },
+    "repo": "iart-ai official packs",
+    "license": "MIT",
+    "specialties": [
+      "particle-system",
+      "shader-glsl",
+      "threejs-animation"
+    ],
+    "files_sha256": {
+      "SKILL.md": "7b40c9251bb901bce31bb6350761180446de5f8e2a76919f8290ee1aab8f6a05",
+      "licenses/webgl-animation-skills.txt": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "references/particle-system/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/particle-system/REFERENCE.md": "0cb2c5559bef8bbad82406b4e764a470d011a910e8bc2ca1757425765906ecd2",
+      "references/particle-system/references/particle-recipes.md": "4535a90ba642a138c0e1a5e8fd544eb37ed66567dd3529efa3a513e286e971d0",
+      "references/shader-glsl/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/shader-glsl/REFERENCE.md": "5fbaf3066c303c2addd0c309718d4fb67c22e424091bb174bc44c5a6a86ee564",
+      "references/shader-glsl/references/glsl-cookbook.md": "9ecf63b574cab3ae52078991222b847e3b9db25579862c3f5e87ed31d4ef4f52",
+      "references/threejs-animation/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/threejs-animation/REFERENCE.md": "5d9e36ae05b4d9fee1d665d147c37b5e726252c7935c74f692e513ed36e11a45",
+      "references/threejs-animation/references/r3f-and-perf.md": "5791e6216d97a96cf02980cda2eed6b41a5230fc06d679e1f9736730fb47ee4a",
+      "references/threejs-animation/references/resource-disposal.md": "2ae38907d796942687ba3c76c2abbd4c0b7100565198c8d422395cfe8fc4a5b0"
+    }
+  },
+  "iart-web-motion": {
+    "mode": "grouped upstream reference",
+    "upstream_trees": {
+      "web-animation-skills": "4aeef54b92e68befcc13c78474921daffb879e81"
+    },
+    "repo": "iart-ai official packs",
+    "license": "MIT",
+    "specialties": [
+      "60fps-animation",
+      "accessible-animation",
+      "gsap-web",
+      "lottie-animation",
+      "micro-interaction",
+      "page-transition-animation",
+      "svg-animation"
+    ],
+    "files_sha256": {
+      "SKILL.md": "a7788e04c3ebb266c4eaa674b26537f50ac6039525efd26058defa606d4984b1",
+      "licenses/web-animation-skills.txt": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "references/60fps-animation/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/60fps-animation/REFERENCE.md": "deb5d78aabae2289cbe161733be81aca6c3b4cd0940c0df3acf10196efdfe962",
+      "references/60fps-animation/references/patterns-and-profiling.md": "260167f97d3f44249e9411552ae06bd108fd488df32f982865ce7ab95e464718",
+      "references/accessible-animation/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/accessible-animation/REFERENCE.md": "29d5fec1be9fa5e978738c313678974f61c06443e02ffce1bdc20434dfb0a767",
+      "references/accessible-animation/references/patterns.md": "cf88529729bc03866484c3a01a57bb48d1ade47f01f45de2eff23e864f5a0a96",
+      "references/gsap-web/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/gsap-web/REFERENCE.md": "9c52294210b31258d27b18e4102b4ec390bc21e95b11f663d932056fb3cb1740",
+      "references/gsap-web/examples/hero-timeline.js": "d23bc34945db7648a489abfa1eeee21097a57d24802dc353f1a1fb8a4a3f0873",
+      "references/gsap-web/examples/standalone-template.html": "e6640c93a0850138f81cc4ba79c0a691285271b42c934d9a62a04c284a23fc93",
+      "references/gsap-web/references/scrolltrigger-cookbook.md": "4b104810dac8e69f3ac6d14d8c2f21957371ab87e679996cc2c07c5bab81f33c",
+      "references/gsap-web/references/scrolltrigger-lenis.md": "90fca179774ca07624a221e321db0442249b3e1a0c37b3e621dd62f51da7df70",
+      "references/lottie-animation/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/lottie-animation/REFERENCE.md": "c78826a8b4188052c0fb84c430af8fc6585ea027b14d14a80339aa843ed636b2",
+      "references/lottie-animation/references/integration-and-export.md": "9a05569d1c25675a6c4bf56ff5f7183a040636f9b0ab3e8779299516524c3279",
+      "references/micro-interaction/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/micro-interaction/REFERENCE.md": "f8ae0fc6137448bce51f689a13513a0a8742b1cbffa1b9f32ac723b46309e6e0",
+      "references/micro-interaction/references/css-recipes.md": "e32eec6eda6f40dac5972c7944cb72a24f79f849ff42a4238caf94f9a90daebc",
+      "references/micro-interaction/references/framer-motion-recipes.md": "68415e56b6a155d31a987256cad50b9d211db13a3db601cc26a0599f5624fa2e",
+      "references/page-transition-animation/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/page-transition-animation/REFERENCE.md": "959302338dc2825214a1c90ece46b9db4b590e32397f985f65d02ad3e91e3414",
+      "references/page-transition-animation/references/full-examples.md": "39b32bea2b87e090bd9f9528bd8e3a81ce07a902c8c7cf8a7d75c024c420638a",
+      "references/svg-animation/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/svg-animation/REFERENCE.md": "90e37f8f3d8c662515952de7a50c9130f5695d1a0cae1501115bd5d253c712c4",
+      "references/svg-animation/references/svg-techniques.md": "9ec325a5a4d57ec80980bc54138ad75ee5a6599af99696928d6f6778b97b6da3"
+    }
+  },
+  "iart-educational-motion": {
+    "mode": "grouped upstream reference",
+    "upstream_trees": {
+      "data-animation-skills": "49b0d47ab08621292daaf61ef4074f8532b5535f",
+      "explainer-video-skills": "9daaea4699611882d85b250ac75a9ae28ffc399e",
+      "map-animation-skills": "b612231d0c3b084dca47cc244c6802728d68d4c1",
+      "manim-skills": "94205f2533c999da05ea5061ca1eb14ad7e89179"
+    },
+    "repo": "iart-ai official packs",
+    "license": "MIT",
+    "specialties": [
+      "presentation-video",
+      "diagram-animation",
+      "isometric-animation",
+      "whiteboard-animation",
+      "map-animation",
+      "manim"
+    ],
+    "files_sha256": {
+      "SKILL.md": "a2004e49f4be87cd9081b635b2482aa2016182f8b91c74226adeed1dbf7edf48",
+      "licenses/data-animation-skills.txt": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "licenses/explainer-video-skills.txt": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "licenses/manim-skills.txt": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "licenses/map-animation-skills.txt": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "references/diagram-animation/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/diagram-animation/REFERENCE.md": "eb4aebe125e1f70608cf365670a618907d5c8f1229e184cdd4e32fdc34a7a8fb",
+      "references/diagram-animation/references/diagram-and-chart-recipes.md": "de7f5a9f817ef1c3e7ff3403ca65aa9553ba9616d30c4a3a79403eb03ee42420",
+      "references/isometric-animation/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/isometric-animation/REFERENCE.md": "7ef259e68a5167463ec991417ad6ce86d5aa056a9cd32bfc3ded6c484afdbf77",
+      "references/isometric-animation/references/isometric-recipes.md": "3dcf062532010d678b53bf3aaa969dc25957030d4bae6a823eacc2cd66ceafa7",
+      "references/manim/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/manim/REFERENCE.md": "04c78c749f129b7a9460ff5fe1ed7ae1707f3414a4608df7dbd27e6f84c590b0",
+      "references/manim/references/3d-and-camera.md": "eebf3e7bdd9e4ba327aae4a79433a0226a7b8c89dac3c31c11a87558cc47cd27",
+      "references/manim/references/graphs-and-updaters.md": "83e445bdcc9dd4c27f6247b0d749b8497ebac0c2e54695434f7129a8b45a3072",
+      "references/manim/references/math-and-text.md": "1a341d33f41057f30b88238c2a996348e17baaaf620fc8abd6986abf6a0d55df",
+      "references/map-animation/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/map-animation/REFERENCE.md": "cadb7b4c56e0ba44ec58dd39df19fc56d4adeedb584fadb7ec207ca6237eb068",
+      "references/map-animation/references/earth-studio-to-ae.md": "283c764e8eaaca1ba6e9ed3825b632fc4ea81cbc3a436a1ff46f204ad58d7116",
+      "references/map-animation/references/vector-maps.md": "bf9481ed8643456fe31d8e1b79b48fc2c845be28b3efb15685cf69c81fd8116e",
+      "references/presentation-video/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/presentation-video/REFERENCE.md": "468b29b3de5021c1d26497f0671f0fa5ffc3fa5494bcdb738f1907ecd6accf3b",
+      "references/presentation-video/references/sequencing.md": "e41a645509bd4931d1ed3385a7154af5a7212bebb34b5a6033089d30b3e7ef76",
+      "references/presentation-video/references/slide-components.md": "28fbbb3d229f2898e6c261e0626599c5064637f8064cc7943465ddd3aa7ddc3b",
+      "references/whiteboard-animation/README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "references/whiteboard-animation/REFERENCE.md": "42e9519e7eea3f3170e39edad9fe721a5c95bfe763e725713c6be2b0050fb2c8",
+      "references/whiteboard-animation/references/draw-on-recipes.md": "8e4de55e19540749259cc5303d0e6a61e76e01c9ea79366009146eddb4c7c244",
+      "references/whiteboard-animation/references/whiteboard-pipeline.md": "7b3797538d97739201c8e9e02d4639feb00e968c6a85da9f15d8845e09b6feec"
+    }
+  },
+  "animation-principles": {
+    "repo": "iart-ai/motion-skills",
+    "commit": "eaa73411fc299ef205c89ada88f0d74f018378d1",
+    "license": "MIT",
+    "mode": "direct",
+    "description": null,
+    "source_count": 10,
+    "files_sha256": {
+      "README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SKILL.md": "8efecdb09acafbf7a3d79996e4529512aaa8f7a63161fcf1fb29eb42a6a766d3",
+      "UPSTREAM-LICENSE": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "UPSTREAM-SKILL.md": "21637766f8ae115f427ab086ec903106b3dfa5eac7fdf05d9926e4b557bff892",
+      "references/easing-curves.md": "0eb670fbd2b456f0bc90d52a2ba7365452b3061857cd52dc6ab579422d21b11b",
+      "references/easing-graph-editor.md": "97f8cb0a5488a449850dda02bc6aff9327a97273ac39ca46d7e275673405184d",
+      "references/twelve-principles.md": "99d8a2133123238e7f483a9c95b0d6c744d863a9f60c0870305a63ad3b1f1459",
+      "scripts/README.md": "8f1bb92dfb6c741e74e1b7949a8230b824388bd311ccc47401a24245b0f6d17e",
+      "scripts/contact-sheet.sh": "a3873536da80dbb6724c2a3d462bd60a2ddc03e22dabce73bb0d0f70d4d1a361",
+      "scripts/probe-mp4.sh": "3a1bb8c5d017599e52f4bb49822259257266899ee46028663ba416acccc19e6a",
+      "scripts/seek-shot.sh": "4f02b7350669049b2f38c3761e395814be6262d6a12d7fb0a14504af51c9ba7b"
+    },
+    "local_change": "Scope guards; reference-only where indicated; no media, paid adapters or automated installs."
+  },
+  "javascript-animation": {
+    "repo": "iart-ai/motion-skills",
+    "commit": "eaa73411fc299ef205c89ada88f0d74f018378d1",
+    "license": "MIT",
+    "mode": "direct",
+    "description": null,
+    "source_count": 11,
+    "files_sha256": {
+      "SKILL.md": "4b1f7a3d531902bdb18c48abde7b9f7433e3c39295f8ec057340daa6fbb4d137",
+      "UPSTREAM-LICENSE": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "UPSTREAM-SKILL.md": "38703c26f3820f03a1b5dbad373fac489d8d1fb8edcd590864c1de4ad1fb9c92",
+      "references/character.md": "104b192db67fe290d33c30ab06066907f10068dace3cf49ee6461c1d3ac188e4",
+      "references/forms.md": "6a5c2e0cbc0eff6f93227dfb3a6f0a42f6f1d1afd737e5b3c896697c41dc40d0",
+      "references/qc.md": "704b6b603123d99072fa727f56f0cb505e010f4e3fcc594bae6bf1fe2661486d",
+      "references/storyboard.md": "284f415577ca6b77886e33f8515445e52b16b851cb9411870bca6c0cd10355d0",
+      "references/techniques.md": "1238fb0036ebe6d6269654507b474b5e13f60e3d0003bcda7bc4f11a90d4cbd5",
+      "scripts/asset-audit.mjs": "f57ed9080be1b524f2884b7614aa5bc88aed26d0b09b7cccaa1a6afd05d83735",
+      "scripts/layout-check.mjs": "15f75673fa929a42a8c1b836ba29abb48c9e7fefbcdf13d3baeaf7ca6638eb90",
+      "scripts/render.mjs": "92fb9ca8094ba997dd5049cd8cac8f8370e4ea38d3a5e9e28ef8549b82d197e0",
+      "templates/starter.html": "efe35c48e61b2097a4ee4c167d64479aa374edc131ae6edf33116d9f42ad16e8"
+    },
+    "local_change": "Scope guards; reference-only where indicated; no media, paid adapters or automated installs."
+  },
+  "animated-infographic": {
+    "repo": "iart-ai/motion-skills",
+    "commit": "eaa73411fc299ef205c89ada88f0d74f018378d1",
+    "license": "MIT",
+    "mode": "direct",
+    "description": null,
+    "source_count": 8,
+    "files_sha256": {
+      "README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SKILL.md": "035a3972be85eb1e8fda5768dd437971be30ac2a98f3c9e485ecd7631b6249a5",
+      "UPSTREAM-LICENSE": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "UPSTREAM-SKILL.md": "154afc178c2ecdcb7f4359cea2a06b8f48615347328b909ed117bbe4c1f0e17b",
+      "references/sequenced-infographic.md": "557818b9cdc54ded36a0d29a5c9befda2dd834728526a453010675e87533e7b1",
+      "scripts/README.md": "8f1bb92dfb6c741e74e1b7949a8230b824388bd311ccc47401a24245b0f6d17e",
+      "scripts/contact-sheet.sh": "a3873536da80dbb6724c2a3d462bd60a2ddc03e22dabce73bb0d0f70d4d1a361",
+      "scripts/probe-mp4.sh": "3a1bb8c5d017599e52f4bb49822259257266899ee46028663ba416acccc19e6a",
+      "scripts/seek-shot.sh": "4f02b7350669049b2f38c3761e395814be6262d6a12d7fb0a14504af51c9ba7b"
+    },
+    "local_change": "Scope guards; reference-only where indicated; no media, paid adapters or automated installs."
+  },
+  "chart-animation": {
+    "repo": "iart-ai/motion-skills",
+    "commit": "eaa73411fc299ef205c89ada88f0d74f018378d1",
+    "license": "MIT",
+    "mode": "direct",
+    "description": null,
+    "source_count": 9,
+    "files_sha256": {
+      "README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SKILL.md": "2daa4c6e5fbb75f3a3c5b493790fb94425145641570b7eae51e2fe7c2967361a",
+      "UPSTREAM-LICENSE": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "UPSTREAM-SKILL.md": "57c780d5be047db805234440e364f2b98dfcf3cd1259a69ec444f56fd780d0fc",
+      "references/bar-chart-race.md": "e04d4f682f7c9a31f2b19c370a52aeaffce7083f47ad8d7f73a2adb060cc96a6",
+      "references/data-pipeline.md": "334f87676982f7d76004d8a2a9a50cb29c09981f896f53c407adc7ff0e25edba",
+      "scripts/README.md": "8f1bb92dfb6c741e74e1b7949a8230b824388bd311ccc47401a24245b0f6d17e",
+      "scripts/contact-sheet.sh": "a3873536da80dbb6724c2a3d462bd60a2ddc03e22dabce73bb0d0f70d4d1a361",
+      "scripts/probe-mp4.sh": "3a1bb8c5d017599e52f4bb49822259257266899ee46028663ba416acccc19e6a",
+      "scripts/seek-shot.sh": "4f02b7350669049b2f38c3761e395814be6262d6a12d7fb0a14504af51c9ba7b"
+    },
+    "local_change": "Scope guards; reference-only where indicated; no media, paid adapters or automated installs."
+  },
+  "motion-art-direction": {
+    "repo": "iart-ai/motion-skills",
+    "commit": "eaa73411fc299ef205c89ada88f0d74f018378d1",
+    "license": "MIT",
+    "mode": "direct",
+    "description": null,
+    "source_count": 8,
+    "files_sha256": {
+      "README.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SKILL.md": "bceb101a5df16177cc8b5a56b9acb152ec0a08551644b971a3ad4834e853db5f",
+      "UPSTREAM-LICENSE": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668",
+      "UPSTREAM-SKILL.md": "0337edf7c93b8e130bd7658e3d43f546c46f333cacbb2bb970613d65d340c5de",
+      "references/direction-playbook.md": "e6a8df5b34fc70ae67f8940e28629fb40acc05baba911a0db8fbc2ffbf75099b",
+      "scripts/README.md": "8f1bb92dfb6c741e74e1b7949a8230b824388bd311ccc47401a24245b0f6d17e",
+      "scripts/contact-sheet.sh": "a3873536da80dbb6724c2a3d462bd60a2ddc03e22dabce73bb0d0f70d4d1a361",
+      "scripts/probe-mp4.sh": "3a1bb8c5d017599e52f4bb49822259257266899ee46028663ba416acccc19e6a",
+      "scripts/seek-shot.sh": "4f02b7350669049b2f38c3761e395814be6262d6a12d7fb0a14504af51c9ba7b"
+    },
+    "local_change": "Scope guards; reference-only where indicated; no media, paid adapters or automated installs."
+  }
+}
