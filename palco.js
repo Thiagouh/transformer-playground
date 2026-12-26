@@ -51,13 +51,13 @@
   // Os números, as cores e os passos continuam os mesmos. Não volta sozinho, para a tela não ficar mudando. localStorage 't3-luz' = 'cheia' ou 'leve' fixa a escolha.
   let leve = false, media = 0, conta = 0, fixa = null; try { fixa = localStorage.getItem('t3-luz'); } catch (e) { /* ok */ }
   W.palcoLeve = () => { if (leve) return; leve = true; ceu.visible = false; scene.background = new T3.Color('#0A1022'); contorno.visible = false; const r = W.renderer; r.setPixelRatio(Math.max(1, r.getPixelRatio() * 0.75)); r.setSize(innerWidth, innerHeight, false); };
-  const vigia = dt => { if (leve || fixa === 'cheia') return; if (fixa === 'leve') { W.palcoLeve(); return; } if (document.hidden || dt <= 0) return; media += (dt - media) * 0.03; if (++conta > 150 && media > 0.03) W.palcoLeve(); };
+  const vigia = dt => { if (leve || fixa === 'cheia') return; if (fixa === 'leve') { W.palcoLeve(); return; } if (document.hidden || dt <= 0) return; if (W.treinando()) { conta = 0; media = 0; return; } /* lento por causa do treino não é aparelho lento */ media += (dt - media) * 0.03; if (++conta > 150 && media > 0.03) W.palcoLeve(); };
   W.antesDeDesenhar = (cam, dt) => {
     if (!W.calm() && !W.tempo.pausado) U.t.value += dt * (W.S.speed || 1);
     atual.lerp(alvo, W.calm() ? 1 : Math.min(1, dt * 3)); ceu.material.uniforms.cor.value.copy(atual);
-    const u = ceu.material.uniforms; ceu.visible = !leve && !W.isFlat(); // no plano 2D o fundo é liso u.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse);
+    const u = ceu.material.uniforms; ceu.visible = !leve && !W.isFlat() && !W.treinando(); // no plano 2D o fundo é liso; durante o treino o processador é do treino u.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse);
     u.foco.value.set(W.C.t.x, W.C.t.z, Math.max(9, Math.min(90, W.C.r)));
-    chao.geometry.setDrawRange(0, W.C.r > 48 || leve ? GROSSAS : Infinity); // de longe as linhas finas não aparecem: nem são enviadas
+    chao.geometry.setDrawRange(0, W.C.r > 48 || leve || W.treinando() ? GROSSAS : Infinity); // de longe as linhas finas não aparecem: nem são enviadas
     vigia(dt);
   };
 

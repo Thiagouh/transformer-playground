@@ -87,7 +87,8 @@
   }
   const stepBy = k => { stopPlay(); stepTo(k); }; // passo dado à mão pausa a reprodução automática
   function stepTo(k) { if (!D) return; const n = stepsOf().length; if (k < 0 || k >= n) return; if (D.def.anda) { W.C.touched = false; W.C.goal = null; } // no mapa cada passo é outro lugar: a câmera vai junto, mesmo que a pessoa a tenha movido
-    const fresh = k === D.k + 1; D.k = k; render(fresh); }
+    const fresh = k === D.k + 1 || (!!D.def.passagem && k > Math.max(0, D.k)); // no mapa, chegar a uma parada mais à frente, por clique ou por ponto, também mostra a conta acontecendo
+    D.k = k; render(fresh); }
   function desenha(anim) {
     W.clearAnims(); W.clear(W.root); W.pickables = []; W.note(''); const g = new T3.Group(); W.root.add(g); D.g = g;
     D.fases = []; D.duas = !!D.def.flat; D.base = W.tempo.t; W.conta(''); W.tempo.livre = W.calm(); D.def.build(g, D.k, anim, ctxFull()); W.tempo.livre = false;

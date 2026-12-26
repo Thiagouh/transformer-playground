@@ -85,6 +85,16 @@ Só no grupo “No paper” (`paper.js`): folha clara `#F4F6FB`, tinta `#1B1F2E`
 
 Alvo de clique: 24 px no mínimo com mouse; no celular, 36 px ou mais (44 px é o recomendado pelo Fluent: use no botão principal e no que for novo). O foco do teclado é o anel ciano de 2 px, em tudo.
 
+### Linha do tempo da conta (`#tempo`)
+
+| estado | botão | legenda |
+|---|---|---|
+| andando | ❚❚ “Pausar a conta” | a etapa e a soma do momento |
+| parada | ▶ “Continuar a conta” | fica no ponto escolhido |
+| no fim | ↻ “Repetir a conta” | “Pronto. Arraste a barra para rever.” |
+
+Aparece quando a conta dura 1,2 s ou mais. Botão e barra têm 36 px, traços marcam as etapas e o lugar da legenda fica reservado. Com a barra focada, ← → andam na conta; `,` e `.` pulam de etapa. No celular ela vem logo abaixo do título. Com movimento reduzido, a conta chega pronta e a barra continua valendo.
+
 ## Movimento
 
 1. Movimento existe para **explicar** (de onde vem o número) ou para **responder** (o botão afunda). Só por beleza, não entra.
@@ -98,7 +108,11 @@ Alvo de clique: 24 px no mínimo com mouse; no celular, 36 px ou mais (44 px é 
 8. **Um lugar para ler.** Ao mudar de passo, a câmera faz a viagem longa e o texto quase não anda: `W.chega(…)` traz título, texto, fórmula e analogia nessa ordem, 40 ms entre um e outro, a 6 px do lugar e já legíveis no primeiro quadro. Trocar de palavra ou de cabeça não repete a entrada.
 9. Página que cobre a cena (Laboratório, Dúvidas, camada) aparece em 200 ms; sair é imediato.
 
-As regras 8 e 9 vêm da `cinetic-studio` (lugar fixo de leitura, um movimento principal por vez). O resto dela é para vídeo e não se aplica: nada de título cinético, corte com efeito ou movimento sem conta por trás.
+10. **Toda conta tem linha do tempo.** `W.anim` corre no relógio da cena (`W.tempo`): pausa, volta, adianta e muda de velocidade. Cada etapa se anuncia com `W.fase(ms, 'frase curta')` e, se houver, a soma com `W.conta('…')`. Voltar redesenha a cena e avança até o ponto: o mesmo instante dá sempre o mesmo quadro (`tests/tempo.js`).
+11. **O que surge vem de algum lugar.** A peça nova aparece coluna por coluna, na ordem da conta, e a faísca sai da coluna que a formou.
+12. **A câmera abre no meio da viagem longa e chega.** O alvo chega antes da distância; viagem curta vai direto. Ao soltar o arraste no meio do gesto, a cena desliza um pouco e para.
+
+As regras 8 a 12 adaptam a `cinetic-studio` (um lugar para ler, um movimento principal, ritmo interno, profundidade por luz e oclusão, o mesmo objeto levado de um estado ao outro). A `cinetic-remotion-guide` serviu só de consulta: ela é para vídeo em Remotion, que não foi instalado. Continua fora: título cinético, corte com efeito e movimento sem conta por trás.
 
 ## Cenas 3D
 

@@ -424,13 +424,14 @@
   W.toggleExplain = () => { W.S.explain = !W.S.explain; $('#info').setAttribute('aria-pressed', W.S.explain); document.body.classList.toggle('noexplain', !W.S.explain); $('#info').classList.toggle('on', W.S.explain); if (W.cur && W.cur.onExplain) W.cur.onExplain(); };
 
   /* ---------- laço ---------- */
-  let last = performance.now();
+  let last = performance.now(), pulo = false; W.treinou = -1e9; W.treinando = () => performance.now() - W.treinou < 250; // quem treina uma rede marca aqui a hora de cada pedaço
   const PAGE2D = new Set(['story', 'layer', 'faq', 'lab']); // páginas que cobrem a tela: não gasta GPU desenhando atrás delas
   function loop(now) {
     requestAnimationFrame(loop); // agenda antes: um erro num quadro não congela o site
     const passou = Math.max(0, now - last), dt = Math.min(0.05, passou / 1000); last = now;
     walk(dt); if (solto) { if (flight || Math.hypot(solto.x, solto.y) < 0.02) solto = null; else { turnBy(solto.x * dt * 1000, solto.y * dt * 1000); const f = Math.exp(-dt * 7); solto.x *= f; solto.y *= f; } } if (flight) flight(now); if (!tempo.pausado) tempo.avanca(tempo.t + Math.min(400, passou) * W.S.speed); W.frameHooks.forEach(f => f(now, dt)); applyCam();
     if (PAGE2D.has(document.body.dataset.scene)) return;
+    if (W.treinando() && (pulo = !pulo)) return; // durante o treino, metade dos quadros: sobra processador para ele acabar antes
     const cam = W.activeCam(); cam.updateMatrixWorld(); if (W.antesDeDesenhar) W.antesDeDesenhar(cam, dt); renderer.render(scene, cam);
     if (!IN.active) return;
     const r = $('#insetbox').getBoundingClientRect(); if (r.width <= 10) return;

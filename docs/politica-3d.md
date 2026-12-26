@@ -26,6 +26,14 @@ Uma cena só entra no site se cumprir estas regras. `frame.js` cuida da maior pa
 11. **Animação interrompida termina no lugar certo.** Quem move um objeto define também `done`, que o põe no destino.
 12. **Reconstruiu a cena? Reaplique o estado dela** (fila dobrada, visibilidade, passo atual).
 
+## Palco (`palco.js`)
+
+16. **A luz mostra a forma, nunca muda a cor.** A cor do bloco é o dado: sem mapeamento de tons, sem filtro de tela. A quina (`W.chanfro`) clareia só a borda e some quando teria menos de um ponto na tela.
+17. **O fundo é barato.** Céu e chão calculam a cor nos vértices. Conta por ponto da tela em tela cheia custou mais que todos os cubos juntos (medido).
+18. **Peça em foco fica sobre uma plataforma** (`W.placa`: borda acesa e sombra de contato). Vizinhas ficam mais escuras (`luz`), sem sumir.
+19. **Brilho que anda aponta o sentido dos números** (`W.corrente`, `W.halo`, faíscas). Usa `W.UT.t`, que para na pausa e no movimento reduzido.
+20. **Aparelho lento perde só o ambiente.** Média acima de 30 ms por quadro tira céu, contorno e parte dos pontos (`W.palcoLeve`). Números, cores e passos não mudam. Quem treina uma rede marca `W.treinou`, para o treino não parecer lentidão.
+
 ## Memória e falhas
 
 13. **Trocar de cena libera a GPU:** sempre `W.clear(grupo)`, que descarta geometrias, materiais e texturas.

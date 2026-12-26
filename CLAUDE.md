@@ -39,7 +39,7 @@ O detector do `impeccable` acusa borda lateral colorida, texto em degradê, bril
 
 A tabela de arquivos está no [`README.md`](README.md). Regra sem desenho (o que conta como frase, quem tem a vez) vai em `logic.js`, com teste. Rede nova do Avançado vai em `nets.js`, com teste; o desenho dela, em `avancado.js`. Ela só treina quando o tema abre, em pedaços de 30 ms (`job`), e para se a pessoa sai.
 
-Cena 3D de um tipo de Transformer vai em `tipos3d.js`, com `cena(nome, rede, …)`: ela treina a rede em pedaços na chegada. Número clicável abre `W.inspect(W.R.…)`; receita nova precisa de `at` (a tabela onde o número mora) e `src` (de onde vem cada ingrediente).
+Cena 3D de um tipo de Transformer vai em `tipos3d.js`, com `cena(nome, rede, …)`: ela treina a rede em pedaços na chegada. Luz, chão e materiais ficam em `palco.js` (regras 16 a 20 da política 3D). Animação de conta usa `W.anim`, nunca `performance.now()` próprio, e anuncia as etapas com `W.fase` e `W.conta`. Número clicável abre `W.inspect(W.R.…)`; receita nova precisa de `at` (a tabela onde o número mora) e `src` (de onde vem cada ingrediente).
 
 Os outros sete modelos: a rede vai em `redes.js` (com prova em `tests/redes.js`) e o conteúdo em `mod_<nome>.js`, registrado com as chaves `mapa`, `camadas`, `espaco`, `treino`, `lab`, `avancado` e `faq`. `modelos.js` desenha; não copie cena para dentro do `mod_*.js`. Use as peças de `W.P3` (3D) e `W.MB` (bancadas). Modelo novo: copie a forma do `mod_vit.js` e acrescente o `<script>` no `index.html`. Nas bancadas, `this.q`, `this.name`, `this.foot`, `this.refs` e `this.col` já têm dono.
 
@@ -72,6 +72,7 @@ node tests/redes.js                                                  # redes dos
 node tests/troca.js                                                  # troca de modelo com cliques e relógio de verdade (aceita nomes, para dividir)
 node tests/voltar.js                                                 # voltar leva ao lugar de onde a pessoa veio (aceita --celular)
 node tests/mapa.js                                                   # setas, pontos e cliques no mapa levam a câmera (aceita --celular e nomes)
+node tests/tempo.js                                                  # linha do tempo da conta: pausar, voltar e adiantar dão o quadro certo (aceita nomes)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera
 node tests/celular.js                                                # toques no celular, tabela inteira, modelo guardado
 node tests/visual.js --tela 1440x900

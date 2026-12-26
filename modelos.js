@@ -35,7 +35,7 @@
     let visto = 0; const mostra = t => { const L = t.losses, agora = performance.now(); if (!t.done && agora - visto < 120) return; visto = agora; $('#meb').style.transform = `scaleX(${t.k / t.steps})`; if (L.length < 3) return; const s = suave(L), mx = Math.max(...s); $('#mec').innerHTML = `<path d="${s.map((v, i) => `${i ? 'L' : 'M'}${(i / t.steps * 300).toFixed(1)} ${(58 - v / mx * 54).toFixed(1)}`).join(' ')}" fill="none" stroke="#F87171" stroke-width="2" vector-effect="non-scaling-stroke"/>`; $('#mel').textContent = `passo ${t.k} de ${t.steps} · erro ${fmt(s[0])} → ${fmt(s[s.length - 1])}`; };
     const placa = (t, antes) => { const s = suave(m.net.perdas); m.placa = `treinado ${antes ? 'neste navegador, numa visita anterior' : 'agora no navegador'} · ${t.steps} passos · erro ${fmt(s[0])} → ${fmt(s[s.length - 1])}`; $('#badge').textContent = m.placa; box.hidden = true; cb(); };
     const tick = () => {
-      if (eu !== vez) return; const t = m.net.trainer, t0 = performance.now(); while (!t.done && performance.now() - t0 < 32) t.step();
+      if (eu !== vez) return; const t = m.net.trainer, t0 = (W.treinou = performance.now()); while (!t.done && performance.now() - t0 < 32) t.step();
       mostra(t); if (!t.done) { W.jaVolto(tick); return; }
       W.guarda.poe(m.id, m.digital, { w: m.net.vetor(), filme: m.net.filme, perdas: m.net.perdas }); placa(t);
     };
@@ -133,7 +133,7 @@
     build(g, k, fresh) {
       const M = parte('mapa'), A = arruma(M), ret = emPe(), z = ret ? 1.3 : 1, foco = k ? A.nos[k - 1] : null, tam = Math.min(1.9, Math.max(0.9, A.w * (ret ? 0.045 : 0.032))), resto = []; paraPulsos(); avisaTropa(M, foco && foco.s);
       A.nos.forEach((n, i) => {
-        const s = n.s, eu = n === foco, f = eu && !ret && n.w > 15 ? P.fileira(s.pecas, 13) : n.f, // de perto, uma fila comprida vira duas: as peças ficam quase do dobro do tamanho
+        const s = n.s, eu = n === foco, f = !eu ? n.f : ret ? [9, 13, 18].map(x => P.fileira(s.pecas, x)).reduce((a, b) => (Math.max(b.w / 1.9, b.h + 1.5) < Math.max(a.w / 1.9, a.h + 1.5) ? b : a)) : n.w > 15 ? P.fileira(s.pecas, 13) : n.f, // em pé, o palco é mais largo que alto: vale a arrumação que deixa as peças maiores. // de perto, uma fila comprida vira duas: as peças ficam quase do dobro do tamanho
           q = new T3.Group(), cor = s.cor || mod().cor; q.position.set(n.x, 0, n.z); g.add(q); if (foco && !eu) q.userData.nofit = true;
         const chao = W.placa(eu ? Math.max(3.4, f.w + 1.4) : n.w, 0.12, 4.2, cor, { forca: eu ? 1 : foco ? 0.26 : 0.62, meio: -0.2 }); chao.position.z = 0.2; q.add(chao);
         if (!foco || Math.abs(n.z - foco.z) < 1) { // de perto, as outras fileiras deixam só o chão: atrás e na frente elas embaralhariam a leitura
