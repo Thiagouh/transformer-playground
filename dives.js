@@ -515,16 +515,17 @@
       { txt: c => `O vetor de “${c.words[c.i]}” chegando ao bloco ${c.l + 1}.`, tex: c => `x = ${vec(c.L.in[c.i])}` },
       { txt: 'A atenção não substitui o vetor: ela propõe um ajuste F(x) (rosa), colado na ponta de x.', tex: c => `F(x) = \\mathrm{Atn}(\\mathrm{LN}(x)) = ${vec(c.L.attnOut[c.i])}` },
       { txt: 'A soma é a nova posição (laranja). O vetor original nunca é jogado fora; por isso também existe um caminho direto para o gradiente no treino.', tex: c => `x + F(x) = ${vec(c.L.res1[c.i])}` },
-      { txt: 'A MLP propõe outro ajuste (verde-limão) a partir daí, e ele também é somado.', tex: c => `x \\leftarrow x + \\mathrm{MLP}(\\mathrm{LN}(x)) = ${vec(c.L.out[c.i])}` },
+      { txt: c => { const q = E.norm(c.L.mlpOut[c.i]) / (E.norm(c.L.in[c.i]) || 1); return 'A MLP propõe outro ajuste (verde-limão) a partir daí, e ele também é somado.' + (q >= 2 ? ` Repare na escala: esse ajuste é ${fmt(q, 1)} vezes mais comprido que x, por isso x e Atn encolheram na tela.` : ''); }, tex: c => `x \\leftarrow x + \\mathrm{MLP}(\\mathrm{LN}(x)) = ${vec(c.L.out[c.i])}` },
       { txt: 'Bloco após bloco, o vetor final é a entrada mais uma soma de ajustes. Essa “estrada” é o fluxo residual.', tex: 'x^{(L)} = x^{(0)} + \\sum_{\\ell} \\big(\\mathrm{Atn}_\\ell + \\mathrm{MLP}_\\ell\\big)' },
     ],
     build(g, k, fresh, c) {
-      const tr = c.tr, i = c.i, fit = [tr.X[i]].concat(...tr.layers.map(L => [L.attnOut[i], L.res1[i], L.mlpOut[i], L.out[i]])), pr = linProj(fit, 4.2), base = new T3.Group(); base.position.y = 4.5; g.add(base); axes3(base, 5);
+      // a projeção (e a escala) usa só os vetores que o passo mostra: o ajuste da MLP chega a ser 10x maior que x, e com a escala dele x e Atn viravam um pontinho de frente para a câmera
+      const tr = c.tr, i = c.i, Lk = c.L, fit = k <= 2 ? [Lk.in[i], Lk.attnOut[i], Lk.res1[i]] : k === 3 ? [Lk.in[i], Lk.attnOut[i], Lk.res1[i], Lk.mlpOut[i], Lk.out[i]] : [tr.X[i]].concat(...tr.layers.map(L => [L.attnOut[i], L.res1[i], L.mlpOut[i], L.out[i]])), pr = linProj(fit, 4.2), base = new T3.Group(); base.position.y = 4.5; g.add(base); axes3(base, 5);
       if (k <= 3) {
         const L = c.L, x = pr.P(L.in[i]), r1 = pr.P(L.res1[i]), out = pr.P(L.out[i]);
         grow(base, [0, 0, 0], x, '#E2E8F0', { r: 0.05, label: 'x' }, fresh && k === 0);
         if (k >= 1) grow(base, x, r1, COL.att, { r: 0.045, label: 'Atn', lsize: 0.36 }, fresh && k === 1);
-        if (k >= 2) { grow(base, [0, 0, 0], r1, COL.res, { r: 0.055, label: k === 2 ? 'x + Atn' : null, glow: 0.6 }, fresh && k === 2); const fa = pr.P(L.attnOut[i]); base.add(W.line([[0, 0, 0], fa, r1], '#F9A8D4', { dash: 0.15, op: 0.5 })); }
+        if (k >= 2) { grow(base, [0, 0, 0], r1, COL.res, { r: 0.055, label: k === 2 ? 'x + Atn' : null, lmid: true, glow: 0.6 }, fresh && k === 2); const fa = pr.P(L.attnOut[i]); base.add(W.line([[0, 0, 0], fa, r1], '#F9A8D4', { dash: 0.15, op: 0.5 })); }
         if (k >= 3) { grow(base, r1, out, COL.mlp, { r: 0.045, label: 'MLP', lsize: 0.36 }, fresh); grow(base, [0, 0, 0], out, COL.res, { r: 0.06, label: 'saída', glow: 0.7 }, fresh, 700); }
       } else {
         let cur = pr.P(tr.X[i]); grow(base, [0, 0, 0], cur, '#E2E8F0', { r: 0.05, label: 'x⁽⁰⁾' }, fresh);
@@ -622,20 +623,33 @@
       const Em = W.S.model.E, last = c.T - 1, h = c.tr.H[last], z = c.tr.logits[last], p = c.tr.probs[last], best = p.indexOf(Math.max(...p)), melhores = z.map((_, i) => i).sort((a, b) => z[b] - z[a]).slice(0, 5);
       const visiveis = new Set(W.vis(melhores, innerWidth <= 760 ? 22 : 36)), fora = [...Em.keys()].filter(w => w && !visiveis.has(w)); // com 549 palavras, só algumas ganham nome e barra; as outras são pontos
       const pr = linProj(Em.slice(1), 5), base = new T3.Group(); base.position.y = 4.8; g.add(base); axes3(base, 6);
-      let ph = pr.P(h), shrink = 1; const ln = Math.hypot(...ph); if (ln > 6.5) { shrink = ln / 6.5; ph = ph.map(x => x / shrink); }
+      let ph = pr.P(h), shrink = 1, col5 = null; const ln = Math.hypot(...ph); if (ln > 6.5) { shrink = ln / 6.5; ph = ph.map(x => x / shrink); }
       grow(base, [0, 0, 0], ph, '#FFFFFF', { r: 0.07, label: 'h', lsize: 0.7, glow: 0.8 }, fresh && k === 0);
+      { // caixa invisível do tamanho da nuvem de palavras: o passo 1 (só h) enquadra igual aos seguintes, sem a seta ocupar a tela toda
+        const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; Em.forEach((e, w) => { if (!w) return; const q = pr.P(e); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], q[i]); hi[i] = Math.max(hi[i], q[i]); } });
+        // a partir do passo 3, as 5 melhores ganham nome numa coluna ao lado da nuvem (os pontos delas ficam colados e os nomes se sobrepunham)
+        const tp = melhores.map(w => pr.P(Em[w])), y0 = Math.max(...tp.map(q => q[1])) + 1.2; col5 = { x: hi[0] + 1.4, z: (lo[2] + hi[2]) / 2, y: i => y0 - i * 1.1 };
+        if (k >= 2) { hi[0] = Math.max(hi[0], col5.x + 2.6); hi[1] = Math.max(hi[1], y0 + (k === 4 ? 1.8 : 0.5)); lo[1] = Math.min(lo[1], col5.y(4) - 0.5); }
+        const cx = lo.map((a, i) => (a + hi[i]) / 2), sz = lo.map((a, i) => Math.max(0.1, hi[i] - a)), bx = W.box(cx, sz, '#000000'); bx.material.visible = false; base.add(bx);
+      }
       if (k >= 1 && fora.length) base.add(W.cloud(fora.length, () => '#8FA3D6', 0.14, k >= 2 ? 0.3 : 0.55).set(i => pr.P(Em[fora[i]])));
       if (k >= 1) Em.forEach((e, w) => {
         if (!visiveis.has(w) || !w) return; const pt = pr.P(e), top = melhores.includes(w);
         base.add(pop(W.sphere(pt, 0.1, '#8FA3D6', { op: k >= 2 && !top ? 0.4 : 1, tip: `“${V[w]}”: logit ${fmt(z[w], 2)} · p ${fmt(p[w] * 100, 1)}% · clique para ver a conta`, onClick: () => W.inspect(W.R.logit(w)) }), fresh && k === 1, w * 20));
-        if (k === 1 || top) txt(base, V[w], [pt[0] + 0.15, pt[1] - 0.35, pt[2]], { size: 0.46, color: top && k >= 2 ? '#F5D0FE' : '#8A94B8' });
+        if (k === 1) txt(base, V[w], [pt[0] + 0.15, pt[1] - 0.35, pt[2]], { size: 0.46, color: '#8A94B8' });
         if (k >= 2 && k <= 3) {
           const zm = W.maxAbs([z]), hgt = k === 2 ? z[w] / zm * 2.5 : p[w] * 6, col = k === 2 ? (z[w] >= 0 ? COL.logit : '#6D3A7A') : (w === best ? '#FFFFFF' : COL.prob);
           const b = W.box([pt[0], pt[1] + hgt / 2, pt[2]], [0.18, Math.max(0.02, Math.abs(hgt)), 0.18], col, { op: 0.9, tip: `“${V[w]}”: ${k === 2 ? 'logit ' + fmt(z[w], 3) : 'p ' + fmt(p[w] * 100, 2) + '%'}`, onClick: () => W.inspect(k === 2 ? W.R.logit(w) : W.R.probs(w)) }); base.add(b);
           if (fresh) { const h0 = k === 3 ? z[w] / zm * 2.5 : 0; W.anim(900, t => { const hh = h0 + (hgt - h0) * W.ease(t), aa = Math.max(0.02, Math.abs(hh)); b.scale.y = aa; b.position.y = pt[1] + hh / 2; }, null, w * 15); }
         }
       });
-      if (k === 4) { const pt = pr.P(Em[best]); base.add(W.sphere(pt, 0.22, '#FFFFFF', { glow: 1 })); const l = LB(`+ ${V[best]}   ${fmt(p[best] * 100, 0)}%`, { size: 0.75, mono: true, color: '#0B1020', bg: COL.prob, weight: 700 }); l.position.set(pt[0], pt[1] + 1.3, pt[2]); Object.assign(l.userData, { pri: 2, tip: `acrescentar “${V[best]}”`, onClick: () => { let w = M.encode(W.S.text).map(t => t.word).concat(V[best]); if (w.length > M.CFG.T) w = w.slice(w.length - M.CFG.T); W.S.text = w.join(' '); $('#sent').value = W.S.text; W.compute(); W.S.tok = W.S.words.length - 1; D.k = 0; render(true); }, enter: true }); W.pickables.push(l); base.add(pop(l, fresh)); }
+      if (k >= 2) melhores.forEach((w, i) => { // coluna das 5 maiores notas, da maior para a menor, com o número real de cada uma
+        const pt = pr.P(Em[w]), q = [col5.x, col5.y(i), col5.z], val = k === 2 ? `z ${fmt(z[w], 1)}` : `${fmt(p[w] * 100, p[w] < 0.01 ? 2 : 0)}%`, eh = w === best;
+        base.add(W.line([pt, [q[0] - 0.15, q[1], q[2]]], eh ? '#FFFFFF' : '#C084FC', { op: eh ? 0.8 : 0.45 }));
+        const l = txt(base, `${V[w]}  ${val}`, [q[0] + 1.3, q[1], q[2]], { size: 0.62, color: eh ? '#0B1020' : '#F5D0FE', bg: eh ? '#F5D0FE' : '#18213FDD', weight: eh ? 700 : 400 });
+        Object.assign(l.userData, { tip: `“${V[w]}”: logit ${fmt(z[w], 2)} · p ${fmt(p[w] * 100, 1)}% · clique para ver a conta`, onClick: () => W.inspect(k === 2 ? W.R.logit(w) : W.R.probs(w)) }); W.pickables.push(l);
+      });
+      if (k === 4) { const pt = pr.P(Em[best]); base.add(W.sphere(pt, 0.22, '#FFFFFF', { glow: 1 })); const l = LB(`+ ${V[best]}   ${fmt(p[best] * 100, 0)}%`, { size: 0.75, mono: true, color: '#0B1020', bg: COL.prob, weight: 700 }); l.position.set(col5.x + 1.3, col5.y(0) + 1.2, col5.z); base.add(W.line([[pt[0], pt[1] + 0.25, pt[2]], [col5.x + 0.2, col5.y(0) + 0.9, col5.z]], COL.prob, { op: 0.7 })); Object.assign(l.userData, { pri: 2, tip: `acrescentar “${V[best]}”`, onClick: () => { let w = M.encode(W.S.text).map(t => t.word).concat(V[best]); if (w.length > M.CFG.T) w = w.slice(w.length - M.CFG.T); W.S.text = w.join(' '); $('#sent').value = W.S.text; W.compute(); W.S.tok = W.S.words.length - 1; D.k = 0; render(true); }, enter: true }); W.pickables.push(l); base.add(pop(l, fresh)); }
       W.note(`${fora.length && k >= 1 ? `com nome: ${visiveis.size} das ${Em.length - 1} palavras · ` : ''}${shrink > 1 ? `h desenhada ${fmt(shrink, 1)}× menor · ` : ''}projeção linear ${h.length}D → 3D · os produtos escalares são calculados em ${h.length}D`);
     },
   });
