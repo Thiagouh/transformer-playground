@@ -414,7 +414,7 @@
   const parada = () => (W.curName === 'm_mapa' ? W.curStep && W.curStep() > 0 : W.curName === 'mapa' && W.mapState.cur >= 0); // no mapa, de perto de uma parada
   W.back = () => { const h = W.hist.pop(); if (!h && parada()) { if (W.curName === 'mapa') W.mapState.go(-1); else W.H.stepTo(0); return; } if (!h) { W.open(W.outro() ? 'm_mapa' : 'mapa'); return; } if (h.name === 'inicio') { W.inicio(); return; } W.open(h.name, h.opts); };
   // todo botão de voltar diz para onde leva: o lugar de onde a pessoa veio (sem histórico, o mapa)
-  const DESTINO = { inicio: 'ao início', intro: 'à história', mapa: 'ao mapa', camadas: 'às camadas', camada: 'à camada', espaco: 'ao espaço', treino: 'ao treino', lab: 'ao laboratório', avancado: 'ao avançado', faq: 'às dúvidas' };
+  const DESTINO = { inicio: 'ao início', intro: 'à história', historia: 'à história', comparar: 'à comparação', mapa: 'ao mapa', camadas: 'às camadas', camada: 'à camada', espaco: 'ao espaço', treino: 'ao treino', lab: 'ao laboratório', avancado: 'ao avançado', faq: 'às dúvidas' };
   W.updateBack = () => {
     const h = W.hist[W.hist.length - 1], perto = parada(), s = 'Voltar ' + (h ? DESTINO[h.name.replace(/^m_/, '')] || 'à etapa' : perto ? 'à visão geral' : 'ao mapa'), tipo = document.body.dataset.scene;
     document.querySelectorAll('.fbackb').forEach(b => { b.querySelector('span').textContent = s.slice(7); b.setAttribute('aria-label', s); b.title = s + ' (Esc)'; });

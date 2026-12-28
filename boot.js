@@ -12,7 +12,8 @@
   const set2d = () => { $('#b2d').textContent = W.S.flat ? '2D' : '3D'; $('#b2d').classList.toggle('on', !!W.S.flat); $('#b2d').title = W.S.flat ? 'Etapas em 2D (clique para 3D)' : 'Etapas em 3D (clique para 2D)'; };
   $('#b2d').onclick = () => { W.S.flat = !W.S.flat; try { localStorage.setItem('t3-flat', W.S.flat ? '1' : '0'); } catch (e) { /* ok */ } set2d(); document.body.classList.toggle('flat', W.isFlat()); };
   set2d();
-  $('#bintro').onclick = () => { if (W.outro()) W.usaModelo('gpt', false); W.hist = []; W.open('intro'); };
+  $('#bintro').onclick = () => { if (W.outro() && W.HISTORIAS[W.modelo]) { W.abreSecao('historia'); return; } if (W.outro()) W.usaModelo('gpt', false); W.hist = []; W.open('intro'); };
+  $('#bcomp').onclick = () => W.compara(W.parDe(W.modelo || 'gpt'));
   // menu ⋯ da barra de cima
   const menu = $('#moremenu'), more = $('#bmore');
   const setMenu = open => { menu.hidden = !open; more.setAttribute('aria-expanded', open ? 'true' : 'false'); more.classList.toggle('on', open); };
@@ -20,7 +21,7 @@
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== more) setMenu(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); more.focus(); e.stopPropagation(); } else if (e.key === 'Escape' && !$('#mpanel').hidden) { closePanel(); e.stopPropagation(); } }, true);
   menu.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { setMenu(false); $('#' + b.dataset.go).click(); }; });
-  ['#bintro', '#full', '#bmodel', '#bvoc', '#bretreina'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
+  ['#bintro', '#bcomp', '#full', '#bmodel', '#bvoc', '#bretreina'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
   // aba ativa: o modo em que a pessoa está
   const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', avancado: 'avancado', tradutor3d: 'avancado', gpt3d: 'avancado', bert3d: 'avancado', vit3d: 'avancado', moe3d: 'avancado', faq: 'faq', m_mapa: 'mapa', m_camadas: 'camadas', m_espaco: 'espaco', m_treino: 'treino', m_lab: 'lab', m_avancado: 'avancado' };
   W.updateNav = () => { const n = W.curName === 'm_espera' ? W.espera.nome : W.curName, from = [...W.hist].reverse().find(h => NAV[h.name]), key = NAV[n] || (from ? NAV[from.name] : null);
@@ -184,7 +185,7 @@
     document.querySelectorAll('#welcome button').forEach(x => { x.disabled = false; });
     $('#wbar').classList.add('done'); predict();
     // quem escolheu outro modelo antes do fim deste treino já está em outra tela: o mapa do GPT não pode entrar por cima
-    if (!W.outro()) { W.hist = []; W.open('mapa', {}); bgView(); if (querGPT) leave('mapa'); }
+    if (!W.outro()) { W.hist = []; W.open('mapa', {}); if (W.links.chegou()) querGPT = false; else bgView(); if (querGPT) leave('mapa'); }
     if (!orbit) { let off = false; orbit = () => { const on = document.body.classList.contains('welcome'), cam = W.camera;
       if (on) { if (!W.calm()) W.C.th += 0.0010; if (innerWidth > 820) { cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight); off = true; } }
       else if (off) { cam.clearViewOffset(); off = false; } }; W.frameHooks.add(orbit); }
@@ -203,6 +204,7 @@
   $('#wsent').addEventListener('input', predict);
   $('#wsent').addEventListener('keydown', e => { if (e.key === 'Enter') leave('mapa'); });
   document.body.classList.add('welcome'); $('#loading').classList.add('gone');
+  W.links.comeca(); // chegou por um link para outro modelo: ele treina primeiro
 
   if (/manual/.test(location.search)) { W.S.size = 'mini'; use({ model: M.manualModel(), train: null, badge: 'pesos manuais (didáticos, não treinados)' }); $('#wstat').textContent = 'pesos manuais (didáticos, não treinados)'; ready(); return; }
   train(W.S.size, c => { use(c); $('#wstat').textContent = c.badge; ready(); }, (k, n, first, loss, Z) => {

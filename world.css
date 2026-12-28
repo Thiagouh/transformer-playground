@@ -224,7 +224,7 @@ body[data-scene=story] .map-only,body[data-scene=story] .dive-only,body[data-sce
 #schap button.on{color:var(--titulo);background:color-mix(in srgb,var(--acao) 12%,transparent)}#schap button.on i{background:var(--acao);box-shadow:0 0 8px var(--acao)}
 #schap button:hover{color:var(--titulo)}
 #ssvg{flex:1;min-height:0;width:100%}
-#ssvg text{font-family:var(--f-texto)}
+#ssvg:not([data-lab]) text{font-family:var(--f-texto)}
 #ssvg .wtxt{font:700 22px var(--f-num);fill:var(--titulo)}
 #ssvg .wsm{font:700 17px var(--f-num)}
 #ssvg .num{font:700 13px var(--f-num);fill:#FFFFFF;paint-order:stroke;stroke:#05081488;stroke-width:3px}
@@ -1015,3 +1015,11 @@ body:not(.noexplain) #dtitle{display:none!important}
 @media (max-width:640px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){#tempo{order:-2;margin:0;column-gap:var(--e-8)}} /* logo abaixo do título: é o que muda enquanto a conta anda */
 #card #tempo{order:0;margin:0 0 var(--e-8)} /* no mapa do GPT, a linha do tempo mora entre o título e o texto */
 #card #tfase.duas{min-height:calc(var(--t-ui)*var(--l-ui)*3)}#card #tfase code{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} /* quadro estreito: a conta ganha duas linhas */
+/* comparar dois modelos: legenda ao lado dos controles e a porta na tela de escolher o modelo */
+body[data-name=comparar] .sentbox{display:none} /* aqui não há frase: a comparação é das peças */
+.cmpleg{display:flex;align-items:center;gap:var(--e-6);font:600 var(--t-ui) var(--f-texto);color:var(--texto-2)}
+.cmpleg i{width:14px;height:14px;border-radius:var(--c-4);background:color-mix(in srgb,var(--acao) 25%,var(--campo));border:2px solid var(--acao)}
+.cmpleg i.ig{margin-left:var(--e-8);background:var(--campo);border:1px solid var(--linha)}
+#qcomp{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--e-4) var(--e-10);width:100%;margin-top:var(--e-16);min-height:44px;padding:var(--e-10) var(--e-12);border-radius:var(--c-12);border:1px solid var(--borda);background:var(--campo);color:var(--titulo);font:700 var(--t-ui) var(--f-texto);text-align:left;cursor:pointer}
+#qcomp span{font-weight:400;color:var(--texto-2)}
+#qcomp:hover{background:color-mix(in srgb,var(--acao) 12%,var(--campo))}

@@ -16,7 +16,7 @@
 
   W.novoModelo('bert', {
     nome: 'BERT', ano: 2018, fam: 'texto', cor: COR, faz: 'descobre a palavra tapada', treinando: 'Aprendendo a descobrir palavras tapadas', cabecas: 2, S: { f: 0, t: [3], tok: null, h: 0 },
-    cria: () => R.bert(), dados: (net, S) => net.le(FR[S.f], S.t),
+    cria: () => R.bert(), dados: (net, S) => net.le(FR[S.f], S.t), outra: outraFrase, frase: S => FR[S.f],
     chips(ch, c, secao) { if (secao === 'espaco' && W.curStep && W.curStep() === 5) return; FR[c.S.f].forEach((w, i) => chip(ch, c.S.t.includes(i) ? '▢ ' + w : w, () => clica(c)(i + 1), c.S.t.includes(i), AMA)); chip(ch, 'outra frase', () => outraFrase(c.S)); },
 
     mapa(c) {

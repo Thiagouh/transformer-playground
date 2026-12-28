@@ -9,7 +9,7 @@
 
   W.novoModelo('original', {
     nome: 'Transformer de 2017', curto: '2017', ano: 2017, fam: 'texto', cor: COR, faz: 'lê numa língua, escreve em outra', treinando: 'Aprendendo a traduzir do português para o inglês', cabecas: 2, S: { f: 0, s: null, i: 1, h: 0 },
-    cria: () => R.original(), dados: (net, S) => { const p = par(S), r = net.traduz(p.pt); r.pt = p.pt; r.certo = p.en; return r; },
+    cria: () => R.original(), dados: (net, S) => { const p = par(S), r = net.traduz(p.pt); r.pt = p.pt; r.certo = p.en; return r; }, outra: troca,
     chips(ch, c, secao) { if (secao !== 'espaco') range(c.r.passos.length).forEach(i => chip(ch, i < c.r.en.length ? c.r.en[i] : '<fim>', () => W.muda({ i }), passo(c) === i, corEn(i + 1))); chip(ch, 'outra frase', () => troca(c.S)); },
 
     mapa(c) {

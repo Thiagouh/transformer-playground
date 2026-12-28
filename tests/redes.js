@@ -17,6 +17,7 @@ if (!so.length || so.includes('contas')) {
   test('atenção', () => { const [q, k, v] = [ruido(3, 4), ruido(4, 4), ruido(4, 5)]; confere([q, k, v], () => R.atencao(q, k, v, [{ q: [0, 1, 2], k: [0, 1, 2, 3] }])); });
   test('atenção causal', () => { const [q, k, v] = [ruido(4, 4), ruido(4, 4), ruido(4, 5)]; const g = [{ q: [0, 1, 2, 3], k: [0, 1, 2, 3] }]; confere([q, k, v], () => R.atencao(q, k, v, g, { causal: true })); const A = R.atencao(q, k, v, g, { causal: true }).A[0]; range(4).forEach(i => range(4).forEach(j => { if (j > i) assert.equal(A[i * 4 + j], 0); })); });
   test('atenção em janelas deslocadas, com o viés de posição', () => { const J = R.janelas(4, 2, 1), [q, k, v] = [ruido(16, 3), ruido(16, 3), ruido(16, 4)], b = ruido(9, 1); confere([q, k, v, b], () => R.atencao(q, k, v, J, { vies: b })); });
+  test('perda que equilibra os especialistas', () => { const z = ruido(5, 8), v = () => R.equilibrio(z, 0.7), L = v(); z.g = null; AG.backward(L); const G = Array.from(z.G()); z.d.forEach((x, i) => { const h = 1e-6; z.d[i] = x + h; const p = v().d[0]; z.d[i] = x - h; const m = v().d[0]; z.d[i] = x; assert.ok(Math.abs((p - m) / (2 * h) - G[i]) < 1e-6); }); });
   test('RoPE', () => { const x = ruido(3, 4); confere([x], () => R.rope(x, [0, 1, 2])); });
   test('empilhar, média, colar, vetor de tamanho 1, deitar e multiplicar por um número', () => {
     const a = ruido(4, 3), b = ruido(2, 3), s = ruido(1, 1);
@@ -35,10 +36,14 @@ if (!so.length || so.includes('contas')) {
 console.log('Cada rede aprende a sua tarefa (o mesmo treino que roda no navegador)');
 const pc = v => `${Math.round(v * 100)}%`;
 const PROVAS = {
-  bert: n => { const p = n.le('o gato bebeu leite .'.split(' '), [3]).probs(3); assert.ok(Math.abs(p.reduce((a, b) => a + b, 0) - 1) < 1e-9); },
+  bert: n => { const p = n.le('o gato bebeu leite .'.split(' '), [3]).probs(3), r = n.le(['o', 'gato', 'bebeu'], [2]); n.lente(r, 2)[2].probs.forEach((v, i) => assert.ok(Math.abs(v - r.probs(2)[i]) < 1e-12)); assert.ok(Math.abs(p.reduce((a, b) => a + b, 0) - 1) < 1e-9); },
   original: n => { const a = n.acerto(60); assert.ok(a > 0.8, a); return pc(a > 1 ? a / 60 : a); },
-  mixtral: n => { const a = n.acerto(); assert.ok(a > 0.9, a); return pc(a) + ' das somas'; },
-  vit: n => { const a = n.acerto(); assert.ok(a > 0.9, a); return pc(a); },
+  mixtral: n => { const a = n.acerto(); assert.ok(a > 0.9, a);
+    // a perda de equilíbrio, com a mesma semente: a fila mais longa encolhe, a mais curta cresce e as somas continuam certas
+    const b = R.mixtral(4, { alfa: 0.01 }).trainer.all(), f = n.carga(), g = b.carga(), t = v => v.reduce((x, y) => x + y, 0); assert.equal(t(f), t(g)); assert.ok(Math.max(...g) < Math.max(...f) && Math.min(...g) > Math.min(...f), `${f} → ${g}`); assert.ok(b.acerto() > 0.9);
+    return `${pc(a)} das somas; fila ${Math.min(...f)} a ${Math.max(...f)} → ${Math.min(...g)} a ${Math.max(...g)}`; },
+  vit: n => { const a = n.acerto(); assert.ok(a > 0.9, a); [0, 1, 2, 3].forEach(k => { const r = n.ve(R.fotoVit(k, rng)), L = n.lente(r); assert.equal(L.length, 5); L[4].probs.forEach((p, i) => assert.ok(Math.abs(p - r.probs[i]) < 1e-12)); }); // o último ponto da lente é a própria resposta
+    return pc(a); },
   swin: n => { const a = n.acerto(); assert.ok(a > 0.9, a); return pc(a); },
   detr: n => { const a = n.nota(); assert.ok(a.prec > 0.7 && a.rec > 0.8 && a.iou > 0.6, JSON.stringify(a)); return `precisão ${pc(a.prec)}, cobertura ${pc(a.rec)}`; },
   clip: n => { const a = n.acerto(); assert.ok(a > 0.8, a); return pc(a) + ' entre 24 legendas'; },

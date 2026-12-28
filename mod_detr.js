@@ -13,7 +13,7 @@
 
   W.novoModelo('detr', {
     nome: 'DETR', ano: 2020, fam: 'imagem', cor: COR, faz: 'acha objetos e desenha caixas', treinando: 'Aprendendo a achar objetos e a desenhar caixas (leva uns segundos a mais)', cabecas: 4, S: { s: 2, g: ini.g, obj: ini.obj, q: 0, h: 0 },
-    cria: () => R.detr(), dados: (net, S) => { const r = net.ve(S.g); return r; },
+    cria: () => R.detr(), dados: (net, S) => { const r = net.ve(S.g); return r; }, outra,
     chips(ch, c) { range(NQ).forEach(q => chip(ch, QC[q], () => W.muda({ q }), c.S.q === q, CQ[q])); chip(ch, 'outra cena', () => outra(c.S)); },
 
     mapa(c) {

@@ -12,7 +12,8 @@
     anim: ['AnimatedLLM', 'https://arxiv.org/abs/2601.04213'], bby: ['LLM Visualization', 'https://bbycroft.net/llm'],
   };
   let tab = 'tokens', SW = 1100, F = 1, timer = null, anim = null;
-  const narrow = () => innerWidth <= 760 || (/avancado$/.test(set) && innerWidth <= 900 && innerHeight > innerWidth);
+  let forca = null; // a história dos modelos desenha com as mesmas peças, fora da página do Laboratório: ela diz se a folha é a estreita
+  const narrow = () => forca != null ? forca : innerWidth <= 760 || (/avancado$/.test(set) && innerWidth <= 900 && innerHeight > innerWidth);
   const tx = (g, s, x, y, o = {}) => W.svg.tx(g, s, x, y, Object.assign({}, o, { size: (o.size || 13) * F }));
   const box = (g, x, y, w, h, o = {}) => el('rect', Object.assign({ x, y, width: Math.max(0, w), height: Math.max(0, h), rx: o.rx == null ? 6 : o.rx }, o), g);
   const click = (g, f, tip) => { W.press(g, tip || g.textContent, f); if (tip) el('title', {}, g).textContent = tip; return g; };
@@ -266,8 +267,9 @@
   function run(ms, f) { W.playIcon($('#labplay'), true); const tick = () => { const go = f(); sync(); draw(); if (!go) stop(); }; timer = setInterval(tick, ms / (W.S.speed || 1)); tick(); }
 
   /* ---------- página ---------- */
+  const medidas = () => { SW = narrow() ? 520 : 1100; F = narrow() ? 1.22 : 1; }, folha = v => { forca = v; medidas(); };
   function draw() {
-    const t = cur()[tab], svg = $('#labsvg'); SW = narrow() ? 520 : 1100; F = narrow() ? 1.22 : 1;
+    const t = cur()[tab], svg = $('#labsvg'); medidas();
     svg.replaceChildren(); W.svg.arrowDefs(svg); const g = el('g', {}, svg); t.draw(g);
     try { const b = g.getBBox(); svg.setAttribute('viewBox', `0 0 ${SW} ${Math.ceil(Math.max(200, tab === 'escala' ? (narrow() ? 690 : 430) : b.y + b.height + 14))}`); } catch (e) { /* ok */ }
   }
@@ -306,6 +308,6 @@
   $('#labback').onclick = () => W.back();
   W.scenes.lab = page('lab'); W.scenes.avancado = page('avancado');
   // o que o Avançado usa daqui: mesmos controles, mesmo desenho, mesma letra
-  W.kit = { tx, box, click, plural, best, slider, btn, run, stop, sync, draw, render, narrow, words, PIECE, SW: () => SW, F: () => F, tab: () => (document.body.dataset.scene === 'lab' && set === 'avancado' ? tab : null),
-    add(group, name, col, benches) { SETS.avancado.groups.push({ name: group, keys: Object.keys(benches) }); Object.assign(SETS.avancado.T, benches); Object.values(benches).forEach(b => { b.col = b.col || col; }); }, sets: SETS, page };
+  W.kit = { folha, tx, box, click, plural, best, slider, btn, run, stop, sync, draw, render, narrow, words, PIECE, SW: () => SW, F: () => F, tab: () => (document.body.dataset.scene === 'lab' && set === 'avancado' ? tab : null),
+    add(group, name, col, benches) { SETS.avancado.groups.push({ name: group, keys: Object.keys(benches) }); Object.assign(SETS.avancado.T, benches); Object.values(benches).forEach(b => { b.col = b.col || col; }); }, sets: SETS, page, aba: () => tab };
 })();
