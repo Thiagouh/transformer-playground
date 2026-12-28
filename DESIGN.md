@@ -62,7 +62,7 @@ Só no grupo “No paper” (`paper.js`): folha clara `#F4F6FB`, tinta `#1B1F2E`
 
 - **Space Grotesk** 700: títulos. **Inter** 400, 600 e 700: texto e botões. **JetBrains Mono** 400 e 700: números, tokens e frases. Só esses pesos são carregados.
 - Um painel tem no máximo quatro níveis, sempre nesta ordem: rótulo em maiúsculas (12, `--rotulo`), título (24 no cartão, 20 no quadro de texto, 14 no celular em pé), corpo (16; 14 no celular), apoio (14 ou 12).
-- **O nome da parada mora no painel de texto**, junto de “5 / 13”, nos oito modelos. A barra do alto só o mostra quando o painel está escondido.
+- **O nome da parada mora no painel de texto**, junto de “5 / 13”, nos doze modelos. A barra do alto só o mostra quando o painel está escondido.
 - No celular em pé, a fórmula vem antes do texto comprido: quem rola é o texto.
 - Dentro de um painel: 8 px entre partes da mesma ideia, 12 px entre ideias, 16 a 20 px de borda interna.
 - Dentro de um desenho: 9 px **na tela**, no mínimo, depois da escala.
@@ -148,5 +148,5 @@ Confira sempre em 1440×900, 768×1024, 390×844 e 390×664 (o celular com as ba
 - `node tests/design.js`: valor solto, contraste dos textos (4,5:1) e cores iguais às de `W.COL`.
 - `node tests/ritmo.js`: texto legível desde o primeiro quadro, deslocamento curto, duração dentro dos tokens e nada se movendo com movimento reduzido.
 - `node tests/celular.js`: toques, tabela inteira e modelo guardado no celular simulado.
-- `node tests/visual.js --so <modelo>.<seção>` nas telas acima, nos oito modelos, **olhando as imagens**.
+- `node tests/visual.js --so <modelo>.<seção>` nas telas acima, nos doze modelos, **olhando as imagens**.
 - Tudo isso é navegador simulado. Celular, Safari e placa de vídeo reais continuam sem teste.

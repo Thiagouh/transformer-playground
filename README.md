@@ -17,7 +17,7 @@ python3 -m http.server 8000
 
 three.js e MathJax vêm de CDN, com cópia local de reserva (`three.min.js`, `mathjax/`), então também funciona offline.
 
-## Oito tipos de Transformer
+## Doze tipos de Transformer
 
 O botão com o nome do modelo, no alto, troca o site inteiro. Cada tipo tem a sua rede, treinada na hora, e as mesmas sete seções (Mapa, Camadas, Espaço, Treino, Laboratório, Avançado e Dúvidas) com conteúdo próprio:
 
@@ -30,11 +30,15 @@ O botão com o nome do modelo, no alto, troca o site inteiro. Cada tipo tem a su
 | ViT | reconhece 4 bichos em cenas de 32×32 | imagem em pedaços, [CLS] |
 | Swin | reconhece 4 veículos em cenas de 32×32 | janelas deslocadas e fusão de pedaços |
 | DETR | acha objetos e desenha caixas | consultas, casamento húngaro, GIoU |
+| SAM | recorta a figura que você tocar | imagem lida uma vez, atenção na ida e na volta, duas máscaras com nota |
+| DiT | desenha um bicho a partir de ruído | limpar em 20 voltas, o pedido regulando cada bloco (adaLN-Zero) |
+| Whisper | ouve uma frase curta e escreve, em português ou inglês | espectrograma, convolução, etiquetas de tarefa |
 | CLIP | junta imagem e legenda | duas torres, contraste, temperatura |
+| LLaVA | responde perguntas sobre uma imagem | a ponte entre a torre do CLIP e o modelo de texto |
 
-São redes minúsculas (de 4 a 14 mil pesos), com a estrutura do artigo. O tema “Do mini ao real” de cada uma compara as duas.
+São redes minúsculas (de 4 a 43 mil pesos), com a estrutura do artigo. A voz do Whisper daqui é sintética, feita por fórmula: ele não entende gravações. O tema “Do mini ao real” de cada uma compara as duas.
 
-Cada um dos sete também tem:
+Fora o GPT, cada um também tem uma história, e alguns pares têm comparação:
 
 - **História:** cinco passos curtos e um convite para explorar. Começa por um jogo de palpite, e a resposta do modelo só aparece no fim.
 - **Lado a lado** (no menu ⋯ e no botão do modelo)**:** GPT × BERT, ViT × Swin, GPT × Mixtral e 2017 × GPT, peça por peça. O que é igual fica apagado; o que muda fica aceso e abre a parada em cada modelo.
@@ -97,7 +101,8 @@ O mini fica com 30 palavras de propósito: com 4 números por palavra ele não a
 | `avancado.js` | os 20 temas do Avançado, a cena 3D do tradutor e a base das cenas por tipo (`cena`) |
 | `tipos3d.js` | GPT, BERT, imagens e especialistas em 3D |
 | `figuras.js`, `cenas.js` | figuras e lugares das imagens que os modelos de visão leem ([licença](docs/licencas.md)) |
-| `redes.js` | as sete redes dos outros modelos, sem desenho e com teste |
+| `redes.js` | as redes de BERT, 2017, Mixtral, ViT, Swin, DETR e CLIP, sem desenho e com teste |
+| `redes_novas.js` | as redes de SAM, DiT, Whisper e LLaVA, a voz sintética e a imagem comprimida, com o mesmo teste |
 | `modelos.js` | troca de modelo, tela de treino e as sete seções genéricas |
 | `pecas3d.js` | peças 3D dos mapas: matriz, atenção, imagem, barras, placar (`W.P3`) |
 | `mod_*.js` | o conteúdo de cada modelo: paradas do mapa, contas, bancadas, temas e dúvidas |
@@ -115,7 +120,7 @@ Para mudar a aparência, leia antes `DESIGN.md`. Para trabalhar com o Claude, `C
 
 ```bash
 node tests/run.js
-node tests/redes.js   # as redes dos outros sete modelos
+node tests/redes.js   # as redes dos outros onze modelos
 node tests/historias.js   # histórias, links e comparação, num navegador (aceita nomes, links e --celular)
 ```
 

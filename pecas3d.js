@@ -169,5 +169,25 @@
     W.anim(dur, k => { h.visible = k > 0 && k < 1; const u = W.ease(k); h.position.lerpVectors(A, B, u); h.position.y += Math.sin(Math.PI * u) * alto; h.position.z += 0.3 + Math.sin(Math.PI * u) * 0.8; }, () => { h.visible = false; }, delay);
   }
 
-  W.P3 = { blocos, mat, att, img, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, tubo, curva, moldura, reserva, emPe, fileira, retrato, larg, corPx };
+  /* ---------- peças do SAM, do DiT e do Whisper ---------- */
+  // uma imagem que não veio de uma receita de cena: amplia os 32 × 32 pontos com suavidade
+  function pintada(g) { const n = g.length, a = document.createElement('canvas'), b = document.createElement('canvas'), x = a.getContext('2d'), y = b.getContext('2d'), d = x.createImageData(n, n); a.width = a.height = n; b.width = b.height = FOTO; g.forEach((l, i) => l.forEach((p, j) => { const q = (i * n + j) * 4; for (let t = 0; t < 3; t++) d.data[q + t] = 255 * Math.max(0, Math.min(1, p[t])); d.data[q + 3] = 255; })); x.putImageData(d, 0, 0); y.imageSmoothingEnabled = true; y.imageSmoothingQuality = 'high'; y.drawImage(a, 0, 0, FOTO, FOTO); const px = g.map(l => l); px.foto = {}; px.tela = b; return px; }
+  // recorte: o que está dentro da máscara fica aceso, com contorno na cor dada. z = notas numa grade menor, ampliadas ponto a ponto. L aceita várias máscaras: [[notas, cor]]
+  function recorte(px, L, o = {}) {
+    const N = FOTO, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = N; x.drawImage(telaDe(px), 0, 0); const im = x.getImageData(0, 0, N, N), D = im.data, den = new Uint8Array(N * N), cor = new T3.Color();
+    L.forEach(([z, hexa], q) => { const n = Math.sqrt(z.length), at = (i, j) => z[Math.max(0, Math.min(n - 1, i)) * n + Math.max(0, Math.min(n - 1, j))]; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const v = (i + 0.5) / N * n - 0.5, u = (j + 0.5) / N * n - 0.5, a = Math.floor(v), b = Math.floor(u), f = v - a, h = u - b; if ((at(a, b) * (1 - h) + at(a, b + 1) * h) * (1 - f) + (at(a + 1, b) * (1 - h) + at(a + 1, b + 1) * h) * f > 0) den[i * N + j] = q + 1; } });
+    const tons = L.map(([, h]) => { cor.set(h); const s = cor.getHexString(); return [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16)); });
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const p = i * N + j, q = p * 4, m = den[p]; let borda = false; if (m) for (const [a, b] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) { const y = i + a, w = j + b; if (y < 0 || w < 0 || y >= N || w >= N || den[y * N + w] !== m) { borda = true; break; } } for (let t = 0; t < 3; t++) D[q + t] = borda ? tons[m - 1][t] : m ? D[q + t] * (1 - (o.tinge || 0)) + tons[m - 1][t] * (o.tinge || 0) : D[q + t] * (o.fundo == null ? 0.3 : o.fundo); }
+    x.putImageData(im, 0, 0); const r = px.map(l => l); r.foto = px.foto; r.tela = c; return r;
+  }
+  // espectrograma em relevo: o tempo anda para a direita, os agudos ficam em cima, e o som forte salta. calor: um peso por quadro (acende onde alguém está ouvindo)
+  const brasa = v => { const a = new T3.Color('#141B3A'), b = new T3.Color('#C2410C'), c = new T3.Color('#FDE68A'); return v < 0.55 ? a.lerp(b, v / 0.55) : b.lerp(c, (v - 0.55) / 0.45); };
+  function relevo(M, o = {}) {
+    const n = M.length, k = M[0].length, L = o.w || 7.4, u = L / n, a = (o.h || 3) / k, mx = o.calor ? Math.max(...o.calor) : 1;
+    return comTitulo({ w: L, h: k * a, f(g, D) { const Q = []; M.forEach((l, i) => l.forEach((v, j) => { const e = Math.max(0, Math.min(1, (v + 1) / 2)), w = o.calor ? o.calor[Math.floor(i / n * o.calor.length)] / mx : 1, d = 0.06 + 0.85 * e * e, c = brasa(e); if (o.calor) c.lerp(new T3.Color('#0B1124'), 0.82 * (1 - w)); Q.push({ x: (i - (n - 1) / 2) * u, y: (j + 0.5) * a, z: d / 2, w: u * 0.94, h: a * 0.92, d, t: 0.85 * i / n, c, tip: () => `quadro ${i + 1}, faixa ${j + 1}`, click: o.click ? () => o.click(i) : null }); })); D.onda = blocos(g, Q, { luz: D.luz, onda: D.det && D.fresh }); if (o.sel != null && D.det) moldura(g, (o.sel - (n - 1) / 2) * u, k * a / 2, u * 1.3, k * a, 1, '#FDE68A'); titulo(g, D, o.nome, k * a, o.cor); }, n }, o);
+  }
+  // a onda do som: uma barra por trecho, com a altura do ponto mais forte
+  function onda(y, o = {}) { const n = o.n || 90, L = o.w || 6.4, H = o.h || 2.6, p = Math.floor(y.length / n), A = range(n).map(i => { let m = 0; for (let j = i * p; j < (i + 1) * p; j++) m = Math.max(m, Math.abs(y[j])); return m; }), mx = Math.max(1e-6, ...A); return comTitulo({ w: L, h: H, f(g, D) { D.onda = blocos(g, A.map((v, i) => ({ x: (i - (n - 1) / 2) * L / n, y: H / 2, z: 0.1, w: L / n * 0.62, h: Math.max(0.04, v / mx * H), d: 0.22, t: 0.85 * i / n, c: new T3.Color(o.corA || '#38BDF8') })), { luz: D.luz, onda: D.det && D.fresh }); titulo(g, D, o.nome, H, o.cor); }, n }, o); }
+
+  W.P3 = { pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, tubo, curva, moldura, reserva, emPe, fileira, retrato, larg, corPx };
 })();

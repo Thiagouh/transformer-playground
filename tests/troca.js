@@ -4,7 +4,7 @@
    node tests/troca.js cedo vit     (partes: cedo, cenas, ou nomes de modelos; dá para rodar em processos separados)      (precisa do playwright, como o visual.js) */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert/strict'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, so = process.argv.slice(2), TODOS = ['bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'clip'];
+const root = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, so = process.argv.slice(2), TODOS = ['bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'sam', 'dit', 'whisper', 'clip', 'llava'];
 const fotos = path.join(__dirname, 'telas'); fs.mkdirSync(fotos, { recursive: true });
 async function abrir(b) {
   const p = await (await b.newContext({ viewport: { width: 1440, height: 800 } })).newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.stack.slice(0, 400)));

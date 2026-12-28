@@ -2,7 +2,7 @@
    node tests/redes.js            (tudo)
    node tests/redes.js vit swin   (só essas redes; "contas" = só as operações; dá para rodar em processos separados) */
 'use strict';
-const assert = require('node:assert/strict'), E = require('../engine.js'), AG = require('../autograd.js'), R = require('../redes.js');
+const assert = require('node:assert/strict'), E = require('../engine.js'), AG = require('../autograd.js'), R = require('../redes_novas.js');
 let pass = 0, fail = 0; const so = process.argv.slice(2);
 function test(name, fn) { try { const s = fn(); pass++; console.log('  ✓', name, s || ''); } catch (e) { fail++; console.log('  ✗', name, '\n     ', e.message); } }
 const rng = E.mulberry32(1), range = n => [...Array(n).keys()], ruido = (r, c) => AG.param(range(r).map(() => range(c).map(() => rng() * 2 - 1)));
@@ -23,6 +23,11 @@ if (!so.length || so.includes('contas')) {
     const a = ruido(4, 3), b = ruido(2, 3), s = ruido(1, 1);
     confere([a, b], () => R.pilha([a, b])); confere([a], () => R.media(a, [[0, 1], [2, 3]])); confere([a], () => R.cola(a, [[0, 1], [2, 3]])); confere([a], () => R.unit(a)); confere([a], () => R.deitada(a)); confere([a, s], () => R.vezes(a, s));
   });
+  test('SAM e DiT: arrumar em outra tabela, tirar colunas, nota de cada ponto contra a ficha da sua pergunta', () => { const a = ruido(4, 3), h = ruido(4, 3); confere([a], () => R.arruma(a, 2, 6)); confere([a], () => R.fatia(a, 1, 2)); confere([a, h], () => R.cadaUm(a, h, 2, 2, 2)); });
+  test('erro da máscara (focal + dice) e erro quadrado: gradiente × empurrão', () => { const z = ruido(6, 2), m = Float64Array.from([1, 0, 1]), pega = [{ de: 0, col: 1, alvo: m }, { de: 3, col: 0, alvo: m }], vale = f => { z.g = null; const L = f(); AG.backward(L); const G = Array.from(z.G()); z.d.forEach((v, i) => { const e = 1e-5; z.d[i] = v + e; const p = f().d[0]; z.d[i] = v - e; const n = f().d[0]; z.d[i] = v; assert.ok(Math.abs((p - n) / (2 * e) - G[i]) < 1e-6, `número ${i}`); }); }; vale(() => R.erroMascara(z, pega)); vale(() => R.quadrado(z, range(12).map(i => i / 5))); });
+  console.log('Som do Whisper');
+  test('espectrograma: um apito acende a faixa certa; silêncio não acende nenhuma', () => { const y = Float32Array.from(range(R.QD * R.HOP), i => Math.sin(2 * Math.PI * 1000 * i / R.TX)), M = R.espectro(y), l = M[40], b = l.indexOf(Math.max(...l)); assert.equal(M.length, R.QD); assert.ok(R.PT0[b] < 1000 && R.PT0[b + 2] > 1000); });
+  test('toda frase cabe na gravação e todo som existe', () => R.FRASES.forEach(p => { const y = R.fala(p.pt, { pressa: 1, de: 0.12 }); assert.ok(y.fim < y.length / R.TX, p.pt.join(' ') + ' ' + y.fim); assert.ok(y.every(Number.isFinite)); }));
   console.log('Peças do DETR e do Swin');
   test('húngaro: sempre acha o casamento mais barato (contra a força bruta)', () => {
     const melhor = (C, i = 0, us = []) => (i === C.length ? 0 : Math.min(...C[0].map((_, j) => (us.includes(j) ? Infinity : C[i][j] + melhor(C, i + 1, us.concat(j))))));
@@ -47,7 +52,11 @@ const PROVAS = {
   swin: n => { const a = n.acerto(); assert.ok(a > 0.9, a); return pc(a); },
   detr: n => { const a = n.nota(); assert.ok(a.prec > 0.7 && a.rec > 0.8 && a.iou > 0.6, JSON.stringify(a)); return `precisão ${pc(a.prec)}, cobertura ${pc(a.rec)}`; },
   clip: n => { const a = n.acerto(); assert.ok(a > 0.8, a); return pc(a) + ' entre 24 legendas'; },
+  sam: n => { const a = n.nota(); assert.ok(a.ponto > 0.68 && a.juntos > 0.68 && a.caixa > 0.7, JSON.stringify(a)); return `IoU: toque ${pc(a.ponto)}, caixa ${pc(a.caixa)}`; },
+  dit: n => { const a = n.acerto(); assert.ok(a > 0.9, a); return pc(a) + ' parecem com o pedido'; },
+  whisper: n => { const a = n.acerto(0), b = n.acerto(1); assert.ok(a > 0.9 && b > 0.9, `${a} ${b}`); return `transcreve ${pc(a)}, traduz ${pc(b)}`; },
+  llava: n => { const a = n.acerto(); assert.ok(a[0] > 0.75 && a[1] > 0.9 && a[2] > 0.7 && a[3] > 0.7, a.join()); return a.map(pc).join(' · '); },
 };
-for (const id of Object.keys(PROVAS)) if (!so.length || so.includes(id)) test(id, () => { const n = R[id](); n.trainer.all(); const P = n.perdas, m = a => a.reduce((x, y) => x + y, 0) / a.length; assert.ok(P.every(Number.isFinite)); assert.ok(m(P.slice(-20)) < m(P.slice(0, 5)) * 0.6, 'o erro não caiu'); return PROVAS[id](n) || ''; });
+for (const id of Object.keys(PROVAS)) if (!so.length || so.includes(id)) test(id, () => { const n = R[id](); const t0 = Date.now(); n.trainer.all(); console.log(`    ${n.trainer.steps} passos em ${((Date.now() - t0) / 1000).toFixed(1)} s`); const P = n.perdas, m = a => a.reduce((x, y) => x + y, 0) / a.length; assert.ok(P.every(Number.isFinite)); assert.ok(m(P.slice(-20)) < m(P.slice(0, 5)) * 0.6, 'o erro não caiu'); return PROVAS[id](n) || ''; });
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

@@ -267,5 +267,5 @@
     return net;
   }
 
-  return { NC, atencao, rope, pilha, media, cola, unit, deitada, vezes, ce, criador, bloco, roda, A, Smat, mediaA, arr, soft, argmax, linha, mat, treino, janelas, BICHOS, fotoVit, CARROS, fotoSwin, OBJ, VAZIO, objeto, cena, giou, cantos, hungaro, custo, erroCaixa, CF, CC, legenda, figura, bert, original, mixtral, equilibrio, vit, swin, detr, clip };
+  return { atende, mlpDe, lote, grupos, sorteia, relu, gelu, swish, sigm, senoides, NC, atencao, rope, pilha, media, cola, unit, deitada, vezes, ce, criador, bloco, roda, A, Smat, mediaA, arr, soft, argmax, linha, mat, treino, janelas, BICHOS, fotoVit, CARROS, fotoSwin, OBJ, VAZIO, objeto, cena, giou, cantos, hungaro, custo, erroCaixa, CF, CC, legenda, figura, bert, original, mixtral, equilibrio, vit, swin, detr, clip };
 });

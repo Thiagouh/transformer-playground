@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert/strict'), { chromium } = require('playwright');
 const root = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, cel = process.argv.includes('--celular'), so = process.argv.slice(2).filter(a => !a.startsWith('--'));
-const fotos = path.join(__dirname, 'telas'), TODOS = ['bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'clip'], quais = TODOS.filter(m => !so.length || so.includes(m)); fs.mkdirSync(fotos, { recursive: true });
+const fotos = path.join(__dirname, 'telas'), TODOS = ['bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'sam', 'dit', 'whisper', 'clip', 'llava'], quais = TODOS.filter(m => !so.length || so.includes(m)); fs.mkdirSync(fotos, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), cx = await b.newContext({ viewport: cel ? { width: 390, height: 664 } : { width: 1440, height: 900 }, isMobile: cel, hasTouch: cel });
   await cx.route('http://app.test/**', r => { const f = path.join(root, new URL(r.request().url()).pathname.replace(/^\/$/, '/index.html')); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
