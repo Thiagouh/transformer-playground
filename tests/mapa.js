@@ -21,7 +21,7 @@ const fotos = path.join(__dirname, 'telas'); fs.mkdirSync(fotos, { recursive: tr
     q.updateWorldMatrix(true, true); const chao = q.children.find(c => c.userData.placa); if (chao) add('chão', chao.localToWorld(new THREE.Vector3(0.42 * chao.userData.placa.w, 0.5 * chao.userData.placa.h, 0.42 * chao.userData.placa.d)));
     const nomes = [], pecas = []; q.traverse(o => { if (!W.pickables.includes(o) || o === chao) return; (o.isSprite || (o.material && o.material.map && o.parent === q) ? nomes : pecas).push(o); }); if (W.curName === 'mapa') { const st = W.mapState.stations[i]; nomes.splice(0, 99, st.short); pecas.splice(0, 9999, ...st.cubes); } if (nomes[0]) add('nome', nomes[0].getWorldPosition(new THREE.Vector3())); if (pecas.length) { const o = pecas[pecas.length >> 1]; o.geometry.computeBoundingBox(); add('peças', o.localToWorld(o.geometry.boundingBox.getCenter(new THREE.Vector3()))); } return L; }, i);
   let n = 0;
-  for (const id of ['gpt', 'bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'clip'].filter(x => !so.length || so.includes(x))) {
+  for (const id of ['gpt', 'bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'sam', 'dit', 'whisper', 'clip', 'llava'].filter(x => !so.length || so.includes(x))) {
     if (id !== 'gpt') { await p.click('#bqual'); await p.click(`#qlista [data-id=${id}]`); await p.waitForFunction(() => W.curName === 'm_mapa', null, { timeout: 100000, polling: 50 }); await p.waitForTimeout(2200); }
     const prox = id === 'gpt' ? '#next' : '#snext', ant = id === 'gpt' ? '#prev' : '#sprev', total = await p.evaluate(() => (W.curName === 'mapa' ? W.mapState.stations.length : document.querySelectorAll('#sdots .dot').length - 1));
     assert.ok(await p.isHidden('#back')); await foto(`${id}_geral`);

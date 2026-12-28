@@ -858,7 +858,8 @@ h1,h2{text-wrap:balance}
 #bqual i{font-style:normal;font-size:var(--t-legenda);color:var(--texto-2)}
 #qpanel{display:block;top:66px;left:var(--margem);width:min(760px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow:auto;padding:var(--e-16) var(--e-20) var(--e-20);background:var(--vidro);border:1px solid var(--linha);border-radius:var(--c-16);z-index:40;box-shadow:var(--sombra)}
 #qpanel h2{font:700 var(--t-sub) var(--f-titulo);margin:0 var(--e-40) var(--e-12) 0;color:var(--titulo)}
-#qlista,#wtipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e-12)}
+#qlista,#wtipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e-12);grid-template-rows:auto 1fr}
+.qg:nth-child(-n+2){grid-row:span 2}
 .qg{display:flex;flex-direction:column;gap:var(--e-8)}
 .qg h3{margin:0;font:600 var(--t-ui) var(--f-texto);color:var(--texto-2)}
 .qg button{--c:var(--acao);display:flex;align-items:center;gap:var(--e-12);text-align:left;width:100%;min-height:58px;padding:var(--e-8) var(--e-12);border-radius:var(--c-12);border:1.5px solid var(--linha);background:var(--campo);color:var(--titulo);cursor:pointer;transition:border-color var(--m-toque) ease,background-color var(--m-toque) ease}
@@ -880,7 +881,7 @@ h1,h2{text-wrap:balance}
 /* fora do GPT não há frase digitada, tamanho nem vocabulário para trocar */
 body[data-modelo]:not([data-modelo=gpt]) :is(.sentbox,#sentwarn,.so-gpt){display:none!important}
 body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important}
-@media (max-width:760px){#qlista,#wtipos{grid-template-columns:1fr}#qpanel{top:58px}#bqual{padding:var(--e-4) var(--e-8) var(--e-4) var(--e-10);font-size:var(--t-ui)}}
+@media (max-width:760px){#qlista,#wtipos{grid-template-columns:1fr;grid-template-rows:none}.qg:nth-child(-n+2){grid-row:auto}#qpanel{top:58px}#bqual{padding:var(--e-4) var(--e-8) var(--e-4) var(--e-10);font-size:var(--t-ui)}}
 /* tablet: com muitas paradas a barra de passos não cabe, e o "6 / 46" do cartão já diz onde se está */
 @media (max-width:1700px){#sdots:has(.dot:nth-child(50)){display:none}}@media (max-width:1100px){#sdots:has(.dot:nth-child(30)){display:none}}
 @media (max-width:900px){body[data-modelo=original] .brand{display:none}}

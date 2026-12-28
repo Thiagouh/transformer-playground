@@ -7,7 +7,7 @@
    node tests/visual.js --tela 390x844 --celular --so camadas,lab
    node tests/visual.js --tamanho grande --frase "a menina viu o gato no parque ."
    node tests/visual.js --so avancado --estados [--tema rope,lora]
-   node tests/visual.js --so bert.mapa,vit.lab                 (outros modelos: bert original mixtral vit swin detr clip; seções: mapa camadas espaco treino lab avancado faq)
+   node tests/visual.js --so bert.mapa,vit.lab                 (outros modelos: bert original mixtral vit swin detr sam dit whisper clip llava; seções: mapa camadas espaco treino lab avancado faq)
    node tests/visual.js --so swin.camadas --parte 1/3          (divide as paradas entre processos)
    Grupos: welcome intro mapa mapa_geral camada_ camadas lab avancado gpt3d bert3d tradutor3d vit3d moe3d dentro treino faq espaco lookup posicao norm qkv qk values residual mlp lmhead */
 'use strict';
