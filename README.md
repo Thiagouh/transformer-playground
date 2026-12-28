@@ -34,6 +34,17 @@ O botão com o nome do modelo, no alto, troca o site inteiro. Cada tipo tem a su
 
 São redes minúsculas (de 4 a 14 mil pesos), com a estrutura do artigo. O tema “Do mini ao real” de cada uma compara as duas.
 
+Cada um dos sete também tem:
+
+- **História:** cinco passos curtos e um convite para explorar. Começa por um jogo de palpite, e a resposta do modelo só aparece no fim.
+- **Lado a lado** (no menu ⋯ e no botão do modelo)**:** GPT × BERT, ViT × Swin, GPT × Mixtral e 2017 × GPT, peça por peça. O que é igual fica apagado; o que muda fica aceso e abre a parada em cada modelo.
+
+Duas bancadas novas no Laboratório: **A lente** (ViT) mostra a aposta depois de cada camada, e **Equilibrar a fila** (Mixtral) treina o modelo de novo com a perda do Switch Transformer e compara as filas.
+
+## Link para uma tela
+
+O endereço acompanha a tela: `#vit-mapa-b1-at` abre a atenção do primeiro bloco do ViT, `#mixtral-lab-carga` abre a bancada da fila, `#gpt-historia-3` abre o terceiro passo da história do GPT, `#comparar-vit-swin` abre a comparação. No menu ⋯ há um botão para copiar. A frase e a imagem escolhidas não vão no link.
+
 ## O que tem no GPT
 
 - **Tela inicial:** a proposta do site e um teste rápido de previsão enquanto o modelo treina.
@@ -91,7 +102,10 @@ O mini fica com 30 palavras de propósito: com 4 números por palavra ele não a
 | `pecas3d.js` | peças 3D dos mapas: matriz, atenção, imagem, barras, placar (`W.P3`) |
 | `mod_*.js` | o conteúdo de cada modelo: paradas do mapa, contas, bancadas, temas e dúvidas |
 | `paper.js` | o grupo “No paper”: Figura 1, Figura 2 e Tabela 1. As peças da folha ficam em `W.paper`, para outras figuras |
-| `story.js` | o modo “começo” |
+| `story.js` | o modo “começo”, do GPT, e quem mostra as histórias dos outros |
+| `historias.js` | os passos da história de cada um dos outros modelos |
+| `comparar.js` | dois modelos lado a lado |
+| `links.js` | o endereço de cada tela |
 | `faq.js` | dúvidas comuns |
 | `boot.js` | tela inicial e treino |
 
@@ -102,6 +116,7 @@ Para mudar a aparência, leia antes `DESIGN.md`. Para trabalhar com o Claude, `C
 ```bash
 node tests/run.js
 node tests/redes.js   # as redes dos outros sete modelos
+node tests/historias.js   # histórias, links e comparação, num navegador (aceita nomes, links e --celular)
 ```
 
 São as contas dos modelos e a lógica da interface. Para as telas há um teste visual, que abre o site num navegador, procura textos cortados ou sobrepostos, rótulos 3D fora da tela e fórmulas com erro, e guarda uma imagem de cada tela:

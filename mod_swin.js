@@ -14,7 +14,7 @@
 
   W.novoModelo('swin', {
     nome: 'Swin', ano: 2021, fam: 'imagem', cor: COR, faz: 'olha por janelas que se deslocam', treinando: 'Aprendendo a reconhecer quatro veículos', cabecas: 2, S: { k: 0, s: 6, g: gera(0, 6), p: centro(gera(0, 6)), h: 0 },
-    cria: () => R.swin(), dados: (net, S) => net.ve(S.g),
+    cria: () => R.swin(), dados: (net, S) => net.ve(S.g), outra: S => outra(S, (S.k + 1 + S.s % 3) % 4),
     chips(ch, c) { CL.forEach((n, k) => chip(ch, n, () => outra(c.S, k), c.S.k === k, CC[k])); chip(ch, 'outra imagem', () => outra(c.S)); },
 
     mapa(c) {

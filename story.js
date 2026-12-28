@@ -244,58 +244,71 @@
           ['treino', 'Como aprendeu', 'O treino que rodou no seu navegador: o erro caindo passo a passo.', '#F87171'],
           ['lab', 'Laboratório', 'Desligue cabeças, sorteie palavras, veja o palpite nascer camada por camada.', '#34D399'],
           ['avancado', 'Avançado', 'Tradutor, BERT, imagens, treino a fundo e as peças dos modelos de hoje.', '#C4B5FD']];
-        fo.innerHTML = `<div xmlns="http://www.w3.org/1999/xhtml" class="sexplore${t2 ? ' tall' : ''}">${P.map(([k, t, s, col], n) => `<button data-go="${k}" style="--c:${col};animation-delay:${n * 110}ms"><b>${t} ▸</b><span>${s}</span></button>`).join('')}</div>`;
-        fo.querySelectorAll('button').forEach(b => { b.onclick = () => go(b.dataset.go); });
+        cartoes(fo, P, t2);
       },
     },
   ];
 
+  // o último passo de toda história: por onde continuar. Itens: [seção ou função, nome, frase, cor]
+  function cartoes(fo, P, t2) {
+    fo.innerHTML = `<div xmlns="http://www.w3.org/1999/xhtml" class="sexplore${t2 ? ' tall' : ''}">${P.map(([, t, s, col], n) => `<button style="--c:${col};animation-delay:${n * 110}ms"><b>${t} ▸</b><span>${s}</span></button>`).join('')}</div>`;
+    fo.querySelectorAll('button').forEach((b, i) => { const k = P[i][0]; if (typeof k === 'string') b.dataset.go = k; b.onclick = () => (typeof k === 'string' ? go(k) : (stop(), k())); });
+  }
+  function explora(g, P) { const t2 = tall(); cartoes(el('foreignObject', t2 ? { x: 0, y: 0, width: 370, height: P.length * 50 } : { x: 100, y: 100, width: 1000, height: Math.ceil(P.length / 2) * 127 }, g), P, t2); }
   function pickWord(j) { focus = j; render(false); }
-  function go(where) { stop(); W.hist = []; if (where === 'mapa') W.open('mapa', { intro: true }); else W.push(where); }
+  function go(where) { stop(); W.hist = []; if (W.outro()) W.abreSecao(where); else if (where === 'mapa') W.open('mapa', { intro: true }); else W.push(where); }
+
+  /* ---------- de quem é a história ---------- */
+  // o GPT usa os passos daqui; cada um dos outros modelos tem os dele em historias.js, desenhados com as peças das bancadas (W.kit, W.MB)
+  const GPT = { gpt: true, passos: STEPS, nomes: CH.map(c => c.name) }, livro = () => (W.outro() && W.HISTORIAS[W.modelo]) || GPT, passos = () => livro().passos;
+  W.HISTORIAS = {}; W.historia = { fresco: false, render: () => render(false), estreita: () => tall() || short(), explora };
 
   /* ---------- montagem ---------- */
   function render(fresh = true) {
     clearT();
-    const c = ctx(); if (focus == null || focus >= c.T) focus = c.T - 1;
-    const st = STEPS[K], svg = $('#ssvg'); svg.replaceChildren(); const g = el('g', {}, svg);
+    const L = livro(), n0 = L.passos.length; W.historia.fresco = fresh; W.kit.folha(L.gpt ? null : W.historia.estreita());
+    const c = L.gpt ? ctx() : W.mctx(); if (L.gpt && (focus == null || focus >= c.T)) focus = c.T - 1;
+    const st = L.passos[K], svg = $('#ssvg'); svg.replaceChildren(); const g = el('g', {}, svg);
     // no celular em pé o desenho fica numa faixa que rola para o lado (senão o texto do SVG fica minúsculo)
     if (!svg.parentElement.classList.contains('sscroll')) { const wrap = document.createElement('div'); wrap.className = 'sscroll'; svg.before(wrap); wrap.append(svg); }
-    st.draw(g, c);
+    svg.toggleAttribute('data-lab', !L.gpt); st.draw(g, c);
+    const last = K === n0 - 1;
     // em pé, a janela do desenho é só o que foi desenhado: com 3 palavras cabe tudo e nada fica cortado nas bordas
-    if (tall()) { const b = g.getBBox(), last = K === STEPS.length - 1, pad = last ? 0 : 12, x0 = last ? b.x : Math.min(0, b.x), w = last ? b.width : Math.max(VW, b.x + b.width) - x0; svg.setAttribute('viewBox', `${x0} ${b.y - pad} ${w} ${b.height + 2 * pad}`); svg.style.minWidth = w > 430 ? Math.round(w * 0.86) + 'px' : ''; }
+    if (!L.gpt && !last) { const b = g.getBBox(), w = Math.max(W.kit.SW() * (W.historia.estreita() ? 0.9 : 0.66), b.width + 30); svg.setAttribute('viewBox', `${b.x + b.width / 2 - w / 2} ${b.y - 12} ${w} ${b.height + 24}`); svg.style.minWidth = ''; }
+    else if (tall()) { const b = g.getBBox(), pad = last ? 0 : 12, x0 = last ? b.x : Math.min(0, b.x), w = last ? b.width : Math.max(VW, b.x + b.width) - x0; svg.setAttribute('viewBox', `${x0} ${b.y - pad} ${w} ${b.height + 2 * pad}`); svg.style.minWidth = w > 430 ? Math.round(w * 0.86) + 'px' : ''; }
     else if (short()) { const b = g.getBBox(), pad = 18, side = g.querySelector('.side') ? 90 : 0; svg.setAttribute('viewBox', `${b.x - pad} ${b.y - pad} ${b.width + 2 * pad + side} ${b.height + 2 * pad}`); svg.style.minWidth = ''; } // celular deitado: pouca altura, então o desenho é recortado no próprio conteúdo
     else { svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`); svg.style.minWidth = ''; }
-    { const wrap = svg.parentElement; requestAnimationFrame(() => { const f = wrap.scrollWidth - wrap.clientWidth; wrap.classList.toggle('wide', f > 4); wrap.scrollLeft = K === 0 || K >= 6 ? f : f * (focus + 0.5) / c.T; }); /* mostra primeiro a palavra em jogo */ }
-    $('#sk').textContent = `${K + 1} / ${STEPS.length}`; $('#sfaq').innerHTML = st.faq && W.faqPill ? W.faqPill(st.faq) : '';
-    $('#stitle').textContent = st.title;
+    { const wrap = svg.parentElement; requestAnimationFrame(() => { const f = wrap.scrollWidth - wrap.clientWidth; wrap.classList.toggle('wide', f > 4); wrap.scrollLeft = !L.gpt ? 0 : K === 0 || K >= 6 ? f : f * (focus + 0.5) / c.T; }); /* mostra primeiro a palavra em jogo */ }
+    $('#sk').textContent = `${L.gpt ? '' : W.MODELOS[W.modelo].nome + ' · '}${K + 1} / ${n0}`; $('#sfaq').innerHTML = st.faq && W.faqPill ? W.faqPill(st.faq) : '';
+    $('#stitle').textContent = st.title; $('#ssvg').setAttribute('aria-label', st.title);
     $('#stext').textContent = st.text(c);
     W.tex($('#stex'), st.tex ? st.tex(c) : '');
     $('#sana').hidden = !st.ana; $('#sanat').textContent = st.ana || '';
-    $('#schap').innerHTML = STEPS.map((s, n) => `<button class="${n === K ? 'on' : n < K ? 'done' : ''}" data-k="${n}" ${n === K ? 'aria-current="step" ' : ''}aria-label="${n + 1}. ${esc(CH[n].name)}" title="${esc(CH[n].name)}"><i></i><span>${esc(CH[n].name)}</span></button>`).join('');
+    $('#schap').innerHTML = L.nomes.map((s, n) => `<button class="${n === K ? 'on' : n < K ? 'done' : ''}" data-k="${n}" ${n === K ? 'aria-current="step" ' : ''}aria-label="${n + 1}. ${esc(s)}" title="${esc(s)}"><i></i><span>${esc(s)}</span></button>`).join('');
     $('#schap').querySelectorAll('button').forEach(b => { b.onclick = () => { stop(); to(+b.dataset.k); }; });
-    $('#sprev2').disabled = K === 0; $('#snext2').textContent = K === STEPS.length - 1 ? 'Ir para o mapa ▸' : 'Próximo ▸';
+    $('#sprev2').disabled = K === 0; $('#snext2').textContent = last ? 'Ir para o mapa ▸' : 'Próximo ▸';
     if (fresh) { const s = $('#story'); s.classList.remove('swap'); void s.offsetWidth; s.classList.add('swap'); }
   }
-  function to(k) { if (k < 0 || k >= STEPS.length) return; K = k; render(true); }
-  function next() { if (K === STEPS.length - 1) { go('mapa'); return; } to(K + 1); }
+  function to(k) { if (k < 0 || k >= passos().length) return; K = k; render(true); }
+  function next() { if (K === passos().length - 1) { go('mapa'); return; } to(K + 1); }
   function stop() { playing = false; clearTimeout(playT); W.playIcon($('#splay2'), false, 'Tocar a história'); }
-  function schedule() { clearTimeout(playT); if (!playing) return; playT = setTimeout(() => { if (!playing) return; if (K >= STEPS.length - 2) { stop(); to(STEPS.length - 1); return; } to(K + 1); schedule(); }, Math.max(6000, $('#stext').textContent.length * 55) / (W.S.speed || 1)); }
+  function schedule() { clearTimeout(playT); if (!playing) return; playT = setTimeout(() => { if (!playing) return; if (K >= passos().length - 2) { stop(); to(passos().length - 1); return; } to(K + 1); schedule(); }, Math.max(6000, $('#stext').textContent.length * 55) / (W.S.speed || 1)); }
 
   $('#sprev2').onclick = () => { stop(); to(K - 1); };
   $('#snext2').onclick = () => { stop(); next(); };
   $('#splay2').onclick = () => { if (playing) { stop(); return; } playing = true; W.playIcon($('#splay2'), true); schedule(); };
   $('#sskip').onclick = () => go('mapa');
 
-  let rz = null; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (W.curName === 'intro') render(false); }, 150); });
+  let rz = null; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (/^(intro|m_historia)$/.test(W.curName)) render(false); }, 150); });
 
-  W.scenes.intro = {
+  W.scenes.intro = W.scenes.m_historia = {
     kind: 'story',
     enter(o = {}) {
       W.curStep = () => K;
       W.root.clear(); if (W.grid) W.grid.visible = false; W.gridWanted = false;
-      $('#story').hidden = false; K = o.step || 0; focus = null; render(true);
+      $('#story').hidden = false; K = Math.min(o.step || 0, passos().length - 1); focus = null; render(true);
     },
-    leave() { stop(); clearT(); $('#story').hidden = true; if (W.grid) W.grid.visible = true; },
+    leave() { stop(); clearT(); W.kit.folha(null); $('#story').hidden = true; if (W.grid) W.grid.visible = true; },
     key(e) {
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return false;
       if (e.key === 'ArrowRight') { stop(); next(); return true; }

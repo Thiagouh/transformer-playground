@@ -120,6 +120,8 @@
     treino(net, k.list, 800, 0.012, () => { const b = sorteia(rng, S, 16).map(s => ({ s, t: net.tapa(s, rng) })), r = net.corre(b.map(q => q.t.x)), li = [], y = []; let at = 0; b.forEach(q => { q.t.at.forEach(i => { li.push(at + i); y.push(q.s[i]); }); at += q.s.length; }); return AG.crossEntropy(net.notas(r.h, li), y); });
     // palavras: vetor de palavras; tapadas: posições escondidas
     net.le = (palavras, tapadas = []) => { const ids = [CLS].concat(palavras.map(w => M.ID[w] || 0), SEP), x = ids.map((v, i) => (tapadas.includes(i - 1) ? MASK : v)), r = net.corre([x]); r.ids = x; r.nomes = x.map(net.nome); r.probs = i => soft(net.notas(r.h, [i + 1]).d); return r; };
+    // lente: a aposta para a palavra i se o modelo parasse em cada ponto do caminho
+    net.lente = (r, i) => [['entrada', r.x], ['depois do bloco 1', r.bl[0].out], ['depois do bloco 2', r.bl[1].out]].map(([nome, t]) => ({ nome, probs: soft(net.notas(t, [i + 1]).d) }));
     return net;
   }
 
@@ -141,15 +143,22 @@
   }
 
   /* ===== 3. Mixtral (Jiang et al., 2024): só decoder, RMSNorm, RoPE, 8 especialistas SwiGLU com 2 ativos ===== */
+  // α · N · Σ f·P: f é a parte das palavras que cada especialista recebeu (contada, sem gradiente) e P, a chance média que o roteador dá a ele.
+  // No artigo cada palavra vai para 1 especialista; aqui vai para 2, e f conta as duas idas (divididas por 2, para somar 1).
+  function equilibrio(z, alfa) { const n = z.r, N8 = z.c, P = range(n).map(i => soft(linha(z, i))), f = new Array(N8).fill(0); P.forEach(p => range(N8).sort((a, b) => p[b] - p[a]).slice(0, 2).forEach(e => { f[e] += 0.5 / n; })); const m = f.map((_, e) => sum(P.map(p => p[e])) / n), o = new T(1, 1, null, [z]); o.d[0] = alfa * N8 * sum(f.map((v, e) => v * m[e]));
+    o.back = () => { const g = z.G(); P.forEach((p, i) => { const s = sum(f.map((v, e) => v * p[e])); p.forEach((v, e) => { g[i * N8 + e] += o.g[0] * alfa * N8 / n * v * (f[e] - s); }); }); }; return o; }
   // três assuntos no mesmo modelo, para ver o que o roteador faz com eles
   const CONTA = range(10).map(String);
-  function mixtral(seed = 4) {
+  // o.alfa: força da perda que equilibra a carga (Switch Transformer, 2021, seção 2.2, equações 4 a 6)
+  function mixtral(seed = 4, o = {}) {
     const c = { d: 16, H: 2, dh: 8, dff: 8, rms: true, ativ: 'swiglu', esp: 8 }, k = criador(seed), rng = E.mulberry32(8), all = N.allPairs().map(N.pair), V = ['<fim>', '<início>'].concat([...new Set(all.flatMap(p => p.pt.concat(p.en)))], CONTA, ['+', '=']), ID = Object.fromEntries(V.map((w, i) => [w, i]));
     const contas = []; range(10).forEach(a => range(10 - a).forEach(b => contas.push([String(a), '+', String(b), '=', String(a + b)])));
     const net = { c, V, ID, assuntos: [all.map(p => p.pt), all.map(p => p.en), contas], E: k.mat(V.length, c.d, 0.3), blocks: [bloco(k, c)], lnf: { g: k.vec(c.d, 1) }, Wu: k.mat(c.d, V.length, 0.2) };
     net.corre = (seqs, o = {}) => { const L = lote(seqs), e = AG.gather(net.E, L.ids); let x = e; const bl = net.blocks.map(b => { const r = roda(x, b, { gr: L.gr, causal: true, pos: L.pos, fora: o.fora }); x = r.out; return r; }), h = AG.normRows(x, net.lnf.g, null, 'rms'); return { e, bl, h, logits: AG.matmul(h, net.Wu) }; };
-    treino(net, k.list, 500, 0.012, () => { const b = [0, 1, 2, 2].flatMap(a => sorteia(rng, net.assuntos[a], 5)).map(w => w.map(x => ID[x])), r = net.corre(b.map(s => [1].concat(s))); return AG.crossEntropy(r.logits, b.flatMap(s => s.concat(0))); });
+    treino(net, k.list, 500, 0.012, () => { const b = [0, 1, 2, 2].flatMap(a => sorteia(rng, net.assuntos[a], 5)).map(w => w.map(x => ID[x])), r = net.corre(b.map(s => [1].concat(s))); const L = AG.crossEntropy(r.logits, b.flatMap(s => s.concat(0))); return o.alfa ? AG.add(L, equilibrio(r.bl[0].notas, o.alfa)) : L; });
     net.le = (w, o) => { const ids = [1].concat(w.map(x => ID[x])), r = net.corre([ids], o); r.nomes = ids.map(i => V[i]); r.probs = i => soft(linha(r.logits, i)); r.rota = arr(r.bl[0].R); return r; };
+    // fila de cada especialista num lote de n frases por assunto: quantas palavras o escolheram entre os 2, sem olhar o peso
+    net.carga = (n = 12) => { const q = E.mulberry32(17), u = new Array(c.esp).fill(0); net.assuntos.forEach(S => sorteia(q, S, n).forEach(w => net.le(w).rota.slice(1).forEach(r => r.forEach((v, e) => { if (v > 0) u[e]++; })))); return u; };
     // quanto trabalho cada especialista recebe de cada assunto
     net.uso = () => net.assuntos.map(S => { const q = E.mulberry32(5), u = new Array(c.esp).fill(0); let n = 0; sorteia(q, S, 40).forEach(w => { net.le(w).rota.slice(1).forEach(r => { r.forEach((v, e) => { u[e] += v; }); n++; }); }); return u.map(v => v / n); });
     net.escreve = (w, max = 9, o) => { w = w.slice(); const de = w.length; while (w.length < max) { const r = net.le(w, o), j = argmax(r.probs(w.length)); if (j < 2) break; w.push(V[j]); } return { w, de }; };
@@ -168,6 +177,8 @@
       net.blocks.forEach(b => { const q = roda(x, b, { gr }); r.bl.push(q); x = q.out; }); r.h = AG.normRows(x, net.lnf.g, net.lnf.b, 'layer'); r.logits = AG.addBias(AG.matmul(AG.gather(r.h, range(B).map(b => b * n)), net.Wc), net.bc); return r; };
     treino(net, k.list, 400, 0.008, () => { const g = range(8).map(i => fotoVit(i % 4, rng)); return AG.crossEntropy(net.corre(g).logits, g.map((_, i) => i % 4)); });
     net.ve = (g, o) => { const r = net.corre([g], o); r.probs = soft(r.logits.d); return r; };
+    // lente: a saída aplicada ao [CLS] de cada ponto do caminho. O último ponto é a própria resposta
+    net.lente = r => [['entrada', r.x]].concat(r.bl.flatMap((b, i) => [[`bloco ${i + 1} · atenção`, b.mid], [`bloco ${i + 1} · rede densa`, b.out]])).map(([nome, t]) => ({ nome, probs: soft(AG.addBias(AG.matmul(AG.normRows(AG.gather(t, [0]), net.lnf.g, net.lnf.b, 'layer'), net.Wc), net.bc).d) }));
     // para onde o [CLS] olha, seguindo a atenção por todos os blocos (attention rollout: Abnar e Zuidema, 2020)
     net.trilha = r => { let R = E.zeros(n, n).map((x, i) => x.map((_, j) => +(i === j))); r.bl.forEach(b => { const a = mediaA(b).map((x, i) => x.map((v, j) => 0.5 * v + 0.5 * (i === j))); R = E.matmul(a, R); }); const v = R[0].slice(1), s = sum(v); return v.map(x => x / s); };
     net.acerto = (m = 200, o) => { const q = E.mulberry32(77); let ok = 0; for (let i = 0; i < m; i++) if (argmax(net.ve(fotoVit(i % 4, q), o).probs) === i % 4) ok++; return ok / m; };
@@ -256,5 +267,5 @@
     return net;
   }
 
-  return { NC, atencao, rope, pilha, media, cola, unit, deitada, vezes, ce, criador, bloco, roda, A, Smat, mediaA, arr, soft, argmax, linha, mat, treino, janelas, BICHOS, fotoVit, CARROS, fotoSwin, OBJ, VAZIO, objeto, cena, giou, cantos, hungaro, custo, erroCaixa, CF, CC, legenda, figura, bert, original, mixtral, vit, swin, detr, clip };
+  return { NC, atencao, rope, pilha, media, cola, unit, deitada, vezes, ce, criador, bloco, roda, A, Smat, mediaA, arr, soft, argmax, linha, mat, treino, janelas, BICHOS, fotoVit, CARROS, fotoSwin, OBJ, VAZIO, objeto, cena, giou, cantos, hungaro, custo, erroCaixa, CF, CC, legenda, figura, bert, original, mixtral, equilibrio, vit, swin, detr, clip };
 });

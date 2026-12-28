@@ -61,6 +61,10 @@ Cena 3D de um tipo de Transformer vai em `tipos3d.js`, com `cena(nome, rede, …
 
 Os outros sete modelos: a rede vai em `redes.js` (com prova em `tests/redes.js`) e o conteúdo em `mod_<nome>.js`, registrado com as chaves `mapa`, `camadas`, `espaco`, `treino`, `lab`, `avancado` e `faq`. `modelos.js` desenha; não copie cena para dentro do `mod_*.js`. Use as peças de `W.P3` (3D) e `W.MB` (bancadas). Modelo novo: copie a forma do `mod_vit.js` e acrescente o `<script>` no `index.html`. Nas bancadas, `this.q`, `this.name`, `this.foot`, `this.refs` e `this.col` já têm dono.
 
+História de um modelo: `W.HISTORIAS.<id>` em `historias.js`, com até seis passos; o último vem de `fim(…)`. Desenhe na folha de 1100 (computador) ou 520 (celular), com até umas 400 de altura, e use só números de `W.mctx()`. O texto não pode supor a entrada: a pessoa troca a foto ou a frase no primeiro passo. O modelo precisa da chave `outra(S)`. Não ponha um svg dentro do svg para recortar imagem: ele estraga a medida da folha (use `recorte`).
+
+Par novo na comparação: uma entrada em `PARES` (`comparar.js`), com o endereço da parada em cada modelo. Endereços vêm do `id` da parada, da aba e da dúvida (`links.js`): mudar um `id` quebra links já enviados para a turma.
+
 As imagens dos modelos de visão são cenas montadas: figura (`figuras.js`, Fluent Emoji, licença MIT) sobre um lugar pintado por fórmula (`cenas.js`). A rede lê 32 × 32 pontos; `P.img` e `B.img` desenham a mesma receita com mais pontos quando o array tem `.foto`. Mudou uma figura ou um lugar, rode `tests/redes.js vit swin detr clip`: o acerto muda.
 
 No mapa, cada `mapa()` devolve `tropas` (quem anda junto pelo caminho, uma por faixa) e a parada pode ter `nota`. O “entrar ▸” aparece sozinho em toda parada com `cap`.
@@ -92,6 +96,7 @@ node tests/ritmo.js                                                  # movimento
 node tests/redes.js                                                  # redes dos outros modelos (aceita nomes, para dividir)
 node tests/troca.js                                                  # troca de modelo com cliques e relógio de verdade (aceita nomes, para dividir)
 node tests/voltar.js                                                 # voltar leva ao lugar de onde a pessoa veio (aceita --celular)
+node tests/historias.js                                              # histórias, link direto e comparação (aceita nomes, links e --celular)
 node tests/mapa.js                                                   # setas, pontos e cliques no mapa levam a câmera (aceita --celular e nomes)
 node tests/tempo.js                                                  # linha do tempo da conta: pausar, voltar e adiantar dão o quadro certo (aceita nomes)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera

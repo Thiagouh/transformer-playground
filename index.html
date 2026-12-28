@@ -164,7 +164,9 @@ window.MathJax = {
         <div class="mrow so-gpt"><span>Vocabulário</span><button id="bvoc" class="pillbtn" title="Ver e usar as palavras que o modelo conhece">ver palavras</button></div>
         <div class="mrow map-only"><span>Números do mapa</span><button id="bnum" class="pillbtn" title="Mostrar cada cubo como cor ou com o número dentro">cubos: cores</button></div>
         <div class="mrow so-gpt"><span>Vista das etapas</span><button id="b2d" class="pillbtn mode2d" title="Ver as etapas em 2D (de frente, sem perspectiva)">3D</button></div>
-        <button id="bintro" class="mitem" title="Recomeçar a introdução">↺ Recomeçar a introdução</button>
+        <button id="bintro" class="mitem" title="A história deste modelo, em poucos passos">↺ História deste modelo</button>
+        <button id="bcomp" class="mitem" title="Dois modelos lado a lado, só com o que muda aceso">⇄ Comparar dois modelos</button>
+        <button id="blink" class="mitem" title="O endereço desta tela, para abrir a mesma com a turma">⧉ Copiar o link desta tela</button>
         <button id="bretreina" class="mitem" title="O modelo treinado fica guardado neste aparelho. Aqui ele começa do zero outra vez.">⟳ Treinar este modelo de novo</button>
         <button id="full" class="mitem" title="Tela cheia (f)">⛶ Tela cheia</button>
         <div class="mkeys touch"><b>No celular</b>um dedo arrastando gira a cena (no Camadas, move) · pinça com dois dedos aproxima e afasta · dois dedos arrastando deslocam · toque num bloco para abrir</div>
@@ -235,6 +237,7 @@ window.MathJax = {
   <button id="qclose" aria-label="Fechar" class="x" title="fechar">×</button>
   <h2 id="qh">Qual Transformer você quer abrir?</h2>
   <div id="qlista"></div>
+  <button id="qcomp"><b>Comparar dois modelos ▸</b><span>lado a lado, só com o que muda aceso</span></button>
 </section>
 <dialog id="folha" aria-labelledby="folhat">
   <header><div><h2 id="folhat"></h2><p id="folhas"></p></div><button id="folhax" class="x" aria-label="Fechar">×</button></header>
@@ -310,6 +313,9 @@ window.MathJax = {
 <script src="mod_swin.js"></script>
 <script src="mod_detr.js"></script>
 <script src="mod_clip.js"></script>
+<script src="historias.js"></script>
+<script src="comparar.js"></script>
+<script src="links.js"></script>
 <script src="palavras.js"></script>
 <script src="boot.js"></script>
 </body>

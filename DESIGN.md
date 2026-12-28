@@ -85,6 +85,10 @@ Só no grupo “No paper” (`paper.js`): folha clara `#F4F6FB`, tinta `#1B1F2E`
 
 Alvo de clique: 24 px no mínimo com mouse; no celular, 36 px ou mais (44 px é o recomendado pelo Fluent: use no botão principal e no que for novo). O foco do teclado é o anel ciano de 2 px, em tudo.
 
+### Histórias e comparação
+
+História: um desenho por passo, no meio da folha, e uma caixa com título, até quatro frases, fórmula e analogia. Palpite em amarelo; certo em verde. Quem entra aos poucos usa a classe `sa`, só quando o passo muda. Comparação: a peça que muda leva a cor do modelo; a igual fica sem cor; a aberta, com borda amarela.
+
 ### Linha do tempo da conta (`#tempo`)
 
 | estado | botão | legenda |

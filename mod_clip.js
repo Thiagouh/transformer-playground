@@ -9,7 +9,7 @@
 
   W.novoModelo('clip', {
     nome: 'CLIP', ano: 2021, fam: 'os dois', cor: COR, faz: 'junta imagem e legenda', treinando: 'Aprendendo a juntar cada imagem com a sua legenda', cabecas: 2, S: { p: [1, 4], s: 1, h: 0, sel: 0 },
-    cria: () => R.clip(), dados: (net, S) => { const L = lote(S), gs = L.map((p, i) => fig(p, S.s + i)), I = net.imagens([gs[0]]), X = net.textos([leg(L[0])]), M = net.matriz(gs, L.map(leg)); return { L, gs, I, X, M, esc: net.escala() }; },
+    cria: () => R.clip(), dados: (net, S) => { const L = lote(S), gs = L.map((p, i) => fig(p, S.s + i)), I = net.imagens([gs[0]]), X = net.textos([leg(L[0])]), M = net.matriz(gs, L.map(leg)); return { L, gs, I, X, M, esc: net.escala() }; }, outra: sorte,
     chips(ch, c) { FO.forEach((n, f) => chip(ch, n, () => W.muda({ p: [f, c.S.p[1]] }), c.S.p[0] === f, IM)); CN.forEach((n, q) => chip(ch, leg([c.S.p[0], q])[2], () => W.muda({ p: [c.S.p[0], q] }), c.S.p[1] === q, HEX[q])); chip(ch, 'outra imagem', () => W.muda({ s: c.S.s + 1 })); },
 
     mapa(c) {

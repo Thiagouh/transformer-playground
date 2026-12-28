@@ -20,7 +20,7 @@
   // o que as telas recebem: a rede, o estado e as contas da entrada atual (refeitas só quando a entrada muda)
   const memo = (m, k, f) => { const ch = JSON.stringify(m.S, (_, v) => (v && v.foto) || v); if (m.memo.ch !== ch) m.memo = { ch }; return k in m.memo ? m.memo[k] : (m.memo[k] = f()); };
   function ctx() { const m = mod(); return { m, net: m.net, S: m.S, r: memo(m, 'r', () => m.dados(m.net, m.S)), muda: W.muda }; }
-  W.muda = o => { Object.assign(mod().S, o); if (document.body.dataset.scene === 'lab') K.draw(); else W.H.rerender(); };
+  W.muda = o => { Object.assign(mod().S, o); const s = document.body.dataset.scene; if (s === 'lab') K.draw(); else if (s === 'story') W.historia.render(); else W.H.rerender(); };
   const parte = k => { const m = mod(); return memo(m, k, () => m[k](ctx())); };
   W.mctx = ctx;
 
@@ -51,15 +51,19 @@
     };
     setTimeout(procura, 0);
   }
-  W.scenes.m_espera = { kind: 'espera', enter() { const m = mod(), { nome, o } = W.espera, vai = () => W.open(nome, o); if (pronto(m)) { setTimeout(vai, 0); return; } W.fly(W.view([0, 4, 0], 26, -0.4, 1.1), 1); treina(m, vai); }, leave() { vez++; $('#mespera').hidden = true; }, key(e) { if (e.key === 'Escape') { W.usaModelo('gpt'); return true; } return false; } };
+  W.scenes.m_espera = { kind: 'espera', enter() { const m = mod(), { nome, o } = W.espera, vai = () => W.open(nome, typeof o === 'function' ? o() : o); if (pronto(m)) { setTimeout(vai, 0); return; } W.fly(W.view([0, 4, 0], 26, -0.4, 1.1), 1); treina(m, vai); }, leave() { vez++; $('#mespera').hidden = true; }, key(e) { if (e.key === 'Escape') { W.usaModelo('gpt'); return true; } return false; } };
 
   // apaga o que estava guardado e treina outra vez, na mesma tela. O GPT tem o caminho dele (boot.js).
   W.treinaDeNovo = () => { const m = mod(); if (!m) { W.retreinaGPT(); return; } const nome = W.curName === 'm_espera' ? W.espera.nome : W.curName, o = Object.assign({}, W.curOpts); W.guarda.tira(m.id); vez++; m.net = null; m.memo = {}; W.espera = { nome, o }; W.hist = []; W.open('m_espera'); };
 
   /* ================= escolher o modelo e as seções ================= */
-  const CENA = { mapa: 'm_mapa', camadas: 'm_camadas', espaco: 'm_espaco', treino: 'm_treino', lab: 'm_lab', avancado: 'm_avancado' };
-  const abre = (nome, o = {}, guarda) => { if (!pronto(mod())) { W.espera = { nome, o }; W.hist = []; W.open('m_espera'); } else if (guarda && W.curName !== 'm_espera') W.push(nome, o); else W.open(nome, o); };
+  const CENA = { historia: 'm_historia', mapa: 'm_mapa', camadas: 'm_camadas', espaco: 'm_espaco', treino: 'm_treino', lab: 'm_lab', avancado: 'm_avancado' };
+  // o pode ser uma função, para quem chega por um link: o número da parada só se sabe com a rede treinada
+  const abre = (nome, o = {}, guarda) => { if (typeof o === 'function' && pronto(mod())) o = o(); if (!pronto(mod())) { W.espera = { nome, o }; W.hist = []; W.open('m_espera'); } else if (guarda && W.curName !== 'm_espera') W.push(nome, o); else W.open(nome, o); };
   W.abreSecao = (s, o = {}) => { const n = CENA[s]; if (s === 'faq') { W.faq(o.q); return; } if (s === 'mapa' && o.step == null) { if (W.curName !== n) { W.hist = []; abre(n, o); } return; } if (W.curName !== n || o.step != null || o.tab) abre(n, o, true); };
+  W.abreEm = (s, o) => abre(CENA[s], o); W.pronto = () => pronto(mod());
+  // nome de cada parada, na ordem dos passos (o passo 0 do mapa é a visão geral); espaço e treino não têm nome
+  W.paradas = s => (s === 'mapa' ? [''].concat(estacoes(parte('mapa')).map(q => q.id)) : s === 'camadas' ? parte('camadas').map(q => q.id) : null);
   W.usaModelo = (id, abrir = true) => {
     vez++; W.modelo = id; W.hist = []; document.body.dataset.modelo = id; const m = MODELOS[id] || GPT; $('#bqual b').textContent = innerWidth <= 640 && m.curto ? m.curto : m.nome; $('#bqual').style.setProperty('--c', m.cor); painel(false);
     $('#badge').textContent = m === GPT ? W.placaGPT : m.placa || '';
@@ -128,7 +132,7 @@
     get color() { return mod().cor; }, no2d: true, anda: true, passagem: true, title: c => { const M = parte('mapa'), s = estacoes(M)[c.k - 1]; return s ? s.nome : `${mod().nome}: o mapa inteiro`; },
     view: c => (c.k ? { th: -0.22, ph: 1.36 } : VG()),
     rail: c => '<div class="rk">O CAMINHO</div>' + it(0, c.k, 'Visão geral') + lista(estacoes(parte('mapa')), c.k, 1),
-    steps() { const M = parte('mapa'); return [{ txt: M.txt, tex: M.tex, ana: M.ana }].concat(estacoes(M).map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null, act: s.cap ? { label: 'Entrar nesta camada ▸', curto: 'Entrar ▸', fn: () => entra(s) } : null }))); },
+    steps() { const M = parte('mapa'); return [{ txt: M.txt, tex: M.tex, ana: M.ana, act: W.HISTORIAS[W.modelo] ? { label: 'Começar pela história ▸', curto: 'História ▸', fn: () => W.abreSecao('historia') } : null }].concat(estacoes(M).map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null, act: s.cap ? { label: 'Entrar nesta camada ▸', curto: 'Entrar ▸', fn: () => entra(s) } : null }))); },
     chips: ch => chips(ch, 'mapa', true), faq: c => { const s = estacoes(parte('mapa'))[c.k - 1]; return (s && s.faq) || mod().faq[0].id; },
     leave() { paraPulsos(); $('#ntodos').hidden = true; },
     // a montagem toca na primeira visita a cada modelo; depois o mapa já aparece pronto, e a linha do tempo serve para rever
@@ -363,6 +367,10 @@
       if (o.ln) o.ln.forEach((s, i) => tx(g, s, x - 7, y + (i + 0.5) * cs, { anchor: 'end', size: Math.min(13, cs * 0.6 / K.F()), mono: true, fill: o.sl === i ? '#FDE68A' : '#C9D3F5' })); if (o.cn) o.cn.forEach((s, j) => { const X = x + (j + 0.5) * cs, t = tx(g, s, X, y - 7, { anchor: 'start', size: Math.min(13, cs * 0.6 / K.F()), mono: true, fill: '#C9D3F5' }); if (s.length * 0.6 * Math.min(13 * K.F(), cs * 0.6) > cs - 3) t.setAttribute('transform', `rotate(${K.narrow() ? -90 : -55} ${X} ${y - 7})`); else t.setAttribute('text-anchor', 'middle'); }); return y + M.length * cs; },
     // fichas de palavras clicáveis; devolve o x do meio de cada uma e o y de baixo
     fichas(g, L, x, y, w, o = {}) { const F = K.F(), s = o.size || 15, X = []; let px = x, py = y, h = 38; L.forEach((t, i) => { const lw = Math.max(34, String(t).length * s * F * 0.61 + 20); if (px + lw > x + w && px > x) { px = x; py += h + (o.gy || 10); } const col = o.cor ? o.cor(i) : W.tokColor(i), b = K.tok(g, t, px + lw / 2, py, lw, { col, tcol: '#EAF0FF', fill: o.fundo ? o.fundo(i) : o.on && o.on(i) ? mix('#0D1430', col, 0.45) : '#0D1430', on: o.on && o.on(i), size: s, op: o.op ? o.op(i) : null }); if (o.click) K.click(b, () => o.click(i), o.dica ? o.dica(i) : String(t)); X.push([px + lw / 2, py, lw]); px += lw + 7; }); return { X, y: py + h }; },
+    // lente: uma faixa de 100% por ponto do caminho, dividida entre as classes. L = [{ nome, probs }]
+    lente(g, L, nomes, cores, x, y, w, o = {}) { const n = K.narrow(), rh = o.rh || 62, ty = n ? 9 : 11, alt = rh - (n ? 24 : 32); let px = x; nomes.forEach((s, i) => { box(g, px, y - 6, 12, 12, { fill: cores[i], rx: 3 }); tx(g, s, px + 18, y, { anchor: 'start', size: 13, fill: '#C9D3F5' }); px += 34 + s.length * 7.6 * K.F(); }); y += 18;
+      L.forEach((e, k) => { const yy = y + k * rh, q = el('g', {}, g), fim = k === L.length - 1; if (W.historia.fresco && document.body.dataset.scene === 'story') { q.classList.add('sa'); q.style.animationDelay = k * 260 + 'ms'; } tx(q, fim ? e.nome + ': a resposta' : e.nome, x, yy + ty, { anchor: 'start', size: 13.5, weight: 700, fill: fim ? '#EAF0FF' : '#8A94B8' }); if (o.lado) tx(q, o.lado[k], x + w, yy + ty, { anchor: 'end', size: 13.5, mono: true, fill: '#C9D3F5' });
+        let X = x; e.probs.forEach((p, i) => { el('title', {}, box(q, X, yy + ty * 2, Math.max(0.5, w * p - 2), alt, { fill: cores[i], rx: 4 })).textContent = `${e.nome}: ${nomes[i]} ${pct(p)}`; const s = pct(p); if (w * p > s.length * 9 * K.F() + 10) tx(q, s, X + w * p / 2 - 1, yy + ty * 2 + alt / 2, { size: 13.5, weight: 700, mono: true, fill: '#070B16' }); X += w * p; }); }); return y + L.length * rh; },
     barras: (g, L, x, y, w, o) => K.bars(g, L, x, y, w, o),
     // tabela "daqui × do artigo": linhas = [o quê, aqui, no artigo, igual?]
     tabela(ref, linhas, nota) {

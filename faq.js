@@ -8,6 +8,7 @@
 
   /* ---------- referência no canto: chamada de qualquer modo ---------- */
   const TITLES = (W.faqTitles = {});
+  W.duvida = () => cur; // a que está aberta
   W.faq = (id = 'qkv') => { if (W.curName === 'faq') W.open('faq', { q: id }); else W.push('faq', { q: id }); };
   W.faqPill = (id = 'qkv') => `<button class="faqpill" data-faq="${id}" title="Abrir em Dúvidas comuns">?<span>${esc(TITLES[id] || 'Dúvidas comuns')}</span></button>`;
   W.setFaqRef = id => { const b = $('#faqref'); if (!b) return; if (!id) { b.hidden = true; return; } b.innerHTML = `?<span>${esc(TITLES[id])}</span>`; b.setAttribute('aria-label', 'Dúvida: ' + TITLES[id]); b.title = TITLES[id]; b.dataset.faq = id; b.hidden = false; };
