@@ -230,6 +230,8 @@
     const rot = (nm, cs) => (nm ? { colLabels: nm, colRot: true, colSize: Math.min(0.34, cs * 0.7), colCol: () => '#C9D3F5' } : {}), lin = nm => (nm ? { rowLabels: nm, rowCol: '#C9D3F5' } : {});
     O.rot = rot; O.lin = lin;
     // cada pixel ou pedaço é uma célula colorida, sem número
+    // a foto inteira, com os pontos dela (não os 32 × 32 que a rede lê); grp aceita desenho por cima
+    O.foto = (px, o = {}) => { const lado = o.lado || 4, m = mv(range(8).map(() => range(8).map(() => 0)), Object.assign({ livre: true, cell: lado / 8, shape: false, special: () => ({ bg: '#0B1124', text: '' }) }, o)), t = new T3.CanvasTexture(P.telaDe(px)), q = new T3.Mesh(new T3.PlaneGeometry(lado, lado), new T3.MeshBasicMaterial({ map: t })); t.colorSpace = T3.SRGBColorSpace; q.position.z = 0.008; m.grp.add(q); return m; };
     O.imagem = (px, o = {}) => mv(px.map(r => r.map(v => (Array.isArray(v) ? v[0] + v[1] + v[2] : v))), Object.assign({ livre: true, cell: Math.min(0.5, 5 / px.length), special: (i, j) => ({ bg: '#' + P.corPx(px[i][j]).getHexString(), text: '' }) }, o));
     O.soma = (a, b, r, n, o = {}) => { if (F) [a, b, r] = [a, b, r].map(M => corta(M, 3, 8)); const cs = A.fitCell(a[0].length * 3, 34), m = [[a, n[0]], [b, n[1]], [r, n[2]]].map(([M, t], i) => mv(M, Object.assign({ title: t, cell: cs, hidden: i === 2, tcol: (o.cor || [])[i] }, i === 0 || a[0].length > 8 ? lin(o.nomes) : {}))); A.eqAuto(m, ['+', '=']); O.ms = C.animAdd(g, m[0], m[1], m[2]); return m; };
     // X vezes uma ou mais matrizes de pesos: pares = [[W, nome, saída, nome, cor]]

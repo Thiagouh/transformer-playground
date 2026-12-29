@@ -122,6 +122,7 @@ A base 3D que todos os modelos usam.
 | `core.js` | cena 3D, câmera, navegação entre cenas |
 | `palco.js` | luz, céu, chão, plataformas, quina dos blocos e brilhos; modo leve para aparelho lento |
 | `frame.js` | enquadramento automático e rótulos 3D sem sobreposição (ver `politica-3d.md`) |
+| `mao.js` | a mão que toca na foto: no 3D, numa conta e em SVG (`W.MAO`) |
 | `pecas3d.js` | peças 3D dos mapas: matriz, atenção, imagem, barras, placar (`W.P3`) |
 
 ### `js/gpt/`

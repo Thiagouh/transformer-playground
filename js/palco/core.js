@@ -442,7 +442,7 @@
   W.updateBack = () => {
     const h = W.hist[W.hist.length - 1], perto = parada(), s = 'Voltar ' + (h ? DESTINO[h.name.replace(/^m_/, '')] || 'à etapa' : perto ? 'à visão geral' : 'ao mapa'), tipo = document.body.dataset.scene;
     document.querySelectorAll('.fbackb').forEach(b => { b.querySelector('span').textContent = s.slice(7); b.setAttribute('aria-label', s); b.title = s + ' (Esc)'; });
-    $('#back').setAttribute('aria-label', s); $('#back').title = s + ' (Esc)';
+    $('#back span').textContent = s.toLowerCase(); $('#back').setAttribute('aria-label', s); $('#back').title = s + ' (Esc)';
     $('#back').hidden = !(tipo === 'dive' || tipo === 'map') || (/^(m_)?mapa$/.test(W.curName) && !h && !perto); // na visão geral, sem ter vindo de outro lugar, não há para onde voltar
   };
   W.toggleExplain = () => { W.S.explain = !W.S.explain; $('#info').setAttribute('aria-pressed', W.S.explain); document.body.classList.toggle('noexplain', !W.S.explain); $('#info').classList.toggle('on', W.S.explain); if (W.cur && W.cur.onExplain) W.cur.onExplain(); };

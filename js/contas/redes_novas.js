@@ -34,13 +34,13 @@
   // cada linha vezes as colunas da sua própria tabela: as notas de cada ponto contra as fichas de máscara da mesma pergunta
   function cadaUm(X, H, B, nx, nh) { const c = X.c, o = new T(X.r, nh, null, [X, H]); const f = g => { for (let b = 0; b < B; b++) for (let i = 0; i < nx; i++) for (let m = 0; m < nh; m++) g((b * nx + i), m, (b * nh + m)); }; f((i, m, h) => { let s = 0; for (let t = 0; t < c; t++) s += X.d[i * c + t] * H.d[h * c + t]; o.d[i * nh + m] = s; }); o.back = () => { const gx = X.G(), gh = H.G(); f((i, m, h) => { const g = o.g[i * nh + m]; if (g) for (let t = 0; t < c; t++) { gx[i * c + t] += g * H.d[h * c + t]; gh[h * c + t] += g * X.d[i * c + t]; } }); }; return o; }
 
-  const NM = 2, TIPOS = ['aqui', 'aqui não', 'canto 1', 'canto 2'];
+  const NM = 2, TIPOS = ['seu clique', 'isto não', 'canto 1', 'canto 2'];
   function sam(seed = 4, o = {}) {
     const d = o.d || 16, c = { d, H: 2, dh: d / 2, dff: 2 * d, ativ: 'gelu' }, cd = { d, H: 2, dh: d / 2, dff: 2 * d, ativ: 'relu', post: true, cruz: true }, k = criador(seed), rng = E.mulberry32(51), DU = 8;
     const net = { c, cd, GM, NM, We: k.mat(48, d, 0.12), P: k.mat(64, d, 0.15), enc: range(o.enc || 1).map(() => bloco(k, c)), lnf: ln(k, d), Et: k.mat(4, d, 0.4), Es: k.mat(1 + NM, d, 0.4), dec: range(2).map(() => bloco(k, cd)), volta: range(2).map(() => ({ p: atencaoDe(k, cd), ln: ln(k, d) })), Wu: k.mat(d, 4 * DU, 0.25), bu: k.vec(4 * DU, 0), H1: k.mat(d, d, 0.25), h1: k.vec(d, 0), H2: k.mat(d, DU, 0.25), h2: k.vec(DU, 0), I1: k.mat(d, d, 0.25), i1: k.vec(d, 0), I2: k.mat(d, NM, 0.2), i2: k.vec(NM, 0.5) };
-    // posição por ondas sorteadas: a mesma conta serve ao lugar dos pedaços e ao lugar do toque
+    // posição por ondas sorteadas: a mesma conta serve ao lugar dos pedaços e ao lugar do clique
     const G = range(d / 2).map(() => [0, 1].map(() => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng()) * (o.esc || 0.5)));
-    net.onda = (x, y) => { const a = G.map(w => 2 * Math.PI * ((2 * x - 1) * w[0] + (2 * y - 1) * w[1])); return a.map(Math.sin).concat(a.map(Math.cos)); };
+    net.sorteio = G; net.onda = (x, y) => { const a = G.map(w => 2 * Math.PI * ((2 * x - 1) * w[0] + (2 * y - 1) * w[1])); return a.map(Math.sin).concat(a.map(Math.cos)); };
     const PI = range(64).map(p => net.onda((p % 8 + 0.5) / 8, ((p >> 3) + 0.5) / 8)); net.PI = PI;
     net.pedacos = g => C.pedacos(g, 4);
     net.le = gs => { const B = gs.length, r = { e: AG.matmul(AG.constant(gs.flatMap(net.pedacos)), net.We) }; r.p = AG.gather(net.P, range(B).flatMap(() => range(64))); r.x = AG.add(r.e, r.p); let x = r.x; r.bl = net.enc.map(b => { const q = roda(x, b, { gr: grupos(B, 64) }); x = q.out; return q; }); r.mem = norma(x, net.lnf); return r; };

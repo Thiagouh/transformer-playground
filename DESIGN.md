@@ -76,6 +76,7 @@ Só no grupo “No paper” (`paper.js`): folha clara `#F4F6FB`, tinta `#1B1F2E`
 | Barra de cima | marca, frase, modos, `i` e `⋯`. A frase ocupa o que sobra; nunca passa por cima dos modos |
 | Seções | lado a lado acima de 1100 px. Até aí, ou no celular deitado, um botão com o nome da seção atual (“Laboratório ▾”) abre a lista das sete, cada uma com uma linha do que tem lá. Nenhuma seção fica escondida no `⋯`. Lista e menu abertos têm fundo cheio (`--painel`): o que está atrás não aparece por baixo do texto |
 | Título da aba | “Seção · Modelo · Transformer 3D”, para achar a aba, o favorito e a entrada do histórico |
+| Voltar | à esquerda, abaixo da barra, com o destino escrito (“← voltar ao mapa”), no mesmo lugar em todas as telas. Nunca entre o modelo e o título da parada: lá a seta parecia parte do nome. No celular, só a seta, na barra |
 | Barra de baixo | voltar, tocar, avançar, bolinhas, `⌖` (enquadrar), velocidade. Igual no mapa e nas cenas |
 | Bolinhas dos passos | mouse perto: as vizinhas crescem e se afastam (lente), sem a barra mudar de largura, e a dica mostra parte do modelo, nome, uma frase e os dois vizinhos. No toque: encostar, deslizar e soltar; soltar longe desiste. No teclado: um Tab para a barra, ← → procuram, Enter vai. Onde não cabem, o botão “6 / 46” abre a trilha na largura da tela. Com movimento reduzido, só a cor e a dica |
 | Cartão da estação (`#card`) | título, texto, analogia, fórmula e “Entrar nesta etapa”, que fica sempre visível |

@@ -2,7 +2,7 @@
 
 ## Fluent Emoji (`js/contas/figuras.js`)
 
-Imagens de [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji), pasta `assets/*/3D`, reduzidas.
+Imagens de [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji), pasta `assets/*/3D`, reduzidas. A mão que toca (`js/palco/mao.js`) vem de `assets/Backhand index pointing up/Default/Flat`.
 
 MIT License
 

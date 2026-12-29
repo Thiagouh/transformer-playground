@@ -16,6 +16,11 @@ const fotos = pastaDeFotos();
   await p.click('.wmodes [data-go=lab]'); await cena('lab'); assert.equal(await rotulo('#labback'), 'Voltar ao início'); await p.click('#labback'); assert.ok(await p.isVisible('#welcome')); ok('tela inicial → Laboratório → tela inicial');
   await p.click('#wmap'); await cena('mapa'); await p.waitForTimeout(1200); await p.evaluate(() => { for (let i = 0; i < 4; i++) document.querySelector('#next').click(); }); await p.waitForTimeout(300);
   const est = await p.evaluate(() => W.mapState.cur); assert.ok(est > 0);
+  for (const x of [0, 1]) { // com e sem o painel de explicação: o botão não encosta em nada, e no computador diz o destino
+    if (x) await p.evaluate(() => W.toggleExplain()); await p.waitForTimeout(500);
+    const q = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), b = document.querySelector('#back'), A = R(b); return { t: b.innerText.replace(/\s+/g, ' ').trim(), em: [...document.querySelectorAll('#home,#bqual,#dtitle,#rail,#faqref,#chips button,#narr')].filter(e => { const B = R(e); return B.width && A.left < B.right && A.right > B.left && A.top < B.bottom && A.bottom > B.top; }).map(e => e.id || e.className) }; });
+    assert.deepEqual(q.em, []); assert.equal(q.t, cel ? '←' : '← voltar à visão geral');
+  } await p.evaluate(() => W.toggleExplain()); ok('botão de voltar: livre, com o destino escrito');
   for (const [s, id] of [['lab', '#labback'], ['avancado', '#labback'], ['treino', '#back'], ['espaco', '#back'], ['camadas', '#back'], ['faq', '#fback']]) {
     await nav(s); await cena(s); assert.equal(await rotulo(id), 'Voltar ao mapa'); await p.waitForTimeout(300); if (/lab|ava/.test(s)) await foto(s); await p.click(id); await cena('mapa'); assert.equal(await p.evaluate(() => W.mapState.cur), est, s);
   } ok('mapa → cada seção → mapa, na mesma estação');
