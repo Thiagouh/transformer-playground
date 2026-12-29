@@ -640,6 +640,7 @@ html.mobile #topbar #sent,html.mobile #sent{font-size:var(--t-corpo)} /* evita o
 #badge{left:auto;right:var(--margem);text-align:right}
 #dnote{left:var(--margem)}#dnote[hidden]{display:none}
 .hud.br.hint{display:none}
+@media (min-width:1700px){.dive-only.tc{width:max-content;max-width:62vw}}
 @media (min-width:1700px){.hud.br.hint{display:block;bottom:56px;max-width:calc(50vw - 330px);text-align:right;font-size:var(--t-legenda);color:var(--legenda)}}
 @media (max-width:1100px){#legend,#badge,#dnote{display:none}}
 #insetbox{width:min(300px,30vw);height:min(236px,33vh)}
@@ -964,7 +965,7 @@ body:not(.noexplain) #dtitle{display:none!important}
 #card .cd{margin-bottom:var(--e-8)}
 #rail .ri{padding-block:var(--e-4)}
 /* a barra de baixo, a legenda e o crédito do treino não se tocam */
-#legend,#badge,#dnote{max-width:calc(50vw - 410px)}
+#legend,#badge,#dnote{max-width:calc(50vw - 330px)}
 @media (max-width:640px){
   .nav{padding-block:var(--e-4)}
   #narr{gap:var(--e-6)}
@@ -1059,6 +1060,7 @@ body[data-name=comparar] .sentbox{display:none} /* aqui não há frase: a compar
 body.comlugar #badge{display:none}
 @media (min-width:1700px){body[data-name$=espaco].comlugar .hud.br.hint{right:calc(var(--margem) + 368px);bottom:var(--margem);max-width:calc(50vw - 690px)}}
 body[data-name$=camadas].comlugar .hud.br.hint{display:none}
+body.muitas .hud.br.hint{display:none} /* a barra comprida chega até onde a dica fica */
 @media (max-width:1849px){body.comlugar .hud.br.hint{display:none}}
 /* sem largura para o canto de baixo, ele vira uma tira logo abaixo dos botões do alto */
 @media (max-width:1279px),(max-height:500px) and (orientation:landscape){

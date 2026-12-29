@@ -206,3 +206,27 @@ Skills: `impeccable` (critique, polish), `web-design-guidelines`, `break-ui`, `c
 | próxima palavra: 30 barras, quase todas sem altura, e a segunda escondida | as 12 mais prováveis, mais largas, com nome legível |
 | Laboratório do ViT, “Embaralhar”: abria com as duas imagens iguais | abre já embaralhado |
 | crédito do treino por cima dos atalhos em tela larga | um acima do outro |
+
+## Revisão com todas as skills: Swin, DETR, SAM, DiT, CLIP e LLaVA (2026-12-29)
+
+Mesmo método, nos seis outros modelos de visão.
+
+| antes | depois |
+|---|---|
+| “5,4” e “pedaço 6” sem dizer que pedaço era | miniatura do pedaço nas contas e no Espaço, como no ViT |
+| Espaço do Swin, do SAM e do LLaVA: dezenas de bolinhas sem nome | os pedaços da figura aparecem como miniaturas (`selo`) |
+| nome escondido atrás de uma bolinha | o nome fica na frente |
+| nome empurrado para fora da tela no celular, ao desviar de outro | o desvio respeita a borda |
+| DiT, “Rede densa”: 128 linhas empurravam a câmera e o “entrar” ficava minúsculo | tabela de mais de 64 linhas tem altura limitada |
+| “cada pedaço é tratada sozinha” | concordância segue o nome da peça |
+| LLaVA: “cabeça 2” caía para outra linha com espaço sobrando | os botões usam a largura da tela |
+| DETR: dica de atalhos por baixo da barra comprida | a dica some quando a barra é longa |
+
+## Revisão com todas as skills: BERT, Transformer de 2017, Mixtral e Whisper (2026-12-29)
+
+| antes | depois |
+|---|---|
+| Transformer de 2017, “Sem posição”: abria na ordem certa, sem nada para ver | abre com duas palavras trocadas |
+| Treino do Whisper, “A luz aprende a andar”: faixa fina, quase ilegível no celular | linhas altas, com a palavra legível (`alto`, em `P.att`) |
+
+As outras telas destes quatro foram olhadas e ficaram como estavam. Não testado: celular físico, Safari e Firefox.
