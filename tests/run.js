@@ -1,10 +1,10 @@
 /* Testes do motor matemático. Rodar com:  node tests/run.js */
 'use strict';
 const assert = require('node:assert/strict');
-const E = require('../engine.js');
-const AG = require('../autograd.js');
-const M = require('../model.js');
-const UI = require('../logic.js');
+const E = require('../js/contas/engine.js');
+const AG = require('../js/contas/autograd.js');
+const M = require('../js/contas/model.js');
+const UI = require('../js/contas/logic.js');
 
 let pass = 0, fail = 0;
 function test(name, fn) { try { fn(); pass++; console.log('  ✓', name); } catch (e) { fail++; console.log('  ✗', name, '\n     ', e.message); } }
@@ -159,7 +159,7 @@ test('touchpad, pinça e roda do mouse não se confundem', () => {
 });
 
 console.log('Modo Avançado (nets.js)');
-const N = require('../nets.js');
+const N = require('../js/contas/nets.js');
 const sum = a => a.reduce((x, y) => x + y, 0), frases = M.trainingPairs(M.corpus('mini').join('\n'));
 test('RoPE: empurrar as duas palavras juntas não muda a nota', () => { const q = [0.7, -1.2], k = [0.3, 0.9]; [1, 5, 20].forEach(a => close(E.dot(E.rope2(q, a + 2, 1), E.rope2(k, a, 1)), E.dot(E.rope2(q, 2, 1), k), 1e-9)); });
 test('quantização: erro de no máximo meio degrau, e 8 bits quase não mudam o modelo', () => {
@@ -205,7 +205,7 @@ test('fatia do erro: passa pelo modelo final, e o caminho volta a ser o modelo c
 });
 
 console.log('Vocabulário grande e treino em lote');
-const VOC = require('../vocab.js');
+const VOC = require('../js/contas/vocab.js');
 test('vocabulário: centenas de palavras, sem repetir, e as 30 do mini nos mesmos lugares', () => { assert.ok(M.VOCAB.length > 500); assert.equal(new Set(M.VOCAB).size, M.VOCAB.length); assert.equal(M.CFG.V, 30); M.VOCAB_EMB.forEach((v, i) => assert.equal(M.VOCAB[i], v[0])); });
 test('toda palavra aparece no treino pelo menos 3 vezes', () => { const n = {}; M.treino('medio').forEach(p => p.x.concat(p.y[p.y.length - 1]).forEach(i => { n[i] = (n[i] || 0) + 1; })); const poucas = M.VOCAB.filter((w, i) => i && (n[i] || 0) < 3); assert.deepEqual(poucas, []); });
 test('toda frase cabe no contexto, só tem palavras conhecidas e não repete palavra seguida', () => M.treino('medio').forEach(p => { assert.ok(p.x.length <= M.CFG.T, p.text); assert.equal(p.unknown.length, 0, p.text); assert.ok(!/(^| )(\S+) \2( |$)/.test(p.text), p.text); }));
@@ -229,7 +229,7 @@ test('curva de erro de um peso: o fundo achado é o da curva, e o ponto não é 
   assert.ok(UI.vale(curva(1.02, x => x * x)).perto); assert.ok(UI.vale(curva(9, x => x * x)).borda); assert.ok(UI.vale(curva(1.33, x => x * x / 1000)).flat);
 });
 test('amostra do treino passa pela lista inteira', () => { const a = UI.espalha([...Array(4000).keys()], 512); assert.equal(new Set(a).size, 512); assert.ok(a[0] === 0 && a[511] > 3980); assert.equal(UI.espalha([1, 2], 5).length, 2); });
-test('erro em lote = erro pelo forward completo', () => { const m = M.randomModel(2, 'medio'), b = M.treino('medio').slice(0, 6); let s = 0, n = 0; b.forEach(p => { const t = E.forward(m, p.x); p.y.forEach((y, i) => { s -= Math.log(t.probs[i][y]); n++; }); }); close(require('../nets.js').lossOf(m, b, {}), s / n, 1e-9); });
+test('erro em lote = erro pelo forward completo', () => { const m = M.randomModel(2, 'medio'), b = M.treino('medio').slice(0, 6); let s = 0, n = 0; b.forEach(p => { const t = E.forward(m, p.x); p.y.forEach((y, i) => { s -= Math.log(t.probs[i][y]); n++; }); }); close(require('../js/contas/nets.js').lossOf(m, b, {}), s / n, 1e-9); });
 test('linhas mostradas: as da frase sempre entram, sem repetir e na ordem da tabela', () => { const r = UI.pickRows(549, [500, 3, 0, 3], [7, 900, 8, 9, 10], 6); assert.deepEqual(r, [0, 3, 7, 8, 9, 500]); assert.equal(UI.pickRows(30, [1], [], 30).length, 30); assert.equal(UI.pickRows(549, [], [], 10).length, 10); });
 test('o modelo médio aprende o que cada um faz', () => {
   const Z = M.SIZES.medio, pares = M.treino('medio'), P = AG.toTensors(M.randomModel(7, 'medio')), opt = new AG.Optimizer(AG.paramList(P, E.DEFAULT_FLAGS), { lr: Z.lr, wd: 0.01 }), rng = E.mulberry32(5);

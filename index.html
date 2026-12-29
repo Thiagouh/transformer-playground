@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="world.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/world.css">
 <script>
 window.MathJax = {
   loader: { load: ['[tex]/color'] },
@@ -23,7 +23,7 @@ window.MathJax = {
   startup: { typeset: false, pageReady: () => MathJax.startup.defaultPageReady().then(() => dispatchEvent(new Event('mathjax-ready'))) }
 };
 </script>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" onerror="var s=document.createElement('script');s.src='mathjax/tex-svg.js';document.head.appendChild(s)"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" onerror="var s=document.createElement('script');s.src='vendor/mathjax/tex-svg.js';document.head.appendChild(s)"></script>
 </head>
 <body data-scene="map">
 <canvas id="world" role="img" aria-label="Cena 3D do Transformer. O conteúdo de cada etapa também está no texto ao lado e nas páginas 2D."></canvas>
@@ -277,51 +277,51 @@ window.MathJax = {
 <div id="legend" class="hud lg map-only"><i style="background:#F97316"></i>positivo <i style="background:#3B82F6"></i>negativo <span>· cubo = número · coluna = palavra</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>window.THREE || document.write('<script src="three.min.js"><\/script>')</script>
-<script src="logic.js"></script>
-<script src="engine.js"></script>
-<script src="autograd.js"></script>
-<script src="vocab.js"></script>
-<script src="model.js"></script>
-<script src="nets.js"></script>
-<script src="core.js"></script>
-<script src="palco.js"></script>
-<script src="guarda.js"></script>
-<script src="frame.js"></script>
-<script src="map.js"></script>
-<script src="dives.js"></script>
-<script src="dentro.js"></script>
-<script src="extra.js"></script>
-<script src="treino.js"></script>
-<script src="layers.js"></script>
-<script src="story.js"></script>
-<script src="faq.js"></script>
-<script src="lv.js"></script>
-<script src="lab.js"></script>
-<script src="avancado.js"></script>
-<script src="tipos3d.js"></script>
-<script src="paper.js"></script>
-<script src="figuras.js"></script>
-<script src="cenas.js"></script>
-<script src="redes.js"></script>
-<script src="redes_novas.js"></script>
-<script src="pecas3d.js"></script>
-<script src="modelos.js"></script>
-<script src="mod_bert.js"></script>
-<script src="mod_original.js"></script>
-<script src="mod_mixtral.js"></script>
-<script src="mod_vit.js"></script>
-<script src="mod_swin.js"></script>
-<script src="mod_detr.js"></script>
-<script src="mod_sam.js"></script>
-<script src="mod_dit.js"></script>
-<script src="mod_whisper.js"></script>
-<script src="mod_clip.js"></script>
-<script src="mod_llava.js"></script>
-<script src="historias.js"></script>
-<script src="comparar.js"></script>
-<script src="links.js"></script>
-<script src="palavras.js"></script>
-<script src="boot.js"></script>
+<script>window.THREE || document.write('<script src="vendor/three.min.js"><\/script>')</script>
+<script src="js/contas/logic.js"></script>
+<script src="js/contas/engine.js"></script>
+<script src="js/contas/autograd.js"></script>
+<script src="js/contas/vocab.js"></script>
+<script src="js/contas/model.js"></script>
+<script src="js/contas/nets.js"></script>
+<script src="js/palco/core.js"></script>
+<script src="js/palco/palco.js"></script>
+<script src="js/site/guarda.js"></script>
+<script src="js/palco/frame.js"></script>
+<script src="js/gpt/map.js"></script>
+<script src="js/gpt/dives.js"></script>
+<script src="js/gpt/dentro.js"></script>
+<script src="js/gpt/extra.js"></script>
+<script src="js/gpt/treino.js"></script>
+<script src="js/gpt/layers.js"></script>
+<script src="js/gpt/story.js"></script>
+<script src="js/gpt/faq.js"></script>
+<script src="js/gpt/lv.js"></script>
+<script src="js/gpt/lab.js"></script>
+<script src="js/gpt/avancado.js"></script>
+<script src="js/gpt/tipos3d.js"></script>
+<script src="js/gpt/paper.js"></script>
+<script src="js/contas/figuras.js"></script>
+<script src="js/contas/cenas.js"></script>
+<script src="js/contas/redes.js"></script>
+<script src="js/contas/redes_novas.js"></script>
+<script src="js/palco/pecas3d.js"></script>
+<script src="js/modelos/modelos.js"></script>
+<script src="js/modelos/mod_bert.js"></script>
+<script src="js/modelos/mod_original.js"></script>
+<script src="js/modelos/mod_mixtral.js"></script>
+<script src="js/modelos/mod_vit.js"></script>
+<script src="js/modelos/mod_swin.js"></script>
+<script src="js/modelos/mod_detr.js"></script>
+<script src="js/modelos/mod_sam.js"></script>
+<script src="js/modelos/mod_dit.js"></script>
+<script src="js/modelos/mod_whisper.js"></script>
+<script src="js/modelos/mod_clip.js"></script>
+<script src="js/modelos/mod_llava.js"></script>
+<script src="js/modelos/historias.js"></script>
+<script src="js/modelos/comparar.js"></script>
+<script src="js/site/links.js"></script>
+<script src="js/gpt/palavras.js"></script>
+<script src="js/site/boot.js"></script>
 </body>
 </html>

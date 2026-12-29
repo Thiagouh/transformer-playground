@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), ler = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const semNota = s => s.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' ')).replace(/@font-face\{[^}]*\}/g, '');
-const tokens = semNota(ler('tokens.css')), css = semNota(ler('world.css')), erros = [];
+const tokens = semNota(ler('css/tokens.css')), css = semNota(ler('css/world.css')), erros = [];
 const T = {}; for (const [, n, v] of tokens.matchAll(/--([\w-]+):([^;}]+)/g)) if (!(n in T)) T[n] = v.trim();
 
 // exceções descritas no DESIGN.md: letra de desenho, ícone feito de caractere, contorno de número e foco na folha clara
@@ -24,7 +24,7 @@ const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) 
 const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 for (const t of ['titulo', 'texto', 'texto-2', 'apoio', 'legenda', 'acao', 'dica', 'aviso', 'aviso-texto']) for (const f of ['fundo', 'painel', 'campo']) { const r = contraste(T[t], T[f]); if (r < 4.5) erros.push(`contraste --${t} sobre --${f}: ${r.toFixed(2)}`); }
 for (const f of ['acao', 'atencao', 'dica', 'norma']) { const r = contraste(T.tinta, T[f]); if (r < 4.5) erros.push(`contraste --tinta sobre --${f}: ${r.toFixed(2)}`); }
-const col = ler('core.js').match(/W\.COL = \{([^}]+)\}/)[1], COL = Object.fromEntries([...col.matchAll(/(\w+): '(#\w+)'/g)].map(m => [m[1], m[2]]));
+const col = ler('js/palco/core.js').match(/W\.COL = \{([^}]+)\}/)[1], COL = Object.fromEntries([...col.matchAll(/(\w+): '(#\w+)'/g)].map(m => [m[1], m[2]]));
 for (const [a, b] of [['q', 'query'], ['k', 'key'], ['v', 'value'], ['att', 'atencao'], ['mlp', 'mlp'], ['res', 'residual'], ['param', 'parametro'], ['act', 'ativacao'], ['pos', 'posicao'], ['norm', 'norma'], ['logit', 'logits'], ['neg', 'aviso']]) if (COL[a] !== T[b]) erros.push(`W.COL.${a} (${COL[a]}) difere de --${b} (${T[b]})`);
 const h = ler('index.html'); if (h.indexOf('tokens.css') < 0 || h.indexOf('tokens.css') > h.indexOf('world.css')) erros.push('index.html: tokens.css precisa vir antes de world.css');
 

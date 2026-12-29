@@ -21,7 +21,7 @@ Não copiamos do Fluent: a letra de 10 px (o nosso mínimo é 12), Segoe UI, os 
 
 ## Tokens
 
-**Ficam só em [`tokens.css`](tokens.css).** O `world.css` usa `var(--…)`; valor solto é reprovado por `node tests/design.js`. Precisa de um valor que não existe? Use o vizinho. Se nenhum servir, acrescente o token aqui e lá, com o motivo.
+**Ficam só em [`tokens.css`](css/tokens.css).** O `world.css` usa `var(--…)`; valor solto é reprovado por `node tests/design.js`. Precisa de um valor que não existe? Use o vizinho. Se nenhum servir, acrescente o token aqui e lá, com o motivo.
 
 | grupo | tokens |
 |---|---|
