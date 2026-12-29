@@ -88,6 +88,7 @@ Erros que já aconteceram, para não repetir:
 - Erro do modelo medido só na vitrine (`M.corpus()`): no médio e no grande ela é uma parte mínima do treino, e o fundo do vale sai do lugar. Para curva de erro, use `W.L.espalha(M.treino(), 512)`, em fatias. E o ponto fica onde o treino o deixou: nunca empurre para o fundo.
 - Número mostrado como um cubo sozinho com o valor em cima: não explica nada. Mostre a tabela dele, a posição numa régua e o que o formou.
 - `setTimeout` que toca algo depois: guarde a senha de `TPL.turn()` e confira antes de agir.
+- Bolinha que ainda voa quando o destaque já foi para a conta seguinte: o passo tem de durar mais que o voo. Se não couber, preencha a casa junto com o destaque, sem bolinha (`animMatmul`).
 - Atalho de teclado (Espaço, Enter, setas): não pode roubar a tecla de um botão focado.
 - Texto novo em SVG: teste com 1 e 8 palavras e no modelo grande, que tem 12 números por palavra.
 
@@ -110,6 +111,7 @@ node tests/lugar.js                                                  # Mapa, Cam
 node tests/pistas.js                                                 # uma pista por cabeça na atenção do mapa, e o clique que escolhe a cabeça (aceita --celular e nomes)
 node tests/enquadrar.js                                              # o botão ⌖ devolve o quadro depois de mover a câmera (aceita --celular e nomes)
 node tests/tempo.js                                                  # linha do tempo da conta: pausar, voltar e adiantar dão o quadro certo (aceita nomes)
+node tests/bolinhas.js                                               # nas multiplicações, destaque, bolinhas e casa preenchida no mesmo passo (aceita --celular e nomes)
 node tests/fps.js vit --so camadas                                    # quadros por segundo com a animação tocando; compare com --antes (não rode outro teste junto)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera
 node tests/celular.js                                                # toques no celular, tabela inteira, modelo guardado

@@ -59,7 +59,7 @@
         W.grid.visible = def.grid !== false; W.gridWanted = def.grid !== false; stopPlay();
         const ctx = Object.assign({}, o, { l: o.layer || 0, final: !!o.final, norm2: !!o.norm2 });
         if (o.tok != null) W.S.tok = o.tok; if (o.head != null) W.S.head = o.head;
-        D = { name, def, k: o.step || 0, ctx, refaz() { if (def.beforeRender) def.beforeRender(); desenha(true); }, repete: () => W.H.replay(), para: stopPlay }; TL = D;
+        D = { name, def, k: o.step || 0, ctx, refaz() { if (def.beforeRender) def.beforeRender(); D.mesmo = true; try { desenha(true); } finally { D.mesmo = false; } }, repete: () => W.H.replay(), para: stopPlay }; TL = D;
         W.curStep = () => (D ? D.k : 0);
         if (def.enter) def.enter(ctxFull());
         W.C.touched = false; render(true);
@@ -655,5 +655,5 @@
       W.note(`${fora.length && k >= 1 ? `com nome: ${visiveis.size} das ${Em.length - 1} palavras · ` : ''}${shrink > 1 ? `h desenhada ${fmt(shrink, 1)}× menor · ` : ''}projeção linear ${h.length}D → 3D · os produtos escalares são calculados em ${h.length}D`);
     },
   });
-  W.dive = dive; W.H = { grow, moveArrow, pop, txt, linProj, axes3, pm, vec, wq, plane2D, hull, polygon, stepTo, rerender: () => D && render(false), refaz: () => D && render(true), /* a rede desta cena acabou de treinar: redesenha tudo, com botões e câmera */ replay: () => { if (D) { if (D.def.beforeRender) D.def.beforeRender(); desenha(true); montaTempo(); } }, get D() { return D; } };
+  W.dive = dive; W.H = { grow, moveArrow, pop, txt, linProj, axes3, pm, vec, wq, plane2D, hull, polygon, stepTo, rerender: () => D && render(false), refaz: () => D && render(true), /* a rede desta cena acabou de treinar: redesenha tudo, com botões e câmera */ replay: () => { if (D) { D.refaz(); montaTempo(); } }, get D() { return D; } };
 })();
