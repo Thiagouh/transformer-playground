@@ -12,7 +12,8 @@
   const POS = new T3.Color('#F97316'), NEG = new T3.Color('#3B82F6'), DARK = new T3.Color('#1A2340');
   W.DARK = DARK;
   W.valColor = (v, range) => { if (!Number.isFinite(v)) return new T3.Color('#3a0d16'); const t = Math.min(1, Math.abs(v) / (range || 1)); return DARK.clone().lerp(v >= 0 ? POS : NEG, 0.15 + 0.85 * Math.sqrt(t)); };
-  W.fmt = (x, d = 2) => E.fmt(x, d);
+  W.fmt = (x, d = 2) => E.fmt(x, d).replace('.', ','); // número na tela: vírgula, como se escreve em português
+  W.virgula = tex => tex.replace(/(\d),(?=\d)/g, '$1{,}'); // no LaTeX, a vírgula solta ganharia um espaço
   W.tokColor = i => ['#22D3EE', '#F59E0B', '#34D399', '#F472B6', '#A78BFA', '#FB923C', '#60A5FA', '#FACC15'][i % 8];
 
   /* ---------- movimento ---------- */
@@ -343,6 +344,7 @@
 
   /* ---------- LaTeX ---------- */
   W.tex = (el, tex) => {
+    if (tex) tex = W.virgula(tex);
     el.dataset.tex = tex;
     if (!tex) { el.replaceChildren(); return; }
     if (window.MathJax && MathJax.tex2svgPromise) MathJax.tex2svgPromise(tex, { display: true }).then(n => { if (el.dataset.tex !== tex) return; n.removeAttribute('tabindex'); n.setAttribute('role', 'img'); n.setAttribute('aria-label', 'fórmula: ' + tex); el.replaceChildren(n); W.texFit(el); }) // a fórmula não é um botão: sai da ordem do Tab e ganha um nome
@@ -370,6 +372,8 @@
   // palavra fora do vocabulário → palavra do vocabulário mais parecida (sem acento ou até 1-2 letras de diferença); '' = remover; null = nenhuma
   // texto de página com índice de verdade em “W_Q”: num elemento, ou como HTML (o texto já vem pronto para a página)
   W.poeTexto = (e, s) => { const L = W.L.indices(s == null ? '' : s); if (L.length < 2) { e.textContent = s; return; } e.replaceChildren(...L.map(([q, baixo]) => { if (!baixo) return document.createTextNode(q); const b = document.createElement('sub'); b.textContent = q; return b; })); };
+  // o mesmo num <text> de SVG, onde <sub> não aparece: a letra desce num tspan, e a seguinte volta à linha
+  W.poeSvg = (t, s) => { const L = W.L.indices(s == null ? '' : s), fs = +t.getAttribute('font-size') || 14; let desceu = 0; t.textContent = ''; if (L.length < 2) { t.textContent = s; return; } L.forEach(([q, baixo]) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'), dy = baixo ? fs * 0.25 : 0; e.textContent = q; if (baixo) e.setAttribute('font-size', fs * 0.72); if (dy !== desceu) e.setAttribute('dy', dy - desceu); desceu = dy; t.appendChild(e); }); };
   W.indiceHtml = s => W.L.indices(s).map(([q, baixo]) => (baixo ? `<sub>${q}</sub>` : q)).join('');
   W.esc = w => String(w).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const plain = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '');

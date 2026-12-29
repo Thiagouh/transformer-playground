@@ -27,6 +27,7 @@
   // fórmula em LaTeX dentro do desenho. Sem o MathJax ainda, reserva o lugar: a folha é redesenhada quando ele chega
   const cacheTex = {};
   function formula(g, tex, x, y, w, size = 17) {
+    tex = W.virgula(tex);
     const em = size * K.F(); let s = cacheTex[tex];
     if (!s && window.MathJax && MathJax.tex2svg) { try { s = MathJax.tex2svg(tex, { display: true }).querySelector('svg'); cacheTex[tex] = s; } catch (e) { s = null; } }
     if (!s) return y + em * 2.4;

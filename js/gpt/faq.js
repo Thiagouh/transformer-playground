@@ -16,7 +16,7 @@
 
   /* ---------- SVG ---------- */
   function el(tag, a = {}, p) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
-  function tx(p, s, x, y, o = {}) { const t = el('text', Object.assign({ x, y, 'text-anchor': o.anchor || 'middle', 'dominant-baseline': 'middle', fill: o.fill || '#C9D3F5', 'font-size': o.size || 14, 'font-weight': o.weight || 500, 'font-family': o.mono ? 'JetBrains Mono, monospace' : 'Inter, sans-serif' }), p); t.textContent = s; return t; }
+  function tx(p, s, x, y, o = {}) { const t = el('text', Object.assign({ x, y, 'text-anchor': o.anchor || 'middle', 'dominant-baseline': 'middle', fill: o.fill || '#C9D3F5', 'font-size': o.size || 14, 'font-weight': o.weight || 500, 'font-family': o.mono ? 'JetBrains Mono, monospace' : 'Inter, sans-serif' }), p); W.poeSvg(t, String(s)); return t; }
   function arrow(p, x0, y0, x1, y1, col, w = 3, op = 1) {
     const id = 'ah' + col.slice(1); if (!p.querySelector('#' + id)) { const d = el('defs', {}, p), m = el('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 11, markerHeight: 11, markerUnits: 'userSpaceOnUse', orient: 'auto' }, d); el('path', { d: 'M0 0 L10 5 L0 10 z', fill: col }, m); }
     const len = Math.hypot(x1 - x0, y1 - y0); if (len < 1) return null;
@@ -74,7 +74,7 @@
       const y = 45 + k * 90; el('path', { d: `M 240 135 C 300 135, 300 ${y}, 360 ${y}`, stroke: col, 'stroke-width': 2.5, fill: 'none' }, s);
       el('rect', { x: 360, y: y - 22, width: 92, height: 44, rx: 10, fill: col + '22', stroke: col }, s); tx(s, '× W_' + n, 406, y, { fill: col, size: 14, weight: 700, mono: true });
       arrow(s, 452, y, 500, y, col, 2.5);
-      tx(s, `${n} = (${v.map(z => fmt(z, 2)).join(', ')})`, 512, y - 10, { anchor: 'start', fill: col, size: 15, weight: 700, mono: true });
+      tx(s, `${n} = (${v.map(z => fmt(z, 2)).join('; ')})`, 512, y - 10, { anchor: 'start', fill: col, size: 15, weight: 700, mono: true });
       tx(s, d, 512, y + 12, { anchor: 'start', fill: '#C9D3F5', size: 13 }); });
     tx(s, `números reais: bloco 1, cabeça ${c.h + 1}`, 860, 258, { anchor: 'end', fill: '#7D88AF', size: 11 });
     return s;
@@ -105,24 +105,24 @@
     // plano 1: K e Q
     const lab = j => `${c.words[j]}`;
     c.words.forEach((w, j) => { const [x, y] = tip(cx1, hd.K[j], s1), on = vis(j);
-      vec(g1, cx1, cy, x, y, on ? C.k : '#5A4A25', on ? 2 + (st >= 1 ? A[j] * 6 : 0) : 1.5, on ? 1 : 0.45, { key: 'k' + j, row: j, col: on ? C.k : '#7A6A40', lines: on ? [`k “${w}” = (${hd.K[j].map(v => fmt(v, 2)).join(', ')})`, `q·k = ${fmt(S[j], 2)}   ÷√${c.cfg.dh} = ${fmt(Ss[j], 2)}`, st >= 1 ? `atenção: ${Math.round(A[j] * 100)}%` : 'quanto maior q·k, mais atenção'] : [`k “${w}”: palavra futura`, 'não pode ser olhada (−∞ → 0%)'] }); });
-    const [qx, qy] = tip(cx1, hd.Q[i], s1); vec(g1, cx1, cy, qx, qy, C.q, 4.5, 1, { key: 'q', col: C.q, lines: [`q “${c.words[i]}” = (${hd.Q[i].map(v => fmt(v, 2)).join(', ')})`, 'a pergunta: comparada com cada k'] });
+      vec(g1, cx1, cy, x, y, on ? C.k : '#5A4A25', on ? 2 + (st >= 1 ? A[j] * 6 : 0) : 1.5, on ? 1 : 0.45, { key: 'k' + j, row: j, col: on ? C.k : '#7A6A40', lines: on ? [`k “${w}” = (${hd.K[j].map(v => fmt(v, 2)).join('; ')})`, `q·k = ${fmt(S[j], 2)}   ÷√${c.cfg.dh} = ${fmt(Ss[j], 2)}`, st >= 1 ? `atenção: ${Math.round(A[j] * 100)}%` : 'quanto maior q·k, mais atenção'] : [`k “${w}”: palavra futura`, 'não pode ser olhada (−∞ → 0%)'] }); });
+    const [qx, qy] = tip(cx1, hd.Q[i], s1); vec(g1, cx1, cy, qx, qy, C.q, 4.5, 1, { key: 'q', col: C.q, lines: [`q “${c.words[i]}” = (${hd.Q[i].map(v => fmt(v, 2)).join('; ')})`, 'a pergunta: comparada com cada k'] });
     el('circle', { cx: cx1, cy, r: 3.5, fill: '#EAF0FF' }, s);
     vlab(L1, `q ${c.words[i]}`, qx, qy, C.q, [hd.Q[i][0], -hd.Q[i][1]], 'q');
     const order1 = c.words.map((_, j) => j).sort((a2, b2) => (vis(b2) ? A[b2] : -1) - (vis(a2) ? A[a2] : -1));
     order1.forEach(j => { const [x, y] = tip(cx1, hd.K[j], s1), on = vis(j); vlab(L1, 'k ' + lab(j) + (on ? '' : ' ·futuro'), x, y, on ? C.k : '#7A6A40', [hd.K[j][0], -hd.K[j][1]], 'k' + j); });
     // plano 2: V
     c.words.forEach((w, j) => { const on = vis(j), [x, y] = tip(cx2, hd.V[j], s2);
-      vec(g2, cx2, cy, x, y, on ? C.v : '#1F4A3A', 2, st >= 2 ? 0.25 : on ? 1 : 0.4, { key: 'v' + j, row: j, col: on ? C.v : '#2E5A4A', lines: [`v “${w}” = (${hd.V[j].map(v => fmt(v, 2)).join(', ')})`, on ? (st >= 1 ? `entra com peso ${Math.round(A[j] * 100)}%` : 'o conteúdo que essa palavra entrega') : 'palavra futura: peso 0%'] });
+      vec(g2, cx2, cy, x, y, on ? C.v : '#1F4A3A', 2, st >= 2 ? 0.25 : on ? 1 : 0.4, { key: 'v' + j, row: j, col: on ? C.v : '#2E5A4A', lines: [`v “${w}” = (${hd.V[j].map(v => fmt(v, 2)).join('; ')})`, on ? (st >= 1 ? `entra com peso ${Math.round(A[j] * 100)}%` : 'o conteúdo que essa palavra entrega') : 'palavra futura: peso 0%'] });
       if (st < 2) vlab(L2, 'v ' + w + (on ? '' : ' ·futuro'), x, y, on ? C.v : '#2E5A4A', [hd.V[j][0], -hd.V[j][1]], 'v' + j); });
     el('circle', { cx: cx2, cy, r: 3.5, fill: '#EAF0FF' }, s);
     if (st >= 2) {
       let k = 0; c.words.forEach((w, j) => { if (!vis(j)) return; const a0 = chain[k], a1 = chain[k + 1]; k++; if (A[j] < 0.005) return;
         const [x0, y0] = tip(cx2, a0, s2), [x1, y1] = tip(cx2, a1, s2);
-        vec(g2, x0, y0, x1, y1, W.tokColor(j), 3.5, 1, { key: 'p' + j, row: j, col: W.tokColor(j), lines: [`${Math.round(A[j] * 100)}% × v “${w}”`, `= (${hd.V[j].map(v => fmt(A[j] * v, 2)).join(', ')})`] });
+        vec(g2, x0, y0, x1, y1, W.tokColor(j), 3.5, 1, { key: 'p' + j, row: j, col: W.tokColor(j), lines: [`${Math.round(A[j] * 100)}% × v “${w}”`, `= (${hd.V[j].map(v => fmt(A[j] * v, 2)).join('; ')})`] });
         vlab(L2, `${Math.round(A[j] * 100)}% ${w}`, (x0 + x1) / 2, (y0 + y1) / 2, W.tokColor(j), [-(y1 - y0), x1 - x0], 'p' + j); });
       const o = chain[chain.length - 1], [ox, oy] = tip(cx2, o, s2);
-      vec(g2, cx2, cy, ox, oy, C.o, 5, 1, { key: 'o', col: C.o, lines: [`resultado de “${c.words[i]}”`, `= (${hd.O[i].map(v => fmt(v, 2)).join(', ')})`, 'soma das setas coloridas'] });
+      vec(g2, cx2, cy, ox, oy, C.o, 5, 1, { key: 'o', col: C.o, lines: [`resultado de “${c.words[i]}”`, `= (${hd.O[i].map(v => fmt(v, 2)).join('; ')})`, 'soma das setas coloridas'] });
       vlab(L2, `resultado`, ox, oy, C.o, [o[0], -o[1]], 'o');
     }
     // dica flutuante

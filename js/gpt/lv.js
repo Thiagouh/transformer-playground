@@ -187,7 +187,7 @@
     tmax: 1, tlabels: ['procurar a linha', 'copiar'],
     hint: c => `Clique numa linha da tabela para trocar “${c.words[tok]}” por outra palavra. Passe o mouse numa linha para ver as palavras de números parecidos.`,
     texts: [c => ''],
-    tex: c => `x_{\\text{${c.words[tok]}}} = E[${W.S.ids[tok]}] = (${W.S.model.E[W.S.ids[tok]].map(v => fmt(v, 2)).join(',\\ ')})`,
+    tex: c => `x_{\\text{${c.words[tok]}}} = E[${W.S.ids[tok]}] = (${W.S.model.E[W.S.ids[tok]].map(v => fmt(v, 2)).join(';\\ ')})`,
     draw(g, c) {
       const Em = W.S.model.E, V = Em.length, d = c.cfg.d, ids = W.S.ids, R = maxAbs(Em), t = tval, T = c.T;
       const mean = Em[0].map((_, j) => Em.reduce((a2, r) => a2 + r[j], 0) / V);
@@ -403,9 +403,9 @@
       // corrente de pedaços
       vis.forEach((j, n) => { const a0 = chain[n], a1 = chain[n + 1], op = hl == null || hl === j ? 1 : 0.35;
         ar2(c2 + a0[0] * sc2, cy - a0[1] * sc2, c2 + a1[0] * sc2, cy - a1[1] * sc2, W.tokColor(j), hl === j ? 5 : 3.5, op, gR); });
-      if (t > 0.95) { ar2(c2, cy, c2 + out[0] * sc2, cy - out[1] * sc2, COL.att, 3, 0.95, gR); tx(gR, `(${hd.O[tok].map(v => fmt(v, 2)).join(', ')})`, c2, cy + P + 16, { size: 12, mono: true, fill: COL.att, weight: 700 }); }
+      if (t > 0.95) { ar2(c2, cy, c2 + out[0] * sc2, cy - out[1] * sc2, COL.att, 3, 0.95, gR); tx(gR, `(${hd.O[tok].map(v => fmt(v, 2)).join('; ')})`, c2, cy + P + 16, { size: 12, mono: true, fill: COL.att, weight: 700 }); }
       el('circle', { cx: c1, cy, r: 3, fill: '#EAF0FF' }, g); el('circle', { cx: c2, cy, r: 3, fill: '#EAF0FF' }, gR);
-      if (hl != null && hl <= tok) tx(gR, `${pct(A[hl])} × v “${c.words[hl]}” (${hd.V[hl].map(v => fmt(v, 2)).join(', ')}) = (${hd.V[hl].map(v => fmt(A[hl] * v, 2)).join(', ')})`, cxg, cy + P + 40, { size: m ? 10.5 : 12, mono: true, fill: '#FDE68A' });
+      if (hl != null && hl <= tok) tx(gR, `${pct(A[hl])} × v “${c.words[hl]}” (${hd.V[hl].map(v => fmt(v, 2)).join('; ')}) = (${hd.V[hl].map(v => fmt(A[hl] * v, 2)).join('; ')})`, cxg, cy + P + 40, { size: m ? 10.5 : 12, mono: true, fill: '#FDE68A' });
     },
     ablate: { label: 'Desligar cabeças deste bloco', heads: 'pick' },
     faq: [['Isso é o que “passa” entre as palavras?', 'Sim. Até aqui cada palavra só tinha a si mesma; agora carrega pedaços das outras. Depois, W_O junta as cabeças e o residual soma isso ao vetor dela.'], ['Por que a seta rosa é menor que os Values?', 'Porque é uma média: as porcentagens somam 100%, então o resultado fica “entre” os Values, nunca maior que o maior deles.'], ['E as outras cabeças?', 'Cada cabeça tem os seus próprios Values e as suas porcentagens. Troque a cabeça acima para comparar.', 'share']],

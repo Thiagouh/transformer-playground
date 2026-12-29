@@ -91,6 +91,8 @@ O tamanho do vocabulário muda com o modelo: use `M.nV()`, nunca 30. Tabela ou c
 
 Nome que é um pedaço de imagem (“p5”, “2,3”) não diz nada sozinho: o modelo de visão declara `retalho: c => ({ px, np, de })`, e a miniatura aparece sozinha nas linhas e colunas das Camadas e nos pontos do Espaço. Ponto do Espaço que não leva nome leva `selo` (o nome do pedaço): vira a miniatura, sem texto. “W_Q” escrito em nome, título, texto ou SVG já sai com índice (`W.poeTexto`, `W.indiceHtml`, `W.escreve`): não use `textContent` direto para esses textos. O botão “cabeça N” só aparece nas Camadas em que ela muda a conta (`usaCabeca`).
 
+Toda dúvida (`faq` do `mod_*.js`) termina com um botão para a tela que a responde: `data-vai` e `data-tab` para uma seção, ou `data-rota` com o endereço de uma parada. Número na tela sai de `W.fmt`, já com vírgula; por isso, lista de números usa ponto e vírgula. Em SVG, índice é `W.poeSvg`: `<sub>` não aparece lá.
+
 Erros que já aconteceram, para não repetir:
 
 - Erro do modelo medido só na vitrine (`M.corpus()`): no médio e no grande ela é uma parte mínima do treino, e o fundo do vale sai do lugar. Para curva de erro, use `W.L.espalha(M.treino(), 512)`, em fatias. E o ponto fica onde o treino o deixou: nunca empurre para o fundo.
@@ -108,6 +110,7 @@ Erros que já aconteceram, para não repetir:
 node tests/run.js                                                    # contas e lógica
 node tests/estrutura.js                                              # arquivos no lugar, na ordem de carga e no guia
 node tests/navegacao.js                                              # voltar e avançar do navegador, título de cada página, seções no celular (aceita --celular)
+node tests/duvidas.js                                                # cada dúvida leva à tela certa e volta para ela (aceita nomes, para dividir)
 node tests/passos.js                                                 # bolinhas da barra: lente, dica, dedo e teclado (aceita --celular)
 node tests/design.js                                                 # tokens, contraste e cores iguais às do 3D
 node tests/ritmo.js                                                  # movimento da interface: legível no primeiro quadro, curto, some com movimento reduzido
