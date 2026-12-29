@@ -25,6 +25,9 @@ const fotos = pastaDeFotos();
     if (id !== 'gpt') { await p.click('#bqual'); await p.click(`#qlista [data-id=${id}]`); await p.waitForFunction(() => W.curName === 'm_mapa', null, { timeout: 100000, polling: 50 }); await p.waitForTimeout(2200); }
     const prox = id === 'gpt' ? '#next' : '#snext', ant = id === 'gpt' ? '#prev' : '#sprev', total = await p.evaluate(() => (W.curName === 'mapa' ? W.mapState.stations.length : document.querySelectorAll('#sdots .dot').length - 1));
     assert.ok(await p.isHidden('#back')); await foto(`${id}_geral`);
+    // o que o texto da parada pede para fazer está no próprio painel, à vista e sem rolar
+    if (id === 'whisper') { await p.evaluate(() => W.H.stepTo(1)); await p.waitForTimeout(700); assert.ok(await p.evaluate(() => { const r = document.querySelector('#npede').getBoundingClientRect(); return [r.top + 3, r.bottom - 3].every(y => document.elementFromPoint(r.left + r.width / 2, y)?.id === 'npede'); }), 'o botão de ouvir está escondido');
+      await p.click('#npede'); assert.match(await p.innerText('#npede'), /tocando/); await p.evaluate(() => W.H.stepTo(0)); await p.waitForTimeout(1900); assert.ok(await p.isHidden('#npede')); }
     // cliques na visão geral
     const vistos = new Set(); let feitos = 0;
     for (const i of [1, Math.floor(total / 2), total - 1]) { const A = await alvos(i); assert.ok(A.length, `${id}: nada clicável na parada ${i}`);
