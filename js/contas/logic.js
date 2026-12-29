@@ -147,5 +147,8 @@
     return { par, passos, esp, chega, cap: caps };
   }
 
-  return { elos, SECOES, secaoDe, pagina, titulo, espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
+  // “W_Q” → [['W', false], ['Q', true]]: o que vem depois do _ de W, b, ΔX ou γ é índice, escrito menor e mais baixo
+  function indices(s) { const L = []; let a = 0; for (const m of String(s).matchAll(/(?<![\p{L}\d_])([WbhO])_([A-Za-z]{1,3}|\d)(?![\p{L}\d_])/gu)) { L.push([s.slice(a, m.index) + m[1], false], [m[2], true]); a = m.index + m[0].length; } if (a < String(s).length || !L.length) L.push([String(s).slice(a), false]); return L; }
+
+  return { indices, elos, SECOES, secaoDe, pagina, titulo, espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
 });

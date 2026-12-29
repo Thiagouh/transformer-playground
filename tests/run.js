@@ -250,6 +250,7 @@ test('camada, parada do mapa e passo do Espaço: mesmo bloco, a norma prepara a 
   const pos = UI.elos([{ id: 's', cap: 'x-mist' }], [{ id: 'x-qkv', reg: 'X' }, { id: 'x-mist', reg: 'X' }, { id: 'x-n1', reg: 'X' }], []); assert.deepEqual(pos.par, [0, 0, 0]); // norma depois da soma fica com a soma
   assert.throws(() => UI.elos(P, C, [{ onde: 'nada' }]), /não existe/);
 });
+test('índice: W_Q e b_O viram letra e índice; o resto do texto fica como está', () => { assert.deepEqual(UI.indices('por W_O + b_O.'), [['por W', false], ['O', true], [' + b', false], ['O', true], ['.', false]]); assert.deepEqual(UI.indices('gato_2 e [CLS]'), [['gato_2 e [CLS]', false]]); });
 test('título da aba: seção, modelo e site', () => { const t = h => UI.titulo(h, m => ({ gpt: 'GPT', vit: 'ViT' })[m]); assert.equal(t(''), 'Transformer 3D'); assert.equal(t('vit-mapa-b1-at'), 'Mapa · ViT · Transformer 3D'); assert.equal(t('gpt-duvidas-qkv'), 'Dúvidas · GPT · Transformer 3D'); assert.equal(t('comparar-vit-swin'), 'Comparar modelos · Transformer 3D'); });
 
 console.log(`\n${pass} passaram, ${fail} falharam`);

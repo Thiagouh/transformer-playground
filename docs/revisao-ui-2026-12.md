@@ -192,3 +192,17 @@ Skills: `tech-debt` (ordem do que arrumar no código), `design-critique` (telas 
 | a preparação do navegador copiada em 7 testes | `tests/navegador.js` |
 
 Não testado: celular físico, Safari e Firefox.
+
+## Revisão com todas as skills: GPT e ViT (2026-12-29)
+
+Skills: `impeccable` (critique, polish), `web-design-guidelines`, `break-ui`, `cognitive-walkthrough`, `make-interfaces-feel-better` e `improve-animations`, tela por tela.
+
+| antes | depois |
+|---|---|
+| “p2, p5, p11…” nas contas e no Espaço do ViT, sem dizer que pedaço era | a miniatura do pedaço ao lado do nome, na linha, na coluna e no ponto |
+| `W_Q`, `W_O`, `b_O` escritos com sublinhado | índice de verdade, no 3D, no SVG e na página |
+| “cabeça 1 / cabeça 2” em toda etapa das Camadas | só nas etapas em que a cabeça muda a conta |
+| nome da palavra em cima da ponta da seta, no Espaço | o nome sai para o lado de onde a seta não chega |
+| próxima palavra: 30 barras, quase todas sem altura, e a segunda escondida | as 12 mais prováveis, mais largas, com nome legível |
+| Laboratório do ViT, “Embaralhar”: abria com as duas imagens iguais | abre já embaralhado |
+| crédito do treino por cima dos atalhos em tela larga | um acima do outro |

@@ -89,6 +89,8 @@ Palavra nova vai num grupo de `vocab.js`; os moldes já a usam nas frases. Toda 
 
 O tamanho do vocabulário muda com o modelo: use `M.nV()`, nunca 30. Tabela ou cena com uma linha por palavra mostra só `W.vis(…)` e diz quantas ficaram de fora; as outras viram pontos com `W.cloud`. `M.corpus()` são as frases de vitrine (poucas); `M.treino()`, tudo que o modelo lê (milhares).
 
+Nome que é um pedaço de imagem (“p5”, “2,3”) não diz nada sozinho: o modelo de visão declara `retalho: c => ({ px, np, de })`, e a miniatura aparece sozinha nas linhas e colunas das Camadas e nos pontos do Espaço. “W_Q” escrito em nome, título, texto ou SVG já sai com índice (`W.poeTexto`, `W.indiceHtml`, `W.escreve`): não use `textContent` direto para esses textos. O botão “cabeça N” só aparece nas Camadas em que ela muda a conta (`usaCabeca`).
+
 Erros que já aconteceram, para não repetir:
 
 - Erro do modelo medido só na vitrine (`M.corpus()`): no médio e no grande ela é uma parte mínima do treino, e o fundo do vale sai do lugar. Para curva de erro, use `W.L.espalha(M.treino(), 512)`, em fatias. E o ponto fica onde o treino o deixou: nunca empurre para o fundo.

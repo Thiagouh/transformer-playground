@@ -237,15 +237,19 @@
   /* ---------- primitivas ---------- */
   // Canvas que vira textura. Fica na memória do computador, não na da placa: enviar um que mora na placa obriga o navegador a trazê-lo de volta antes, e a tela para.
   W.papel = () => { const cv = document.createElement('canvas'); return { cv, g: cv.getContext('2d', { willReadFrequently: true }) }; };
+  // Escreve um texto num canvas com o índice de W_Q, b_O… no lugar de índice. Devolve a largura; com x = null só mede. `fonte(px)` dá a fonte num tamanho
+  W.escreve = (g, text, x, y, fs, fonte) => { let u = 0; W.L.indices(text).forEach(([s, baixo]) => { g.font = fonte(baixo ? fs * 0.66 : fs); if (x != null) g.fillText(s, x + u, y + (baixo ? fs * 0.24 : 0)); u += g.measureText(s).width; }); return u; };
+  // o.img: um canvas pequeno desenhado antes do texto (o pedaço da imagem a que o nome se refere); a altura do rótulo cresce com ele
   W.label = (text, o = {}) => {
-    const fs = 64, pad = 18, { cv, g: ctx } = W.papel();
-    const font = `${o.weight || 600} ${fs}px ${o.mono ? '"JetBrains Mono",monospace' : 'Inter,system-ui,sans-serif'}`;
-    ctx.font = font; const w = Math.ceil(ctx.measureText(text).width) + pad * 2; cv.width = w; cv.height = fs + pad * 2; ctx.font = font;
+    const fs = 64, pad = 18, alto = fs + pad * 2, ki = o.img ? o.imgk || 1.5 : 1, foto = o.img ? alto * ki : 0, { cv, g: ctx } = W.papel();
+    const font = q => `${o.weight || 600} ${q}px ${o.mono ? '"JetBrains Mono",monospace' : 'Inter,system-ui,sans-serif'}`;
+    const w = Math.ceil(W.escreve(ctx, text, null, 0, fs, font)) + pad * 2 + foto; cv.width = w; cv.height = alto * ki;
     if (o.bg) { ctx.fillStyle = o.bg; ctx.beginPath(); ctx.roundRect(0, 0, w, cv.height, 22); ctx.fill(); }
-    ctx.fillStyle = o.color || '#EAF0FF'; ctx.textBaseline = 'middle'; ctx.fillText(text, pad, cv.height / 2 + 2);
+    if (o.img) { const m = 6; ctx.save(); ctx.beginPath(); ctx.roundRect(m, m, foto - m * 2, foto - m * 2, 16); ctx.save(); ctx.clip(); ctx.drawImage(o.img, m, m, foto - m * 2, foto - m * 2); ctx.restore(); ctx.lineWidth = 6; ctx.strokeStyle = o.color || '#EAF0FF'; ctx.stroke(); ctx.restore(); }
+    ctx.fillStyle = o.color || '#EAF0FF'; ctx.textBaseline = 'middle'; W.escreve(ctx, text, foto + pad, cv.height / 2 + 2, fs, font);
     const tex = new T3.CanvasTexture(cv); tex.colorSpace = T3.SRGBColorSpace; tex.anisotropy = 4;
     const sp = new T3.Sprite(new T3.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: o.depthTest !== false, fog: o.fog !== false }));
-    const h = o.size || 0.5; sp.scale.set(h * w / cv.height, h, 1); sp.renderOrder = 5; sp.userData.text = text;
+    const h = (o.size || 0.5) * ki; sp.scale.set(h * w / cv.height, h, 1); sp.renderOrder = 5; sp.userData.text = text; if (o.img) { sp.userData.cheio = true; if (o.naFoto) sp.center.x = foto / 2 / w; } // naFoto: quem fica sobre o ponto é a miniatura, e o nome sai para o lado
     if (o.at) sp.position.set(...o.at);
     return sp;
   };
@@ -261,7 +265,9 @@
       sh.position.copy(A).addScaledVector(dir, (len - hl) / 2); sh.scale.set(r, Math.max(1e-3, len - hl), r); sh.quaternion.copy(q);
       hd.position.copy(A).addScaledVector(dir, len - hl / 2); hd.scale.set(hr, hl, hr); hd.quaternion.copy(q);
       if (lab && o.lmid) { const n = new T3.Vector3(-dir.y, dir.x, 0).normalize(); if (n.y < 0) n.negate(); lab.position.copy(A).add(B).multiplyScalar(0.5).addScaledVector(n, 0.3 + 0.55 * Math.abs(n.x)); lab.material.depthTest = false; lab.renderOrder = 5; } // ao lado do meio da seta: não disputa a ponta com outro rótulo
-      else if (lab) lab.position.copy(B).addScaledVector(dir, 0.35).add(new T3.Vector3(0, 0.25, 0));
+      else if (lab && o.foge) { // o.foge: de onde chega outra seta na mesma ponta; o nome fica do lado livre
+        const u = B.clone().sub(new T3.Vector3(...o.foge)), t = u.length() > 1e-4 ? dir.clone().add(u.normalize()) : dir.clone(); t.z = 0; if (t.length() < 0.7) t.set(Math.abs(dir.y) > 0.5 ? 1 : -dir.y, Math.abs(dir.y) > 0.5 ? 0 : 1, 0); t.normalize(); lab.position.copy(B).addScaledVector(t, 0.34); lab.position.x += t.x * lab.scale.x / 2;
+      } else if (lab) lab.position.copy(B).addScaledVector(dir, 0.35).add(new T3.Vector3(0, dir.y < -0.5 ? -0.2 : 0.25, 0));
     };
     g.userData.set(a, b); g.userData.mat = mat; if (o.tip || o.onClick) { sh.userData.tip = hd.userData.tip = o.tip; if (o.onClick) sh.userData.onClick = hd.userData.onClick = o.onClick; W.pickables.push(sh, hd); }
     return g;
@@ -362,6 +368,9 @@
     return t.replace(/\b4 (?:números|coordenadas|dimensões|entradas|características)|\b4D\b|\b4×2\b|\(4\)|\(8\)|\b8 (?:neurônios|detectores|valores)|\bduas cabeças|\b2 cabeças|\b2 blocos|4 → 8|8 → 4/g, m => { const r = R.find(([re]) => re.test(m)); return r ? r[1](m) : m; }); };
   W.dimTex = t => { if (typeof t !== 'string' || !W.S.model || W.outro()) return t; const d = W.S.model.cfg.d; if (d === 4) return t; return t.replace(/\\mathbb\{R\}\^4/g, `\\mathbb{R}^{${d}}`).replace(/\\mathbb\{R\}\^\{4(?!\d)/g, `\\mathbb{R}^{${d}`).replace(/30\\times 4/g, `30\\times ${d}`); };
   // palavra fora do vocabulário → palavra do vocabulário mais parecida (sem acento ou até 1-2 letras de diferença); '' = remover; null = nenhuma
+  // texto de página com índice de verdade em “W_Q”: num elemento, ou como HTML (o texto já vem pronto para a página)
+  W.poeTexto = (e, s) => { const L = W.L.indices(s == null ? '' : s); if (L.length < 2) { e.textContent = s; return; } e.replaceChildren(...L.map(([q, baixo]) => { if (!baixo) return document.createTextNode(q); const b = document.createElement('sub'); b.textContent = q; return b; })); };
+  W.indiceHtml = s => W.L.indices(s).map(([q, baixo]) => (baixo ? `<sub>${q}</sub>` : q)).join('');
   W.esc = w => String(w).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const plain = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const lev = (a, b) => { const r = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let pr = r[0]; r[0] = i; for (let j = 1; j <= b.length; j++) { const t = r[j]; r[j] = Math.min(r[j] + 1, r[j - 1] + 1, pr + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = t; } } return r[b.length]; };

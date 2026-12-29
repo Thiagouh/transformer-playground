@@ -138,11 +138,11 @@
     const c = ctxFull(), measure = (fresh || D.def.passagem) && !D.def.selfFrame;
     draw(fresh && !measure); // mede o desenho já pronto; a versão animada vem depois, com a câmera no lugar certo
     const steps = stepsOf(), st = steps[D.k];
-    $('#dtitle').textContent = typeof D.def.title === 'function' ? D.def.title(c) : D.def.title;
+    W.poeTexto($('#dtitle'), typeof D.def.title === 'function' ? D.def.title(c) : D.def.title);
     $('#dtitle').title = $('#dtitle').textContent; // se a barra cortar o título com reticências, passar o mouse mostra inteiro
     [$('#faqref'), $('#nact')].forEach(e => { if (e && e.parentElement === $('#nk')) $('#narr').after(e); }); // guardados antes de o título ser reescrito
     $('#nk').innerHTML = `<span class="nkt">${W.esc($('#dtitle').textContent)}</span><span>${D.k + 1} / ${steps.length}</span>`; // em tela estreita o título sai da barra de cima e aparece aqui
-    $('#ntxt').textContent = W.dimText(typeof st.txt === 'function' ? st.txt(c) : st.txt);
+    W.poeTexto($('#ntxt'), W.dimText(typeof st.txt === 'function' ? st.txt(c) : st.txt));
     W.tex($('#ntex'), W.dimTex(typeof st.tex === 'function' ? st.tex(c) : st.tex || ''));
     const ana = st.ana !== undefined ? st.ana : (Array.isArray(D.def.ana) ? D.def.ana[D.k] : D.def.ana), at = typeof ana === 'function' ? ana(c) : ana;
     $('#nana').hidden = !at; $('#nanat').textContent = W.dimText(at || '');
@@ -272,10 +272,10 @@
         c.words.forEach((w, i) => {
           const strong = i === c.i, col = W.tokColor(i), to = pr.P(st.M[i]), from = st.prev ? pr.P(st.prev[i]) : [0, 0, 0];
           if (st.prev) base.add(W.arrow([0, 0, 0], from, col, { r: 0.022, op: 0.22 })); // fantasma do estágio anterior
-          const ar = AR([0, 0, 0], st.prev ? from : to.map(x => x * 0.001), col, { r: strong ? 0.06 : 0.035, op: strong ? 1 : 0.7, label: `${w}`, lsize: strong ? 0.6 : 0.48, glow: strong ? 0.6 : 0.35, tip: `“${w}” · ${st.name} · clique para ver por dentro`, onClick: () => W.inspect(stageRecipe(stageK, i, c)) });
+          const ar = AR([0, 0, 0], st.prev ? from : to.map(x => x * 0.001), col, { r: strong ? 0.06 : 0.035, op: strong ? 1 : 0.7, label: `${w}`, lsize: strong ? 0.6 : 0.48, foge: st.prev ? from : null, glow: strong ? 0.6 : 0.35, tip: `“${w}” · ${st.name} · clique para ver por dentro`, onClick: () => W.inspect(stageRecipe(stageK, i, c)) });
           base.add(ar);
           if (fresh) W.anim(1100, t => { const e = W.ease(t), s0 = st.prev ? from : [0, 0, 0]; ar.userData.set([0, 0, 0], s0.map((x, j) => x + (to[j] - x) * e)); }, null, 150 + i * 90); else ar.userData.set([0, 0, 0], to);
-          if (st.prev) { const dl = AR(from, fresh ? from.map((x, j) => x + (to[j] - x) * 0.001) : to, '#FDE68A', { r: strong ? 0.035 : 0.02, op: strong ? 1 : 0.6, glow: 0.8, label: strong ? st.dname : null, lsize: 0.45, lcol: '#FDE68A' }); base.add(dl); if (fresh) W.anim(1100, t => { const e = W.ease(t); dl.userData.set(from, from.map((x, j) => x + (to[j] - x) * Math.max(0.001, e))); }, null, 150 + i * 90); }
+          if (st.prev) { const dl = AR(from, fresh ? from.map((x, j) => x + (to[j] - x) * 0.001) : to, '#FDE68A', { r: strong ? 0.035 : 0.02, op: strong ? 1 : 0.6, glow: 0.8, label: strong ? st.dname : null, lmid: true, lsize: 0.45, lcol: '#FDE68A' }); base.add(dl); if (fresh) W.anim(1100, t => { const e = W.ease(t); dl.userData.set(from, from.map((x, j) => x + (to[j] - x) * Math.max(0.001, e))); }, null, 150 + i * 90); }
         });
         // trilha percorrida até aqui (do token selecionado)
         const path = S.slice(0, stageK + 1).map(s => pr.P(s.M[c.i])); if (path.length > 1) { base.add(W.line(path, W.tokColor(c.i), { op: 0.5, dash: 0.12 })); path.forEach(p => base.add(W.sphere(p, 0.05, W.tokColor(c.i), { op: 0.6 }))); }

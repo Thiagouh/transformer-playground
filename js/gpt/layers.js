@@ -61,14 +61,18 @@
     mv.left = () => grp.position.x - wW / 2; mv.right = () => grp.position.x + wW / 2; mv.top = () => grp.position.y + hW / 2; mv.bottom = () => grp.position.y - hW / 2;
     mv.reveal = (i, j) => { mv.shown[i][j] = 1; mv.redraw(); };
     mv.showAll = () => { mv.shown = mv.vals.map(r => r.map(() => 1)); mv.redraw(); };
-    if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + (o.colRot ? (o.fonte ? 0.4 : 0.7) + o.colSize * (o.fonte ? 0.42 : 0.66) * Math.max(...o.colLabels.map(w => w.length)) : o.colLabels ? 0.95 : o.tdy || 0.5), 0); grp.add(t); mv.titleSp = t; if (o.colRot) mv.head = t.position.y - hW / 2 - 0.5; }
-    mv.labL = 0;
-    if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: o.rowSize || Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * ch - i * ch, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
-    if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const l = W.label(w, { size: o.colSize || Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12, 0); if (o.colRot) { l.material.rotation = Math.PI / 2; l.center.set(0, 0.5); } grp.add(l); });
-    if (o.shape !== false) { const s = W.label(`${rows} × ${cols}`, { size: 0.26, color: '#7D88AF', mono: true }); s.position.set(0, -hW / 2 - 0.25, 0); grp.add(s); }
+    // nomes que são pedaços de uma imagem (“p5”) vêm com a miniatura do pedaço: ao lado, na linha; em cima da coluna, nas colunas
+    const mini = w => (W.miniatura ? W.miniatura(w) : null), lm = o.colLabels && o.colLabels.some(w => w && mini(w)) ? cs * 0.86 : 0, topo = lm ? lm + 0.06 : 0;
+    if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + topo + (o.colRot ? (o.fonte ? 0.4 : 0.7) + o.colSize * (o.fonte ? 0.42 : 0.66) * Math.max(...o.colLabels.map(w => w.length)) : o.colLabels ? 0.95 : o.tdy || 0.5), 0); grp.add(t); mv.titleSp = t; if (o.colRot) mv.head = t.position.y - hW / 2 - 0.5; }
+    mv.labL = 0; mv.topo = topo;
+    if (o.rowLabels) o.rowLabels.forEach((w, i) => { const tam = o.rowSize || Math.min(0.42, cs * 0.66), l = W.label(w, { imgk: Math.max(1, ch * 0.94 / tam), size: tam, color: o.rowCol || W.tokColor(i), mono: true, img: mini(w) }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * ch - i * ch, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
+    if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const mc = mini(w); if (mc) { const q = estampa(mc, lm); q.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.04 + lm / 2, 0); grp.add(q); } const l = W.label(w, { size: o.colSize || Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12 + topo, 0); if (o.colRot) { l.material.rotation = Math.PI / 2; l.center.set(0, 0.5); } grp.add(l); });
+    if (o.shape !== false) { const s = W.label(`${rows} × ${cols}`, { size: 0.42, color: '#8A94B8', mono: true }); s.position.set(0, -hW / 2 - 0.3, 0); grp.add(s); }
     plane.material.visible = false; mv.atualiza.peso = cv.width * cv.height; mv.redraw(); // a primeira pintura entra na fila; até lá, nada de tabela em branco
     return mv;
   }
+  // um canvas pequeno, do tamanho pedido, encostado na tabela
+  function estampa(cv, lado) { const t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; const m = new T3.Mesh(new T3.PlaneGeometry(lado, lado), new T3.MeshBasicMaterial({ map: t, side: T3.DoubleSide, toneMapped: false })); return m; }
   // moldura de cantos redondos, com a linha centrada na borda
   function aro(w, h, e, r, cor) {
     const volta = (c, a, b, q) => { const x = a / 2, y = b / 2; c.moveTo(-x + q, -y); c.lineTo(x - q, -y); c.absarc(x - q, -y + q, q, -Math.PI / 2, 0); c.lineTo(x, y - q); c.absarc(x - q, y - q, q, 0, Math.PI / 2); c.lineTo(-x + q, y); c.absarc(-x + q, y - q, q, Math.PI / 2, Math.PI); c.lineTo(-x, -y + q); c.absarc(-x + q, -y + q, q, Math.PI, Math.PI * 1.5); return c; };
@@ -76,8 +80,8 @@
     const m = new T3.Mesh(new T3.ShapeGeometry(s, 6), new T3.MeshBasicMaterial({ color: cor, transparent: true, depthWrite: false, side: T3.DoubleSide, toneMapped: false })); m.userData.nofit = true; return m;
   }
   function serif(text, size, color = '#FFFFFF') {
-    const { cv, g } = W.papel(), fs = 72; g.font = `${fs}px ${SERIF}`;
-    const w = Math.ceil(g.measureText(text).width) + 30; cv.width = w; cv.height = fs + 30; g.font = `${fs}px ${SERIF}`; g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 15, cv.height / 2 + 4);
+    const { cv, g } = W.papel(), fs = 72, fonte = q => `${q}px ${SERIF}`;
+    const w = Math.ceil(W.escreve(g, text, null, 0, fs, fonte)) + 30; cv.width = w; cv.height = fs + 30; g.fillStyle = color; g.textBaseline = 'middle'; W.escreve(g, text, 15, cv.height / 2 + 4, fs, fonte);
     const t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; const sp = new T3.Sprite(new T3.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(size * w / cv.height, size, 1); sp.userData.text = text; sp.renderOrder = 6; return sp;
   }
   function sym(parent, s, p, size = 0.8, color = '#EAF0FF') { const sp = serif(s, size, color); sp.position.set(...p); parent.add(sp); return sp; }
@@ -275,7 +279,7 @@
   function fina(g, M, o = {}, O = {}) {
     const T = M.cheia || M, nome = (o.title || '').replace(DE, ''), v = DE.exec(o.title || ''), col = v ? +v[2] : T[0].length, falta = T.length > M.length || col > M[0].length, cl = o.colLabels && o.colLabels.slice(0, M[0].length), maior = cl ? Math.max(...cl.map(s => s.length)) : 0, deitado = cl && maior <= 6;
     const q = Object.assign({}, FINO, o, { cell: FINO.cell, tsize: FINO.tsize, title: o.title && nome + (falta ? ` (${T.length} × ${col})` : '') }, o.rowLabels ? { rowLabels: o.rowLabels.slice(0, M.length) } : {}, cl ? { colLabels: cl, colSize: deitado ? Math.min(0.42, 1.6 / Math.max(...cl.map(s => s.length))) : Math.max(...cl.map(s => s.length)) > 9 ? 0.36 : 0.42 } : {}, deitado ? { colRot: false, tdy: 0.5 } : cl ? { colRot: true } : {});
-    const m = matView(g, M, q); if (deitado) m.head = 0.6; if (falta) O.falta = true;
+    const m = matView(g, M, q); if (deitado) m.head = 0.6 + (m.topo || 0); if (falta) O.falta = true;
     m.plane.userData.tip = 'ver a tabela inteira'; m.plane.userData.onClick = () => W.folha({ nome: nome || 'tabela', M: T, linhas: o.rowLabels, colunas: o.colLabels, cor: o.tcol, total: v ? +v[2] : 0, special: o.special, range: o.range }); W.pickables.push(m.plane); return m;
   }
   function aviso(falta) { const p = document.querySelector('#ntodos'); p.hidden = !falta; if (!falta) return; p.querySelector('svg').innerHTML = '<rect x="1" y="1" width="42" height="10" rx="2" fill="none" stroke="#7D88AF"/><rect x="1" y="1" width="16" height="6" rx="2" fill="#FDE68A"/>'; p.querySelector('span').textContent = 'Toque numa tabela para ver inteira.'; }
@@ -634,7 +638,7 @@
     chips(ch) { if (!saidas) return; const s = document.createElement('span'); s.className = 'sep'; saidas.forEach(([n, cor], i) => { const b = document.createElement('button'); b.className = 'chip stage' + (i === qual ? ' on' : ''); b.style.setProperty('--c', cor); b.textContent = n; b.onclick = () => { qual = i; W.H.rerender(); }; ch.append(b); }); ch.append(s); },
     onExplain: () => refit(400),
     rail(c) {
-      const k = c.k, it = j => `<button data-k="${j}" class="ri${j === k ? ' on' : j < k ? ' done' : ''}"><i></i><span>${j === k ? '<em>você está aqui</em>' : ''}<b>${CH[j].name}</b>${j === k ? `<small>${CH[j].sub}</small>` : ''}</span></button>`;
+      const k = c.k, it = j => `<button data-k="${j}" class="ri${j === k ? ' on' : j < k ? ' done' : ''}"><i></i><span>${j === k ? '<em>você está aqui</em>' : ''}<b>${W.indiceHtml(CH[j].name)}</b>${j === k ? `<small>${W.indiceHtml(CH[j].sub)}</small>` : ''}</span></button>`;
       let h = '<div class="rk">A CONTA, CAMADA POR CAMADA</div>' + it(0) + it(1) + it(2);
       h += `<div class="rblock${CH[k].blk ? ' on' : ''}"><div class="rbl">Bloco ${c.l + 1} de ${c.tr.layers.length} · cabeça ${c.h + 1}</div>` + CH.map((ch, j) => (ch.blk ? it(j) : '')).join('') + '</div>';
       h += it(K.logit) + it(K.prob);

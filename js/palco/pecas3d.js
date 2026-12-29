@@ -78,6 +78,8 @@
   const FOTO = 320;
   function telaDe(px) { if (px.tela) return px.tela; const { o } = window.TPC.pinta(px.foto, FOTO), c = document.createElement('canvas'), x = c.getContext('2d'), d = x.createImageData(FOTO, FOTO); c.width = c.height = FOTO; for (let i = 0; i < FOTO * FOTO; i++) { for (let t = 0; t < 3; t++) d.data[i * 4 + t] = o[i * 3 + t] * 255; d.data[i * 4 + 3] = 255; } x.putImageData(d, 0, 0); return (px.tela = c); }
   const urlDe = px => px.url || (px.url = telaDe(px).toDataURL('image/jpeg', 0.92));
+  // um pedaço só, num canvas de 64 pontos, guardado na própria imagem
+  function retalho(px, p, np) { const m = px.retalhos || (px.retalhos = {}), k = np + ':' + p; if (m[k]) return m[k]; const c = document.createElement('canvas'), l = FOTO / np; c.width = c.height = 64; c.getContext('2d').drawImage(telaDe(px), (p % np) * l, Math.floor(p / np) * l, l, l, 0, 0, 64, 64); return (m[k] = c); }
   // Uma placa por pedaço, com o seu recorte da foto na frente. calor pinta de rosa e levanta; cor tinge (as janelas do Swin); fila põe os pedaços em ordem de leitura, em duas linhas
   function foto(px, o = {}) {
     const n = px.length, k = o.corte || (o.clicaPx ? 4 : n), np = n / k, tot = np * np, fila = o.fila, gap = o.corte ? (fila ? 0.12 : 0.1) : 0, H = o.h || 4, s = fila ? o.fila : H / np, FC = tot / 2, larguraT = fila ? FC * s : H + gap * (np - 1), altura = fila ? 2 * s : larguraT, mx = o.calor ? Math.max(1e-9, ...o.calor) : 1, X = p => (fila ? (p % FC + 0.5) * s - larguraT / 2 : (p % np) * (s + gap) + s / 2 - larguraT / 2), Y = p => (fila ? (p < FC ? 1.5 : 0.5) * s : altura - Math.floor(p / np) * (s + gap) - s / 2), m = fila ? s - gap : s;
@@ -132,7 +134,7 @@
   /* ---------- cartão: uma imagem com até duas linhas de texto embaixo: [[texto, cor]] ---------- */
   function cartao(px, L, o = {}) {
     const p = img(px, Object.assign({ h: 3.4 }, o)), s = retrato() ? 0.44 : 0.5, w = Math.max(p.w, ...L.map(l => larg(l[0], s))) + 0.3, b = L.length * 0.72 + 0.2;
-    return { w, h: p.h + b, f(g, D) { const q = new T3.Group(); q.position.y = b; g.add(q); p.f(q, D); L.forEach(([t, c], i) => { txt(g, t, [0, b - 0.5 - i * 0.72, 0.2], { size: s, weight: i ? 600 : 800, color: c }).userData.pri = 6; }); } };
+    return { w, h: p.h + b, f(g, D) { const q = new T3.Group(); q.position.y = b; g.add(q); p.f(q, D); L.forEach(([t, c], i) => { txt(g, t, [0, b - 0.5 - i * 0.72, 0.2], { size: s, weight: i ? 600 : 800, color: c, depthTest: false }).userData.pri = 6; }); } };
   }
   const sinal = s => ({ w: 0.8, h: 1, sinal: s, f(g, D) { if (D.det) txt(g, D.empilha && s === '→' ? '↓' : s, [0, 0.5, 0], { size: 0.8, mono: false, color: '#8A94B8' }); } });
   const livre = (w, h, f) => ({ w, h, f });
@@ -222,5 +224,5 @@
   // a onda do som: uma barra por trecho, com a altura do ponto mais forte
   function onda(y, o = {}) { const n = o.n || 90, L = o.w || 6.4, H = o.h || 2.6, p = Math.floor(y.length / n), A = range(n).map(i => { let m = 0; for (let j = i * p; j < (i + 1) * p; j++) m = Math.max(m, Math.abs(y[j])); return m; }), mx = Math.max(1e-6, ...A); return comTitulo({ w: L, h: H, f(g, D) { D.onda = blocos(g, A.map((v, i) => ({ x: (i - (n - 1) / 2) * L / n, y: H / 2, z: 0.1, w: L / n * 0.62, h: Math.max(0.04, v / mx * H), d: 0.22, t: 0.85 * i / n, c: new T3.Color(o.corA || '#38BDF8') })), { luz: D.luz, onda: D.det && D.fresh }); titulo(g, D, o.nome, H, o.cor); }, n }, o); }
 
-  W.P3 = { pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, tubo, curva, moldura, reserva, emPe, fileira, pistas, coladas, retrato, larg, corPx };
+  W.P3 = { retalho, pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, tubo, curva, moldura, reserva, emPe, fileira, pistas, coladas, retrato, larg, corPx };
 })();

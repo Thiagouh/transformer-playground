@@ -53,7 +53,7 @@
 
   /* ---------- o quadrinho ---------- */
   const box = $('#lugar'), bm = $('#lgmapa'), bo = $('#lgoutro'), cv = box.querySelector('canvas'); let falta = null;
-  const poe = (b, t, n, r) => { b.querySelector('small').textContent = t; b.querySelector('b').textContent = n; const i = b.querySelector('i'); i.textContent = r || ''; i.hidden = !r; };
+  const poe = (b, t, n, r) => { b.querySelector('small').textContent = t; W.poeTexto(b.querySelector('b'), n); const i = b.querySelector('i'); i.textContent = r || ''; i.hidden = !r; };
   const semRep = (nome, reg) => (reg && !nome.startsWith(reg) ? reg : '');
   function mostra() {
     const s = String(W.curName).replace(/^m_/, ''), D = s === 'camadas' || s === 'espaco' ? listas() : null, a = D && aqui(D), outra = s === 'camadas' ? 'espaco' : 'camadas', q = a ? (outra === 'espaco' ? a.esp : a.cam) : -1;

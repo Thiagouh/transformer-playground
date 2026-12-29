@@ -98,7 +98,7 @@
   const sep = ch => { const s = document.createElement('span'); s.className = 'sep'; ch.append(s); };
   function chips(ch, secao, cab, seguir = '') { const m = mod(), c = ctx(); if (m.chips) m.chips(ch, c, secao); if (cab && m.cabecas > 1) { if (ch.children.length) sep(ch); range(m.cabecas).forEach(h => chip(ch, `${seguir}cabeça ${h + 1}`, () => W.muda({ h }), m.S.h === h, seguir ? corCab(h) : '#F472B6')); } }
   const corCab = h => W.HEADCOL[h % W.HEADCOL.length];
-  const it = (j, k, nome, sub) => `<button data-k="${j}" class="ri${j === k ? ' on' : j < k ? ' done' : ''}"><i></i><span>${j === k ? '<em>você está aqui</em>' : ''}<b>${nome}</b>${sub && j === k ? `<small>${sub}</small>` : ''}</span></button>`;
+  const it = (j, k, nome, sub) => `<button data-k="${j}" class="ri${j === k ? ' on' : j < k ? ' done' : ''}"><i></i><span>${j === k ? '<em>você está aqui</em>' : ''}<b>${W.indiceHtml(nome)}</b>${sub && j === k ? `<small>${W.indiceHtml(sub)}</small>` : ''}</span></button>`;
   // lista lateral: os itens com a mesma região ficam juntos numa caixa
   function lista(L, k, de = 0) { let h = '', reg = null; L.forEach((s, i) => { if (s.reg !== reg) { if (reg) h += '</div>'; reg = s.reg; if (reg) h += `<div class="rblock${L.some((q, j) => q.reg === reg && j + de === k) ? ' on' : ''}"><div class="rbl">${reg}</div>`; } h += it(i + de, k, s.nome, s.sub); }); return h + (reg ? '</div>' : ''); }
 
@@ -202,6 +202,8 @@
     },
   });
 
+  // miniatura do pedaço de imagem a que um nome (“p5”, “2,3”) se refere: o modelo diz com `retalho(c)` → { px, np (pedaços por lado), de(nome) → índice ou -1 }
+  W.miniatura = nome => { const m = MODELOS[W.modelo]; if (!nome || !m || !m.retalho || !m.net) return null; const q = m.retalho(ctx()), p = q.de(nome); return p < 0 ? null : P.retalho(q.px, p, q.np); };
   // o que liga as seções (lugar.js): as três listas e o retrato de uma parada, com as mesmas peças do mapa
   W.partes = () => ({ P: estacoes(parte('mapa')), C: parte('camadas'), S: parte('espaco') });
   W.guardaPorEntrada = (k, f) => memo(mod(), k, f);
@@ -262,11 +264,13 @@
   folha.addEventListener('click', e => { if (e.target === folha && performance.now() - aberta > 350) folha.close(); }); // toque fora; o clique do próprio toque que abriu chega logo depois e não conta
   folha.addEventListener('keydown', e => e.stopPropagation()); // as setas rolam a tabela, não mudam a etapa
 
+  // a cabeça escolhida só muda as contas de dentro da atenção; nas outras etapas o botão não faria nada
+  const usaCabeca = s => !!s && /(^|-)(qkv|kv|nota|soft|mist)$/.test(s.id) || /cabeça \d/.test((s && s.sub) || '');
   W.dive('m_camadas', {
     get color() { return mod().cor; }, flat: true, selfFrame: true, grid: false, fixedLabels: true,
     title: c => { const L = parte('camadas'), s = L[c.k]; return s.nome; }, view: () => C.flatView(), beforeRender: () => C.nova(), leave() { C.esquece(); $('#ntodos').hidden = true; }, onExplain: () => C.refit(400),
     enter(c) { c.k = W.H.D.k = Math.min(c.k, parte('camadas').length - 1); },
-    rail: c => '<div class="rk">A CONTA, CAMADA POR CAMADA</div>' + lista(parte('camadas'), c.k), chips(ch) { if (par.nomes) { par.nomes.forEach(([n, cor], i) => chip(ch, n, () => { par.i = i; W.H.rerender(); }, i === par.i, cor)); sep(ch); } chips(ch, 'camadas', true); }, faq: c => parte('camadas')[c.k].faq || null,
+    rail: c => '<div class="rk">A CONTA, CAMADA POR CAMADA</div>' + lista(parte('camadas'), c.k), chips(ch) { if (par.nomes) { par.nomes.forEach(([n, cor], i) => chip(ch, n, () => { par.i = i; W.H.rerender(); }, i === par.i, cor)); sep(ch); } chips(ch, 'camadas', usaCabeca(parte('camadas')[W.H.D.k])); }, faq: c => parte('camadas')[c.k].faq || null,
     steps: () => parte('camadas').map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null })),
     build(g, k) { C.nova(); const id = W.modelo + k; if (par.id !== id) { par.id = id; par.i = 0; } const O = oficina(g); parte('camadas')[k].f(O); par.nomes = O.pares || null; C.aviso(O.falta); if (W.H.D) W.H.D.animMs = O.ms; C.measure(g); },
     afterRender() { const D = W.H.D; if (!D) return; if (D.entered) W.fly(C.flatView(), 800); D.entered = true; },
@@ -284,8 +288,8 @@
       const todos = s.pts.flatMap(p => (p.de ? [p.v, p.de] : [p.v])).concat((s.nuvem || []).map(p => p.v)), e = 5.2 / Math.max(1e-9, ...todos.map(v => Math.hypot(...D.P(v)))), at = v => D.P(v).map(x => x * e);
       if (s.nuvem && s.nuvem.length) { const Q = s.nuvem.map(p => at(p.v)), lo = [0, 1, 2].map(d => Math.min(...Q.map(q => q[d]))), hi = [0, 1, 2].map(d => Math.max(...Q.map(q => q[d]))); [lo, hi].forEach(([x, y, w]) => P.reserva(b, x, y, w, 0.6, 0.6)); P.reserva(b, (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0, hi[0] - lo[0] + 0.6, hi[1] - lo[1] + 0.6); } // a nuvem inteira entra no enquadramento
       if (s.nuvem && s.nuvem.length) b.add(W.cloud(s.nuvem.length, i => s.nuvem[i].cor || '#64748B', 0.24, 0.7).set(i => at(s.nuvem[i].v)));
-      s.pts.forEach((p, i) => { const q = at(p.v), r = p.r || 0.2, bola = W.sphere(q, r, p.cor || W.tokColor(i), { glow: 0.45, tip: p.tip || p.nome, onClick: p.click }); b.add(bola); let l = null; if (p.nome) { l = txt(b, p.nome, [q[0], q[1] + r + 0.26, q[2]], { size: (p.tam || 0.44) * z, weight: 700, color: p.cor || W.tokColor(i) }); l.userData.pri = p.pri == null ? 4 : p.pri; }
-        if (p.de) { const a = at(p.de); if (Math.hypot(...a.map((x, d) => x - q[d])) > 0.12) { W.H.grow(b, a, q, '#FACC15', { r: 0.03, head: 0.2, op: 0.85 }, fresh, i * 40); b.add(W.sphere(a, r * 0.5, p.cor || W.tokColor(i), { op: 0.35, glow: 0.1 })); } if (fresh) W.anim(750, t => { const u = W.ease(t), c = a.map((x, d) => x + (q[d] - x) * u); bola.position.set(...c); if (l) l.position.set(c[0], c[1] + r + 0.26, c[2]); }, null, i * 40); } else if (fresh) pop(bola, true, i * 30); });
+      s.pts.forEach((p, i) => { const q = at(p.v), r = p.r || 0.2, vem = p.de && at(p.de), mi = W.miniatura(p.nome), sobe = (vem && vem[1] > q[1] + 0.12 ? -1 : 1) * (r + (mi ? 0.4 * z : 0.26)) /* o nome fica do lado de onde a seta não chega */, bola = W.sphere(q, r, p.cor || W.tokColor(i), { glow: 0.45, tip: p.tip || p.nome, onClick: p.click }); b.add(bola); let l = null; if (p.nome) { l = txt(b, p.nome, [q[0], q[1] + sobe, q[2]], { size: (p.tam || 0.44) * z, weight: 700, color: p.cor || W.tokColor(i), img: mi, naFoto: true, depthTest: !mi }); l.userData.pri = p.pri == null ? 4 : p.pri; }
+        if (p.de) { const a = at(p.de); if (Math.hypot(...a.map((x, d) => x - q[d])) > 0.12) { W.H.grow(b, a, q, '#FACC15', { r: 0.03, head: 0.2, op: 0.85 }, fresh, i * 40); b.add(W.sphere(a, r * 0.5, p.cor || W.tokColor(i), { op: 0.35, glow: 0.1 })); } if (fresh) W.anim(750, t => { const u = W.ease(t), c = a.map((x, d) => x + (q[d] - x) * u); bola.position.set(...c); if (l) l.position.set(c[0], c[1] + sobe, c[2]); }, null, i * 40); } else if (fresh) pop(bola, true, i * 30); });
       (s.liga || []).forEach(([i, j, cor, op]) => b.add(W.line([at(s.pts[i].v), at(s.pts[j].v)], cor || '#FDE68A', { op: op == null ? 0.7 : op })));
       W.note(`3 das ${D.d} direções (PCA), que guardam ${pct(Math.min(1, D.ex))} das diferenças${s.pts.some(p => p.de) ? ' · seta amarela: de onde o vetor veio' : ''}`);
     },
@@ -347,7 +351,7 @@
     const Q = linhas(p.H.Q, q), Ka = linhas(p.H.K, KK), bruto = mm(Q, E.transpose(Ka)).map(l => l.map(v => v / Math.sqrt(dh))), a = R.A(r, h, o.g || 0, o.cruz), Al = lin.map(i => kl.map(j => a[i][j])), Sf = R.Smat(r, h, o.g || 0, o.cruz), Sl = lin.map((i, x) => kl.map((z, j) => (Number.isFinite(Sf[i][z]) ? Sf[i][z] : bruto[x][j])));
     cap('nota', 'Notas', 'Q contra K', o.cruz ? 'Cada pergunta do decoder é comparada com cada etiqueta do encoder.' + pouco : `Cada pergunta é comparada com cada etiqueta. Nota alta: combinam.${pouco}`, `S = \\frac{QK^\\top}{\\sqrt{${dh}}}`, O => O.nota(Q, E.transpose(Ka), bruto, { q: qn, k: kn }), { faq: o.faqNota });
     if (o.depoisNota) o.depoisNota(cap, { lin, bruto, Sl, qn, kn, h });
-    cap('soft', no ? 'Máscara e softmax' : 'Softmax', 'notas viram pesos', no ? o.tmask || 'O futuro é proibido: essas notas viram −∞. O softmax transforma as outras em pesos que somam 1.' : `Sem máscara: cada ${quem} pode olhar para ${o.cruz ? 'toda a entrada' : 'todas, antes e depois dela'}. ${pouco ? 'Contando as colunas que não aparecem, cada linha soma 1.' : 'Cada linha soma 1.'}`, 'A_{ij} = \\frac{e^{S_{ij}}}{\\sum_k e^{S_{ik}}}', O => O.soft(Sl, Al, { q: qn, k: kn, m, parcial: !!pouco }), { faq: o.faqAt });
+    cap('soft', no ? 'Máscara e softmax' : 'Softmax', 'notas viram pesos', no ? o.tmask || 'O futuro é proibido: essas notas viram −∞. O softmax transforma as outras em pesos que somam 1.' : `Sem máscara: cada ${quem} pode olhar para ${o.cruz ? 'toda a entrada' : quem === 'palavra' ? 'todas, antes e depois dela' : 'todos, antes e depois dele'}. ${pouco ? 'Contando as colunas que não aparecem, cada linha soma 1.' : 'Cada linha soma 1.'}`, 'A_{ij} = \\frac{e^{S_{ij}}}{\\sum_k e^{S_{ik}}}', O => O.soft(Sl, Al, { q: qn, k: kn, m, parcial: !!pouco }), { faq: o.faqAt });
     cap('mist', 'Mistura', 'pesos vezes V', `Cada ${quem} leva uma média dos V, na proporção dos pesos dela.${pouco && ' As colunas que não aparecem também entram na conta.'}`, 'O = A\\,V', O => O.mistura(Al, linhas(p.H.V, KK), linhas(p.H.O, q), { q: qn, k: kn, m }));
     const cat = linhas(o.cruz ? { c: dh * p.hs.length, d: catDe(p.hs), r: 0 } : r.cat, q);
     cap('junta', 'Junta as cabeças', 'W_O', `As ${p.hs.length} cabeças são coladas lado a lado e misturadas por W_O.`, `\\Delta = [O_1\\,|\\dots|\\,O_{${p.hs.length}}]\\,W_O${p.W.bo ? ' + b' : ''}`, O => O.mul(cat, 'cabeças coladas', [[arr(p.W.Wo), 'W_O', linhas(p.dlt, q), 'ajuste', '#F472B6']], { nomes: qn }));
