@@ -51,10 +51,15 @@
       r.pts = AG.add(AG.gather(net.Et, fi), AG.constant(on)); const tudo = pilha([net.Es, r.pts]), ord = []; let u = 0; ps.forEach(p => { range(base).forEach(i => ord.push(i)); p.pts.forEach(() => ord.push(base + u++)); });
       const tk = r.tk = AG.gather(tudo, ord), pi = r.pi = AG.constant(ps.flatMap(() => PI)); let I = r.im0 = AG.gather(m.mem, ps.flatMap(p => range(64).map(i => p.img * 64 + i))), x = tk; const cgr = gr.map((g, b) => ({ q: g.q, k: gi[b] })), vgr = gr.map((g, b) => ({ q: gi[b], k: g.q }));
       r.dec = net.dec.map((b, l) => { const q = roda(x, b, { gr, pq: tk, mem: I, cgr, pm: pi }); x = q.out; const v = net.volta[l], a = atende(I, x, v.p, vgr, { pq: pi, pk: tk }), Y = norma(AG.add(I, a.out), v.ln); q.volta = { b: { c: cd, cruz: v.p }, gr: vgr, cgr: vgr, x: I, mid: I, nc: I, cheads: a.heads, cout: a.out, cmid: Y, mem: x }; I = Y; return q; });
-      r.tok = x; r.im = I; r.gr = gr; r.up = gelu(arruma(AG.addBias(AG.matmul(I, net.Wu), net.bu), n * 256, DU));
+      r.tok = x; r.im = I; r.gr = gr; return Object.assign(r, desenha(x, I, gr, n));
+    };
+    // das fichas e da imagem para os recortes e as notas
+    const desenha = (x, I, gr, n) => { const r = {}; r.up = gelu(arruma(AG.addBias(AG.matmul(I, net.Wu), net.bu), n * 256, DU));
       const ms = gr.flatMap(g => range(NM).map(j => g.q[1 + j])); r.hz = AG.addBias(AG.matmul(AG.gather(x, ms), net.H1), net.h1); r.hh = relu(r.hz); r.hip = AG.addBias(AG.matmul(r.hh, net.H2), net.h2); r.Z = cadaUm(r.up, r.hip, n, 256, NM);
       r.iz = relu(AG.addBias(AG.matmul(AG.gather(x, gr.map(g => g.q[0])), net.I1), net.i1)); r.iou = AG.addBias(AG.matmul(r.iz, net.I2), net.i2); return r;
     };
+    // o que sairia se o decoder parasse no bloco l: a mesma saída, lida antes da hora
+    net.previa = (r, l) => { const q = r.dec[l], u = desenha(q.out, q.volta.cmid, r.gr, 1); return { masc: range(NM).map(j => net.mascara(u, j)), nota: linha(u.iou, 0) }; };
     // a saída vem em 64 × 4 casinhas; `lugar` diz onde cada uma cai na grade de 16 × 16
     const lugar = range(256).map(i => { const p = i >> 2, q = i % 4; return ((p >> 3) * 2 + (q >> 1)) * 16 + (p % 8) * 2 + q % 2; }), solto = m => { const s = new Float64Array(256); lugar.forEach((l, i) => { s[i] = m[l]; }); return s; };
     net.mascara = (r, m, b = 0) => { const o = new Float64Array(256); lugar.forEach((l, i) => { o[l] = r.Z.d[(b * 256 + i) * NM + m]; }); return o; };

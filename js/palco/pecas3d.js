@@ -98,10 +98,12 @@
       const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); const tx3 = new T3.CanvasTexture(telaDe(px)); tx3.colorSpace = T3.SRGBColorSpace; tx3.anisotropy = 4; g.add(new T3.Mesh(geo, new T3.MeshBasicMaterial({ map: tx3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })));
       if (tin.length) { const q = new T3.BufferGeometry(); q.setAttribute('position', new T3.Float32BufferAttribute(tin.flatMap(t => t.slice(0, 3)), 3)); q.setAttribute('color', new T3.Float32BufferAttribute(tin.flatMap(t => t.slice(3)), 4)); g.add(new T3.Mesh(q, new T3.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 }))); }
       if (o.sel != null && o.corte) moldura(g, X(o.sel), Y(o.sel), m + 0.06, m + 0.06, fundo(o.sel) + 0.08, '#FDE68A');
-      caixasEm(g, D, o.caixas, larguraT, 0.34); maoEm(g, D, o.mao, larguraT, 0.5); titulo(g, D, o.nome, altura, o.cor0);
+      caixasEm(g, D, o.caixas, larguraT, 0.34); guiasEm(g, D, o.guias, larguraT, 0.4); maoEm(g, D, o.mao, larguraT, 0.5); titulo(g, D, o.nome, altura, o.cor0);
     } }, o);
   }
   // mao: [{ x, y, cor }], os lugares da foto em que a mão toca; só na parada aberta
+  // guias: as duas medidas do clique, da borda até ele, com a porcentagem escrita na borda
+  const guiasEm = (g, D, p, lado, z) => { if (!p || !D.det) return; const x = (p.x - 0.5) * lado, y = lado - p.y * lado, cor = '#FACC15'; [[[-lado / 2, y, z], [x, y, z]], [[x, lado, z], [x, y, z]]].forEach(l => tubo(g, l, cor, 0.035, 0.95, { seg: 2 })); [[W.svg.pct(p.x), -lado / 2, y], [W.svg.pct(p.y), x, lado]].forEach(([t, a, b]) => { const l = txt(g, t, [a, b, z + 0.1], { size: 0.34 * D.z, color: '#070B16', bg: cor, weight: 700 }); l.userData.pri = 7; l.material.depthTest = false; l.renderOrder = 8; }); };
   const maoEm = (g, D, L, lado, z) => { if (L && D.det) W.MAO.sempre(g, L.map(p => [(p.x - 0.5) * lado, lado - p.y * lado, p.cor]), z, lado * 0.36); };
   const caixasEm = (g, D, L, lado, z0) => (L || []).forEach(({ caixa: [cx, cy, w, h], cor, txt: t, tr }, q) => { const x = (cx - 0.5) * lado, y = lado - cy * lado, z = z0 + q * 0.02; if (tr) { g.add(W.line([[x - w * lado / 2, y - h * lado / 2, z], [x + w * lado / 2, y - h * lado / 2, z], [x + w * lado / 2, y + h * lado / 2, z], [x - w * lado / 2, y + h * lado / 2, z], [x - w * lado / 2, y - h * lado / 2, z]], cor, { dash: 0.12 })); } else [0, 0.035, 0.07].forEach(e => moldura(g, x, y, w * lado + e, h * lado + e, z, cor)); if (t && D.det) { const l = txt(g, t, [x, Math.min(lado + 0.1, y + h * lado / 2 + 0.24), z + 0.1], { size: 0.32 * D.z, color: '#070B16', bg: cor, weight: 700 }); l.userData.pri = 7; l.material.depthTest = false; l.renderOrder = 8; } });
   // corte: linhas a cada tantos pixels · caixas: [{ caixa: [cx, cy, w, h] em fração da imagem, cor, txt }] · calor: um peso por pedaço
@@ -123,6 +125,37 @@
     return comTitulo({ w, h: nomes.length * rh, f(g, D) {
       const n = nomes.length; nomes.forEach((t, i) => { const y = (n - i - 0.5) * rh, on = o.sel === i, col = o.cores ? o.cores(i) : W.tokColor(i); const b = W.box([0, y, 0], [w, rh * 0.84, 0.34], col, { op: on ? 1 : 0.42, glow: on ? 0.5 : 0.2, tip: o.dica ? o.dica(i) : t, onClick: o.click ? () => o.click(i) : null }); g.add(b); if (D.det || o.sempre) { const l = txt(g, t, [0, y, 0.24], { size: Math.min(s, rh * 0.66), weight: 700, color: '#FFFFFF' }); l.userData.pri = 5; l.renderOrder = 7; if (D.det) l.material.depthTest = false; } });
       titulo(g, D, o.nome, n * rh, o.cor);
+    } }, o);
+  }
+
+  // uma face plana pintada em canvas, no grupo g; pinta(contexto, largura, altura)
+  function face(g, w, h, z, px, pinta) { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); pinta(c.getContext('2d'), c.width, c.height); const t = new T3.CanvasTexture(c), m = new T3.Mesh(new T3.PlaneGeometry(w, h), new T3.MeshBasicMaterial({ map: t, transparent: true })); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 8; m.position.z = z; g.add(m); return m; }
+  /* ---------- cartas: cada ficha com o desenho do que ela é ou vai virar. L: [{ nome, cor, tela (canvas quadrado), papel }] · mini: sem o papel · cols: quantas por linha ---------- */
+  function cartas(L, o = {}) {
+    const cols = Math.min(L.length, o.cols || (retrato() ? 2 : L.length)), lin = Math.ceil(L.length / cols), w1 = o.mini ? 1.25 : 2.5, im = o.mini ? 1 : 1.9, h1 = o.mini ? 1.5 : 3.5, vao = 0.16, w = cols * (w1 + vao) - vao, h = lin * (h1 + vao) - vao;
+    return comTitulo({ w, h, f(g, D) {
+      L.forEach((c, i) => {
+        const x = -w / 2 + w1 / 2 + (i % cols) * (w1 + vao), y = h - Math.floor(i / cols) * (h1 + vao) - h1 / 2, q = new T3.Group(); q.position.set(x, y, 0); g.add(q);
+        q.add(W.box([0, 0, 0], [w1, h1, 0.2], '#141C3C', { glow: 0.12, tip: c.papel ? `${c.nome}: ${c.papel}` : c.nome, onClick: o.click ? () => o.click(i) : null })); moldura(q, 0, 0, w1, h1, 0.12, o.sel === i ? '#FDE68A' : c.cor);
+        // desenho e texto na mesma pintura: nada afunda na carta quando a câmera olha de lado
+        const u = 512 / w1; face(q, w1, h1, 0.13, 512, (k, W0, H0) => {
+          k.drawImage(c.tela, (w1 - im) / 2 * u, 0.12 * u, im * u, im * u); k.textAlign = 'center'; k.textBaseline = 'middle'; const poe = (t, py, tam, cor, peso) => { k.font = `${peso} ${tam * u}px Inter, sans-serif`; k.fillStyle = cor; k.fillText(t, W0 / 2, py * u, W0 - 0.16 * u); };
+          poe(c.nome, im + (o.mini ? 0.3 : 0.36), o.mini ? 0.27 : 0.42, c.cor, 800); if (!o.mini && c.papel) W.L.wrapText(c.papel, 16).slice(0, 3).forEach((t, n) => poe(t, im + 0.76 + n * 0.31, 0.28, '#EAF0FF', 500));
+        });
+      }); titulo(g, D, o.nome, h, o.cor);
+    } }, o);
+  }
+  /* ---------- medidor: um valor de 0 a 1 num ponteiro ---------- */
+  function pintaMedidor(x, l, v, cor) { // v nulo: ainda sem valor
+    const cx = l / 2, cy = l * 0.66, r = l * 0.36, arco = (a, b, c) => { x.beginPath(); x.strokeStyle = c; x.lineWidth = l * 0.13; x.lineCap = 'butt'; x.arc(cx, cy, r, Math.PI * (1 + a), Math.PI * (1 + b)); x.stroke(); };
+    x.clearRect(0, 0, l, l); arco(0, 1, '#2A3560'); if (v == null) { x.fillStyle = '#C9D3F5'; x.font = `800 ${l * 0.34}px Inter, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', cx, cy - l * 0.02); return; }
+    if (v > 0) arco(0, Math.min(1, v), cor); const a = Math.PI * (1 + Math.min(1, v)); x.beginPath(); x.strokeStyle = '#FFFFFF'; x.lineCap = 'round'; x.lineWidth = l * 0.035; x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * r * 1.05, cy + Math.sin(a) * r * 1.05); x.stroke(); x.beginPath(); x.fillStyle = '#FFFFFF'; x.arc(cx, cy, l * 0.05, 0, 7); x.fill();
+    x.font = `800 ${l * 0.17}px Inter, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(W.fmt(v), cx, cy + l * 0.2);
+  }
+  function medidor(v, o = {}) {
+    const l = o.lado || 2.4; return comTitulo({ w: l, h: l * 0.92, f(g, D) {
+      const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 256; const t = new T3.CanvasTexture(c), m = new T3.Mesh(new T3.PlaneGeometry(l, l), new T3.MeshBasicMaterial({ map: t, transparent: true })); t.colorSpace = T3.SRGBColorSpace; m.position.set(0, l * 0.42, 0.1); g.add(m);
+      const poe = k => { pintaMedidor(x, 256, v * k, o.cor || '#4ADE80'); t.needsUpdate = true; }; poe(1); if (D.det && D.fresh) W.anim(900, k => poe(W.ease(k)), null, (D.t0 || 0) + 500); titulo(g, D, o.nome, l * 0.86, o.cor0);
     } }, o);
   }
 
@@ -157,14 +190,15 @@
   const PT = 128, desenhos = new WeakMap(); // PT: pontos do desenho por unidade do mapa
   function desenho(t) {
     if (desenhos.has(t)) return desenhos.get(t);
-    const a = t.antes || 0, { cv, g: x } = W.papel(), H = t.foto ? 1.7 : t.som ? 0.95 : 0.56, C = [], fonte = '700 48px Inter, sans-serif', ficha = (i, s, X, Y) => { x.font = fonte; const w = x.measureText(s).width / PT + 0.26; C.push({ i, s, x: X, y: Y, w, h: 0.5 }); return w + 0.08; };
+    const a = t.antes || 0, { cv, g: x } = W.papel(), H = t.icones ? 1.24 : t.foto ? 1.7 : t.som ? 0.95 : 0.56, C = [], fonte = '700 48px Inter, sans-serif', ficha = (i, s, X, Y) => { x.font = fonte; const w = x.measureText(s).width / PT + 0.26; C.push({ i, s, x: X, y: Y, w, h: 0.5 }); return w + 0.08; };
     let X = 0.06, k = 0; for (; k < a; k++) X += ficha(k, (t.nomes || [])[k] || '[CLS]', X, H / 2 - 0.25);
     if (t.foto) { const u = (H - 0.12) / t.cols; range(t.cols * t.cols).forEach(j => C.push({ i: a + j, j, x: X + (j % t.cols) * u, y: 0.06 + Math.floor(j / t.cols) * u, w: u, h: u })); X += u * t.cols + 0.1; k = a + t.cols * t.cols; }
     if (t.som) { const n = t.n - a, u = 3.4 / n; range(n).forEach(j => C.push({ i: a + j, som: j, x: X + j * u, y: 0.06, w: u, h: H - 0.12 })); X += 3.4; k = t.n; }
+    if (t.icones) { t.icones.forEach((tela, i) => C.push({ i, tela, x: X + i * 1.12, y: 0.06, w: 1.06, h: H - 0.12 })); X += t.icones.length * 1.12; k = t.n; }
     if (k < t.n) { const L = t.foto ? 3 : 1, por = Math.ceil((t.n - k) / L), X0 = X; for (let l = 0; k < t.n; l++) { let q = X0; for (let c = 0; c < por && k < t.n; c++, k++) q += ficha(k, String((t.nomes || [])[k] || '·'), q, t.foto ? 0.06 + l * 0.54 : (H - 0.5) / 2); X = Math.max(X, q); } }
     const w = X + 0.06; cv.width = Math.ceil(w * PT); cv.height = Math.ceil(H * PT); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = fonte;
     const caixa = (c, e) => { x.beginPath(); x.roundRect((c.x + e) * PT, (c.y + e) * PT, (c.w - 2 * e) * PT, (c.h - 2 * e) * PT, Math.min(c.w, c.h) * PT * 0.16); }, foto = t.foto && telaDe(t.foto), p = t.foto && foto.width / t.cols, passo = t.som && t.som.length / (t.n - a);
-    C.forEach(c => { const e = c.s ? 0.02 : c.w * 0.05; x.save(); caixa(c, e); if (c.s) { x.fillStyle = c.i === t.sel ? '#3A3414' : '#1B2550'; x.fill(); x.fillStyle = '#FFFFFF'; x.fillText(c.s, (c.x + c.w / 2) * PT, (c.y + c.h / 2) * PT + 3); } else { x.clip(); if (c.j != null) x.drawImage(foto, (c.j % t.cols) * p, Math.floor(c.j / t.cols) * p, p, p, c.x * PT, c.y * PT, c.w * PT, c.h * PT); else { const l = t.som[Math.floor(c.som * passo)], h = c.h / l.length; l.forEach((v, q) => { x.fillStyle = '#' + brasa(Math.max(0, Math.min(1, (v + 1) / 2))).getHexString(); x.fillRect(c.x * PT, (c.y + c.h - (q + 1) * h) * PT, c.w * PT, h * PT + 1); }); } } x.restore(); });
+    C.forEach(c => { const e = c.s ? 0.02 : c.tela ? 0.03 : c.w * 0.05; x.save(); caixa(c, e); if (c.tela) { x.fillStyle = '#0B1124'; x.fill(); const l = 0.8, m = (c.w - l) / 2, nm = String(t.nomes[c.i]); x.drawImage(c.tela, (c.x + m) * PT, (c.y + 0.06) * PT, l * PT, l * PT); x.font = '700 27px Inter, sans-serif'; x.fillStyle = '#FFFFFF'; x.fillText(nm, (c.x + c.w / 2) * PT, (c.y + c.h - 0.13) * PT, (c.w - 0.1) * PT); } else if (c.s) { x.fillStyle = c.i === t.sel ? '#3A3414' : '#1B2550'; x.fill(); x.fillStyle = '#FFFFFF'; x.fillText(c.s, (c.x + c.w / 2) * PT, (c.y + c.h / 2) * PT + 3); } else { x.clip(); if (c.j != null) x.drawImage(foto, (c.j % t.cols) * p, Math.floor(c.j / t.cols) * p, p, p, c.x * PT, c.y * PT, c.w * PT, c.h * PT); else { const l = t.som[Math.floor(c.som * passo)], h = c.h / l.length; l.forEach((v, q) => { x.fillStyle = '#' + brasa(Math.max(0, Math.min(1, (v + 1) / 2))).getHexString(); x.fillRect(c.x * PT, (c.y + c.h - (q + 1) * h) * PT, c.w * PT, h * PT + 1); }); } } x.restore(); });
     const s = C.find(c => c.i === t.sel); if (s) { x.lineWidth = 8; x.strokeStyle = '#FDE047'; caixa(s, s.s ? 0.035 : 0); x.stroke(); }
     const d = { cv, w, h: H }; desenhos.set(t, d); return d;
   }
@@ -183,8 +217,8 @@
   // junta peças numa fileira (ou em várias, no celular em pé), centradas na altura
   function fileira(pecas, max = Infinity, gap = 0.75) {
     const L = [[]]; let x = 0; pecas.forEach(p => { if (L[L.length - 1].length && x + p.w > max && !p.sinal) { L.push([]); x = 0; } L[L.length - 1].push(p); x += p.w + gap; });
-    const ws = L.map(l => l.reduce((s, p) => s + p.w + gap, -gap)), hs = L.map(l => Math.max(...l.map(p => p.h)) + 1), w = Math.max(...ws), h = hs.reduce((a, b) => a + b, 0);
-    return { w, h, f(g, D) {
+    const ws = L.map(l => l.reduce((s, p) => s + p.w + gap, -gap)), hs = L.map(l => Math.max(...l.map(p => p.h)) + 1), w = Math.max(...ws), h = hs.reduce((a, b) => a + b, 0), lugar = i => { let px = -ws[0] / 2; for (let j = 0; j < i; j++) px += L[0][j].w + gap; const p = L[0][i]; return p && { x: px + p.w / 2, w: p.w, topo: h - hs[0] + (hs[0] - 1 + p.h) / 2 }; }; // lugar: onde fica a peça i da primeira linha
+    return { w, h, lugar, f(g, D) {
       const conta = !!(D.det && D.fresh && D.conta), C = []; let y = h, t = D.t0 || 0, ante = null;
       L.forEach((l, r) => { y -= hs[r]; let px = -ws[r] / 2; l.forEach((p, i) => {
         const q = new T3.Group(), E = Object.assign({}, D, { empilha: L.length > 1 && i === l.length - 1 && r < L.length - 1 }); q.position.set(px + p.w / 2, y + (hs[r] - 1 - p.h) / 2, 0); g.add(q); px += p.w + gap; p.f(q, E);
@@ -206,7 +240,8 @@
   function pistas(antes, L, o = {}) {
     const n = L.length, pe = o.pe, alt = Math.min(11, 5.4 + 1.6 * n), F = L.map(l => fileira(l.pecas)), sinalH = 1.05, hF = Math.max(...F.map(f => f.h)) - (L.some(l => l.pecas.some(p => p.nome)) ? 0 : 0.8), wF = Math.max(...F.map(f => f.w)), passo = o.passo || Math.min(alt / n, hF + sinalH), e = Math.min(1, (passo - sinalH) / hF), wl = Math.max(wF * e, larg('cabeça 1', 0.5)) + 0.5, dz = Math.min(1.4, 3.6 / Math.max(1, n - 1));
     const A = antes.length ? fileira(antes.filter(p => !p.sinal), pe ? 9 : 20) : null, vao = 2.2 + 0.4 * n, w = !A ? wl : pe ? Math.max(wl, A.w) : A.w + vao + wl, hl = passo * n, h = !A ? hl + (o.y0 || 0) : pe ? hl + A.h : Math.max(hl, A.h), lado = o.vira ? -1 : 1, xl = A && !pe ? lado * (w / 2 - wl / 2) : 0, y0 = o.y0 != null ? o.y0 : A && !pe ? (h - hl) / 2 : 0, ys = L.map((_, i) => y0 + (n - 1 - i) * passo + sinalH), zs = L.map((_, i) => -(n - 1 - i) * dz);
-    return { w, h, ys, zs, passo, y0, x0: xl - wl / 2, x1: xl + wl / 2, f(g, D) {
+    const porto = (i, nome) => { const j = L[i].pecas.findIndex(p => p.nome === nome), q = j < 0 ? null : F[i].lugar(j); return q && { x: xl + q.x * e, w: q.w * e, y: ys[i] + q.topo * e, z: zs[i] }; }; // onde uma ligação de fora encosta na peça
+    return { w, h, ys, zs, passo, y0, porto, x0: xl - wl / 2, x1: xl + wl / 2, f(g, D) {
       const conta = !!(D.det && D.fresh && D.conta), ya = A && pe ? hl + 0.2 : 0, /* a entrada fica no chão, em cima do caminho que se abre logo depois dela */ xa = !A || pe ? 0 : lado * (-w / 2 + A.w / 2), tz = Math.min(1.9, ...L.flatMap(l => l.pecas.filter(p => p.nome).map((p, _, a) => Math.max(1, (p.w * (a.length > 1 ? 1 : 1.7) + 0.5) / larg(p.nome, 0.42))))); let t = 0, fim = 0;
       if (A) { const q = new T3.Group(), E = Object.assign({}, D); q.position.set(xa, ya, pe ? zs[0] : 0); g.add(q); A.f(q, E); if (E.fim) fim = t = E.fim - 100; }
       const voz = Math.max(0, L.findIndex(l => l.on)); if (conta) W.fase(t, `a mesma entrada vai para as ${n} cabeças`, true);
@@ -242,7 +277,9 @@
     } };
   }
   /* ---------- contas em ordem: cada uma com o seu número e o seu título; lado a lado no computador, uma embaixo da outra em pé. L: [{ nome, pecas, pe (o que são linhas e colunas) }] ---------- */
+  // o.grade: [[0, 1], [2]] empilha as contas em colunas, para a parada caber maior na tela
   function contas(L, o = {}) {
+    if (o.grade) { const C = o.grade.map(c => contas(c.map(i => L[i]), { pe: true })), vao = 1.5, w = C.reduce((a, c) => a + c.w + vao, -vao), h = Math.max(...C.map(c => c.h)); return { w, h, f(g, D) { let x = -w / 2, t = D.t0 || 0; C.forEach(c => { const q = new T3.Group(), E = Object.assign({}, D, { t0: t }); q.position.set(x + c.w / 2, (h - c.h) / 2, 0); x += c.w + vao; g.add(q); c.f(q, E); if (E.fim) t = D.fim = E.fim; }); } }; }
     const F = L.map(l => fileira(l.pecas, Infinity, 0.5)), topo = 0.95, base = 1, vao = o.pe ? 0.5 : 1.7, W1 = F.map((f, i) => Math.max(f.w, larg(L[i].nome, 0.5))), H1 = F.map(f => f.h + topo + base), w = o.pe ? Math.max(...W1) : W1.reduce((a, b) => a + b + vao, -vao), h = o.pe ? H1.reduce((a, b) => a + b + vao, -vao) : Math.max(...H1);
     return { w, h, f(g, D) {
       let x = -w / 2, y = h, t = D.t0 || 0, fim = 0; F.forEach((f, i) => {
@@ -283,5 +320,5 @@
   // a onda do som: uma barra por trecho, com a altura do ponto mais forte
   function onda(y, o = {}) { const n = o.n || 90, L = o.w || 6.4, H = o.h || 2.6, p = Math.floor(y.length / n), A = range(n).map(i => { let m = 0; for (let j = i * p; j < (i + 1) * p; j++) m = Math.max(m, Math.abs(y[j])); return m; }), mx = Math.max(1e-6, ...A); return comTitulo({ w: L, h: H, f(g, D) { D.onda = blocos(g, A.map((v, i) => ({ x: (i - (n - 1) / 2) * L / n, y: H / 2, z: 0.1, w: L / n * 0.62, h: Math.max(0.04, v / mx * H), d: 0.22, t: 0.85 * i / n, c: new T3.Color(o.corA || '#38BDF8') })), { luz: D.luz, onda: D.det && D.fresh }); titulo(g, D, o.nome, H, o.cor); }, n }, o); }
 
-  W.P3 = { retalho, telaDe, pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, pedaco, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, desenho, tubo, curva, moldura, reserva, emPe, fileira, pistas, vetores, contas, seta, coladas, retrato, larg, corPx };
+  W.P3 = { retalho, telaDe, pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, pedaco, face, cartas, medidor, pintaMedidor, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, desenho, tubo, curva, moldura, reserva, emPe, fileira, pistas, vetores, contas, seta, coladas, retrato, larg, corPx };
 })();

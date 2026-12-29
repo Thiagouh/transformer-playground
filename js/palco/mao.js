@@ -20,6 +20,8 @@
     return { m, poe(p, cor, u) { const q = pose(u), s = tam * (1 - 0.12 * q.aperto); m.position.set(p[0] + 0.34 * tam * q.longe, p[1] - 0.3 * tam * q.longe, z + 0.02); m.scale.set(s, s, 1); r.position.set(p[0], p[1], z); r.scale.setScalar(tam * (0.08 + 0.42 * q.onda)); r.material.color.set(cor); r.material.opacity = q.onda > 0 ? 0.95 * (1 - q.onda) : 0; m.updateMatrixWorld(); r.updateMatrixWorld(); } };
   }
   W.MAO = {
+    // num canvas 2D, com a ponta do dedo em (x, y)
+    pinta(c, x, y, tam) { c.save(); c.translate(x, y); c.rotate(-GIRO); c.scale(tam / 32, tam / 32); c.translate(-PX, -PY); c.lineJoin = 'round'; c.strokeStyle = '#070B16'; c.lineWidth = 1.6; c.stroke(new Path2D(TRACO[0][0])); TRACO.forEach(([d, cor]) => { c.fillStyle = cor; c.fill(new Path2D(d)); }); c.restore(); },
     // no mapa: repete enquanto a parada está à vista; com vários cliques, vai de um ao outro. Com movimento reduzido, fica parada com o dedo na foto
     sempre(g, L, z, tam) { if (!L.length) return; const h = monta(g, z, tam), anda = () => { const t = W.UT.t.value / VOLTA + 0.4, p = L[Math.floor(t) % L.length]; h.poe(p, p[2], t % 1); }; anda(); h.m.onBeforeRender = anda; },
     // numa conta: um toque só, na linha do tempo
