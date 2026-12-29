@@ -1063,3 +1063,8 @@ body[data-name$=camadas]:has(#lugar:not([hidden])) .hud.br.hint{display:none}
   #lugar button{border-left:0;border-top:1px solid var(--linha)!important;padding:var(--e-4) var(--e-8);min-height:44px}
   #lugar canvas[hidden]~#lgoutro,#lugar:has(#lgoutro[hidden]) #lgmapa{grid-column:auto}
 }
+/* medidor de quadros (js/site/fps.js): só para quem mantém o site, abre com Alt + M */
+#fps{position:fixed;left:var(--margem);top:64px;z-index:60;width:min(420px,calc(100vw - 32px));background:var(--painel);border:1px solid var(--borda);border-radius:var(--c-12);padding:var(--e-12);box-shadow:var(--sombra);color:var(--texto);font-size:var(--t-legenda);line-height:var(--l-corpo)}
+#fps p{margin:0 0 var(--e-8)}#fps b{font-family:var(--f-num);font-size:var(--t-sub);color:var(--titulo);margin-right:var(--e-8)}#fps span{overflow-wrap:anywhere}
+#fps div{display:flex;flex-wrap:wrap;gap:var(--e-6)}#fps button{font:inherit;color:var(--titulo);background:var(--botao);border:1px solid var(--borda);border-radius:var(--c-8);padding:var(--e-6) var(--e-10);cursor:pointer}
+#fps ol{margin:var(--e-8) 0 0;padding:0;list-style:none;font-family:var(--f-num)}#fps ol:empty{display:none}

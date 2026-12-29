@@ -164,6 +164,8 @@ O que liga tudo: entrada, barra, endereços.
 | `boot.js` | tela inicial, treino e ficha do modelo |
 | `barra.js` | a barra de cima: seções, menu ⋯, 2D ou 3D, explicações |
 | `links.js` | o endereço de cada tela |
+| `lugar.js` | liga Mapa, Camadas e Espaço: a barra do alto mantém o lugar, e o quadrinho do canto mostra a parada do mapa |
+| `fps.js` | medidor de quadros por segundo, escondido do público: abre com Alt + M |
 | `guarda.js` | guarda no aparelho o modelo já treinado (IndexedDB), para a próxima visita abrir direto |
 
 Para mudar a aparência, leia antes [`DESIGN.md`](../DESIGN.md). Para trabalhar com o Claude, [`CLAUDE.md`](../CLAUDE.md).
@@ -187,6 +189,23 @@ node tests/visual.js --so avancado --estados          # Avançado, também com o
 node tests/visual.js --tela 390x844 --celular --so lab   # só o Laboratório, no celular
 node tests/visual.js --so vit.mapa,swin.lab              # seções de outros modelos
 ```
+
+### Quadros por segundo
+
+Num computador de verdade, abra o site e aperte **Alt + M** (ou acrescente `?fps` ao endereço). O painel mostra a taxa ao vivo, mede as telas do modelo aberto, uma por uma com a animação tocando, e copia a tabela. No terminal:
+
+```bash
+node tests/fps.js vit --so 'camadas-proj|treino'                  # só algumas telas
+node tests/fps.js vit --saida depois.json --antes antes.json      # compara com uma medida guardada
+```
+
+Sem placa de vídeo, a taxa só serve para comparar. A conta por quadro e o envio de imagem (MB/s) valem em qualquer lugar.
+
+Três regras que mantêm a taxa alta:
+
+- **Tabela pintada (`matView`)**: mude `shown`, `vals`, `dim` ou `hl…` e chame `redraw()` quantas vezes quiser. A pintura acontece uma vez por quadro, só nas células que mudaram, e só elas vão para a placa (`W.antesDoQuadro` e `W.remenda`, em `core.js`). Destaque que anda é uma peça por cima, não pintura.
+- **Limpar uma cena**: use `W.clear`. Ela solta geometria e textura e segura um material de cada shader, para o próximo passo não compilar tudo de novo.
+- **Texto que muda a cada número**: não meça a página (`scrollHeight`, `getBoundingClientRect`) por causa dele.
 
 ## De onde vêm as ideias
 

@@ -23,33 +23,39 @@
     grp.add(plane);
     const mv = { rows, cols, cs, grp, plane, w: wW, h: hW, vals: Mx.map(r => r.slice()), range: o.range || W.maxAbs(Mx), shown: Mx.map(r => r.map(() => o.hidden ? 0 : 1)),
       hlRow: -1, hlCol: -1, hlCell: null, dim: Mx.map(r => r.map(() => 0)), dig: o.dig != null ? o.dig : (cols > 12 ? 1 : 2), special: o.special || null, nomes: o.rowLabels, titulo: o.title };
-    mv.redraw = () => {
-      g.clearRect(0, 0, cv.width, cv.height);
-      const fs = Math.round(P * (o.fonte || (mv.dig >= 2 ? 0.3 : 0.34)));
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${fs}px "JetBrains Mono",monospace`;
-      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-        const x = pad + j * P, y = padY + i * Q, s = mv.shown[i][j], v = mv.vals[i][j];
-        const sp = mv.special && mv.special(i, j, v);
-        if (s > 0) {
-          g.globalAlpha = Math.min(1, s) * (mv.dim[i][j] ? 0.28 : 1);
-          g.fillStyle = sp && sp.bg ? sp.bg : css(W.valColor(v, mv.range)); g.beginPath(); g.roundRect(x + 3, y + 3, P - 6, Q - 6, P * 0.12); g.fill();
-          g.fillStyle = sp && sp.fg ? sp.fg : '#FFFFFF'; g.lineWidth = Math.max(2, P * 0.05); g.strokeStyle = 'rgba(5,8,20,.75)';
-          const t = sp && sp.text != null ? sp.text : fmt(v, o.fonte && Math.abs(v) >= 9.95 ? 0 : mv.dig); g.strokeText(t, x + P / 2, y + Q / 2 + 1); g.fillText(t, x + P / 2, y + Q / 2 + 1);
-        } else {
-          g.globalAlpha = 0.5; g.strokeStyle = '#3A4670'; g.lineWidth = 2; g.setLineDash([6, 6]); g.strokeRect(x + 6, y + 6, P - 12, Q - 12); g.setLineDash([]);
-        }
-      }
-      g.globalAlpha = 1;
-      const hl = (x, y, w, h, c) => { g.strokeStyle = c; g.lineWidth = Math.max(4, P * 0.07); g.beginPath(); g.roundRect(x, y, w, h, P * 0.14); g.stroke(); };
-      if (mv.hlRow >= 0) hl(pad + 1, padY + mv.hlRow * Q + 1, cols * P - 2, Q - 2, '#FDE68A');
-      if (mv.hlCol >= 0) hl(pad + mv.hlCol * P + 1, padY + 1, P - 2, rows * Q - 2, '#FDE68A');
-      if (mv.hlCell) hl(pad + mv.hlCell[1] * P + 1, padY + mv.hlCell[0] * Q + 1, P - 2, Q - 2, '#FFFFFF');
-      // colchetes
-      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(3, P * 0.045);
+    /* Desenhar a tabela inteira a cada número que chega custava 50 ms por quadro. Agora:
+       1. quem muda um valor só pede (mv.redraw); o desenho acontece uma vez por quadro, antes de a cena ir para a tela;
+       2. só as células que mudaram são pintadas de novo, e só esses pedaços vão para a placa de vídeo;
+       3. o destaque amarelo ou branco é uma moldura por cima, que anda sem tocar na pintura. */
+    const fs = Math.round(P * (o.fonte || (mv.dig >= 2 ? 0.3 : 0.34))), casas = o.fonte ? v => (Math.abs(v) >= 9.95 ? 0 : mv.dig) : () => mv.dig, pintado = new Array(rows * cols).fill(''), cru = new Float64Array(rows * cols * 3).fill(NaN); let regua = null; // cru: valor, visível e apagada de cada célula na última pintura
+    const celula = (i, j) => { // o que a célula mostra agora; a chave diz se é diferente do que já está pintado
+      const s = mv.shown[i][j], v = mv.vals[i][j]; if (!(s > 0)) return { k: '-' };
+      const sp = mv.special && mv.special(i, j, v), a = Math.min(1, s) * (mv.dim[i][j] ? 0.28 : 1), bg = sp && sp.bg ? sp.bg : css(W.valColor(v, mv.range)), fg = sp && sp.fg ? sp.fg : '#FFFFFF', t = sp && sp.text != null ? sp.text : fmt(v, casas(v)); return { k: `${a}|${bg}|${fg}|${t}`, a, bg, fg, t };
+    };
+    const pinta = (i, j, c) => {
+      const x = pad + j * P, y = padY + i * Q; g.clearRect(x, y, P, Q);
+      if (c.k !== '-') {
+        g.globalAlpha = c.a; g.fillStyle = c.bg; g.beginPath(); g.roundRect(x + 3, y + 3, P - 6, Q - 6, P * 0.12); g.fill(); if (!c.t) return;
+        g.fillStyle = c.fg; g.lineWidth = Math.max(2, P * 0.05); g.strokeStyle = 'rgba(5,8,20,.75)'; g.strokeText(c.t, x + P / 2, y + Q / 2 + 1, P - 6); g.fillText(c.t, x + P / 2, y + Q / 2 + 1, P - 6); // nunca passa para a célula do lado, que pode não ser repintada
+      } else { g.globalAlpha = 0.5; g.strokeStyle = '#3A4670'; g.lineWidth = 2; g.setLineDash([6, 6]); g.strokeRect(x + 6, y + 6, P - 12, Q - 12); g.setLineDash([]); }
+    };
+    const colchetes = () => {
+      g.globalAlpha = 1; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(3, P * 0.045);
       const y0 = padY * 0.55, y1 = cv.height - padY * 0.55, b = pad * 0.45;
       [[pad * 0.5, 1], [cv.width - pad * 0.5, -1]].forEach(([x, d]) => { g.beginPath(); g.moveTo(x + d * b, y0); g.lineTo(x, y0); g.lineTo(x, y1); g.lineTo(x + d * b, y1); g.stroke(); });
-      tex.needsUpdate = true;
     };
+    const destaque = { lin: null, col: null, cel: null }, U1 = cs / P; // moldura: criada no primeiro uso; depois só muda de lugar
+    const marca = (q, on, w, h, cor, x, y) => { let m = destaque[q]; if (!on) { if (m) m.visible = false; return; } if (!m) { m = destaque[q] = aro(w * U1, h * U1, Math.max(4, P * 0.07) * U1, P * 0.14 * U1, cor); grp.add(m); } m.visible = true; m.position.set(x, y, q === 'cel' ? 0.003 : 0.002); };
+    mv.atualiza = () => {
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'miter'; g.font = `600 ${fs}px "JetBrains Mono",monospace`;
+      const primeira = !pintado[0], P1 = [], tudo = primeira || !!mv.special || regua !== mv.range; let n = 0; regua = mv.range;
+      for (let i = 0; i < rows; i++) { let a = -1, b = -1; for (let j = 0; j < cols; j++) { const k = i * cols + j, q = k * 3, v = mv.vals[i][j], s = mv.shown[i][j], d = mv.dim[i][j]; if (!tudo && cru[q] === v && cru[q + 1] === s && cru[q + 2] === d) continue; cru[q] = v; cru[q + 1] = s; cru[q + 2] = d; const c = celula(i, j); if (c.k === pintado[k]) continue; pintado[k] = c.k; pinta(i, j, c); if (a < 0) a = j; b = j; n++; } if (a >= 0) P1.push([pad + a * P, padY + i * Q, (b - a + 1) * P, Q]); }
+      if (primeira) colchetes(); g.globalAlpha = 1;
+      if (n && (primeira || !W.remenda(tex, P1))) tex.needsUpdate = true;
+      const X = j => (j - (cols - 1) / 2) * cs, Y = i => -(i - (rows - 1) / 2) * ch, c = mv.hlCell;
+      marca('lin', mv.hlRow >= 0, cols * P - 2, Q - 2, '#FDE68A', 0, Y(mv.hlRow)); marca('col', mv.hlCol >= 0, P - 2, rows * Q - 2, '#FDE68A', X(mv.hlCol), 0); marca('cel', !!c, P - 2, Q - 2, '#FFFFFF', c ? X(c[1]) : 0, c ? Y(c[0]) : 0);
+    };
+    mv.redraw = () => W.antesDoQuadro(mv.atualiza);
     // posição (no referencial do pai) do centro da célula (i, j)
     mv.at = (i, j, dz = 0.06) => [grp.position.x + (j - (cols - 1) / 2) * cs, grp.position.y - (i - (rows - 1) / 2) * ch, grp.position.z + dz];
     mv.left = () => grp.position.x - wW / 2; mv.right = () => grp.position.x + wW / 2; mv.top = () => grp.position.y + hW / 2; mv.bottom = () => grp.position.y - hW / 2;
@@ -60,8 +66,14 @@
     if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: o.rowSize || Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * ch - i * ch, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
     if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const l = W.label(w, { size: o.colSize || Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12, 0); if (o.colRot) { l.material.rotation = Math.PI / 2; l.center.set(0, 0.5); } grp.add(l); });
     if (o.shape !== false) { const s = W.label(`${rows} × ${cols}`, { size: 0.26, color: '#7D88AF', mono: true }); s.position.set(0, -hW / 2 - 0.25, 0); grp.add(s); }
-    mv.redraw();
+    mv.atualiza();
     return mv;
+  }
+  // moldura de cantos redondos, com a linha centrada na borda
+  function aro(w, h, e, r, cor) {
+    const volta = (c, a, b, q) => { const x = a / 2, y = b / 2; c.moveTo(-x + q, -y); c.lineTo(x - q, -y); c.absarc(x - q, -y + q, q, -Math.PI / 2, 0); c.lineTo(x, y - q); c.absarc(x - q, y - q, q, 0, Math.PI / 2); c.lineTo(-x + q, y); c.absarc(-x + q, y - q, q, Math.PI / 2, Math.PI); c.lineTo(-x, -y + q); c.absarc(-x + q, -y + q, q, Math.PI, Math.PI * 1.5); return c; };
+    const s = volta(new T3.Shape(), w + e, h + e, r + e / 2); s.holes.push(volta(new T3.Path(), w - e, h - e, Math.max(1e-3, r - e / 2)));
+    const m = new T3.Mesh(new T3.ShapeGeometry(s, 6), new T3.MeshBasicMaterial({ color: cor, transparent: true, depthWrite: false, side: T3.DoubleSide, toneMapped: false })); m.userData.nofit = true; return m;
   }
   function serif(text, size, color = '#FFFFFF') {
     const cv = document.createElement('canvas'), g = cv.getContext('2d'), fs = 72; g.font = `${fs}px ${SERIF}`;

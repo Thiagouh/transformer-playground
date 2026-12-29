@@ -85,7 +85,10 @@
   W.refit = (ms = 500) => { if (W.cur && W.cur.refit && !W.C.touched) W.cur.refit(ms); };
   W.recenter = () => { W.C.touched = false; if (W.cur && W.cur.recenter) W.cur.recenter(); else W.refit(600); };
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => W.refit(300), 200); });
-  document.querySelectorAll('.recenter').forEach(b => { b.onclick = () => W.recenter(); });
+  document.querySelectorAll('.recenter').forEach(b => { b.onclick = () => {
+    W.recenter(); // com a cena já enquadrada nada anda na tela: o anel confirma que o clique valeu
+    b.animate([{ boxShadow: '0 0 0 0 var(--acao)' }, { boxShadow: '0 0 0 8px transparent' }], { duration: W.calm() ? 1 : 240, easing: 'ease-out' });
+  }; });
 
   /* ---------- retrato: um grupo 3D desenhado uma vez só, com a luz do palco, e copiado para um canvas da página ----------
      É uma imagem parada: não custa nada nos quadros seguintes. Chame dentro de um quadro (W.frameHooks), antes de o palco ser desenhado por cima. */
@@ -143,9 +146,9 @@
     const upd = e => { e.classList.toggle('more', e.scrollHeight - e.clientHeight - e.scrollTop > 6); };
     ['#narr', '#card'].forEach(s => {
       const e = document.querySelector(s); if (!e) return;
-      const u = () => upd(e);
+      const u = () => upd(e); // a linha do tempo tem altura fixa e muda dezenas de vezes por segundo: não vale medir o quadro por causa dela
       e.addEventListener('scroll', u, { passive: true }); addEventListener('resize', u);
-      new MutationObserver(() => requestAnimationFrame(u)).observe(e, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+      new MutationObserver(L => { if (L.some(m => !m.target.closest || !m.target.closest('#tempo'))) requestAnimationFrame(u); }).observe(e, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
       if (window.ResizeObserver) new ResizeObserver(u).observe(e);
     });
   })();

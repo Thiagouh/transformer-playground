@@ -77,6 +77,8 @@
       },
       onExplain() { if (D && def.onExplain) def.onExplain(); requestAnimationFrame(() => W.refit(500)); },
       refit: ms => frame(ms),
+      // pedido da pessoa (⌖): voa sempre. O refit não serve: ele pula as Camadas (selfFrame) e compara com o último voo, não com onde a câmera está agora
+      recenter() { if (!D) return; if (def.selfFrame) W.fly(def.view(ctxFull()), 600); else { D.framed = false; frame(600); } },
     };
   }
   function stepsOf() { return typeof D.def.steps === 'function' ? D.def.steps(ctxFull()) : D.def.steps; }
@@ -558,9 +560,9 @@
         const rng = Math.max(W.maxAbs([x]), W.maxAbs([hid]), W.maxAbs([out]));
         const neuron = (p, v, tip, click) => W.sphere(p, 0.22 + 0.25 * Math.min(1, Math.abs(v) / rng), W.valColor(v, rng), { op, tip: click ? tip + ' · clique para ver por dentro' : tip, onClick: click });
         x.forEach((v, j) => g.add(pop(neuron(pIn(j), v, `x[${j}] = ${fmt(v, 3)}`), fresh && strong && k === 0, j * 80)));
-        if (k >= 1) { const cm = W.maxAbs(blk.W1.map((r, a) => r.map(w => w * x[a]))); blk.W1.forEach((r, a) => r.forEach((w, b) => { const cv = w * x[a]; g.add(W.line([pIn(a), pH(b)], cv >= 0 ? '#F97316' : '#3B82F6', { op: (0.08 + 0.85 * Math.abs(cv) / cm) * op })); })); }
+        if (k >= 1) { const cm = W.maxAbs(blk.W1.map((r, a) => r.map(w => w * x[a]))); g.add(W.feixe(blk.W1.flatMap((r, a) => r.map((w, b) => { const cv = w * x[a]; return [pIn(a), pH(b), cv >= 0 ? '#F97316' : '#3B82F6', (0.08 + 0.85 * Math.abs(cv) / cm) * op]; })))); }
         if (k >= 1) { const vals = k === 1 ? pre : hid; vals.forEach((v, j) => g.add(pop(neuron(pH(j), v, `neurônio ${j + 1}: z = ${fmt(pre[j], 3)} → GELU = ${fmt(hid[j], 3)}`, () => W.inspect(W.R.hidden(c.l, i, j))), fresh && strong && (k === 1 || k === 2), j * 60))); }
-        if (k >= 3) { const cm = W.maxAbs(blk.W2.map((r, a) => r.map(w => w * hid[a]))); blk.W2.forEach((r, a) => r.forEach((w, b) => { const cv = w * hid[a]; g.add(W.line([pH(a), pO(b)], cv >= 0 ? '#F97316' : '#3B82F6', { op: (0.08 + 0.85 * Math.abs(cv) / cm) * op })); })); out.forEach((v, j) => g.add(pop(neuron(pO(j), v, `MLP(x)[${j}] = ${fmt(v, 3)}`, () => W.inspect(W.R.mlpOut(c.l, i, j))), fresh && strong && k === 3, j * 80))); }
+        if (k >= 3) { const cm = W.maxAbs(blk.W2.map((r, a) => r.map(w => w * hid[a]))); g.add(W.feixe(blk.W2.flatMap((r, a) => r.map((w, b) => { const cv = w * hid[a]; return [pH(a), pO(b), cv >= 0 ? '#F97316' : '#3B82F6', (0.08 + 0.85 * Math.abs(cv) / cm) * op]; })))); out.forEach((v, j) => g.add(pop(neuron(pO(j), v, `MLP(x)[${j}] = ${fmt(v, 3)}`, () => W.inspect(W.R.mlpOut(c.l, i, j))), fresh && strong && k === 3, j * 80))); }
         if (strong) { txt(g, 'entrada (4)', [-5, 7.8, z], { size: 0.36, color: COL.act, mono: false }); if (k >= 1) txt(g, 'oculta (8)', [0, 8.3, z], { size: 0.36, color: COL.mlp, mono: false }); if (k >= 3) txt(g, 'saída (4)', [5, 7.8, z], { size: 0.36, color: COL.res, mono: false }); }
         if (!strong || k === 4) txt(g, c.words[i], [pIn(0)[0] - 1.6, 2.2, z], { size: 0.36, color: W.tokColor(i) });
         if (k0 === 5 && strong) { const fav = neuronFavs(c.l), top = hid.map((v, j) => j).sort((a, b) => hid[b] - hid[a]).slice(0, Math.min(6, nF));
