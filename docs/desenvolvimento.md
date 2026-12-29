@@ -164,6 +164,7 @@ O que liga tudo: entrada, barra, endereços.
 | `boot.js` | tela inicial, treino e ficha do modelo |
 | `barra.js` | a barra de cima: seções, menu ⋯, 2D ou 3D, explicações |
 | `links.js` | o endereço de cada tela |
+| `lugar.js` | liga Mapa, Camadas e Espaço: a barra do alto mantém o lugar, e o quadrinho do canto mostra a parada do mapa |
 | `guarda.js` | guarda no aparelho o modelo já treinado (IndexedDB), para a próxima visita abrir direto |
 
 Para mudar a aparência, leia antes [`DESIGN.md`](../DESIGN.md). Para trabalhar com o Claude, [`CLAUDE.md`](../CLAUDE.md).

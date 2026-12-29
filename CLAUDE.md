@@ -67,6 +67,8 @@ Par novo na comparação: uma entrada em `PARES` (`comparar.js`), com o endereç
 
 As imagens dos modelos de visão são cenas montadas: figura (`figuras.js`, Fluent Emoji, licença MIT) sobre um lugar pintado por fórmula (`cenas.js`). A rede lê 32 × 32 pontos; `P.img` e `B.img` desenham a mesma receita com mais pontos quando o array tem `.foto`. Mudou uma figura ou um lugar, rode `tests/redes.js vit swin detr sam dit clip llava`: o acerto muda.
 
+Todo passo de `espaco()` diz com `onde` de que camadas saem aqueles vetores (`'pos'`, `'b1-n1..b1-soma2'`; formas em `elos`, `logic.js`). É isso que liga Mapa, Camadas e Espaço, na barra do alto e no quadrinho (`lugar.js`). Um experimento, que não é um lugar do modelo, fica sem `onde`: não invente uma correspondência.
+
 Modelo novo: `fam` tem de existir em `FAM` (`modelos.js`), que decide a coluna do menu; `ORDEM` e `SINAL` também pedem o nome. A voz do Whisper é `R.fala` (fórmula, sem gravação): mudou o som, rode `tests/redes.js contas whisper`. No DiT, a imagem comprimida é uma conta fixa (PCA), não um VAE; a tela diz isso.
 
 No mapa, cada `mapa()` devolve `tropas` (quem anda junto pelo caminho, uma por faixa) e a parada pode ter `nota`. O “entrar ▸” aparece sozinho em toda parada com `cap`.
@@ -102,6 +104,7 @@ node tests/troca.js                                                  # troca de 
 node tests/voltar.js                                                 # voltar leva ao lugar de onde a pessoa veio (aceita --celular)
 node tests/historias.js                                              # histórias, link direto e comparação (aceita nomes, links e --celular)
 node tests/mapa.js                                                   # setas, pontos e cliques no mapa levam a câmera (aceita --celular e nomes)
+node tests/lugar.js                                                  # Mapa, Camadas e Espaço no mesmo lugar, e o quadrinho (aceita --celular e nomes, para dividir)
 node tests/enquadrar.js                                              # o botão ⌖ devolve o quadro depois de mover a câmera (aceita --celular e nomes)
 node tests/tempo.js                                                  # linha do tempo da conta: pausar, voltar e adiantar dão o quadro certo (aceita nomes)
 node tests/fps.js vit --so camadas                                    # quadros por segundo com a animação tocando; compare com --antes (não rode outro teste junto)

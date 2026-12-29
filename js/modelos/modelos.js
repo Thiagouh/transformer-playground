@@ -182,6 +182,11 @@
     },
   });
 
+  // o que liga as seções (lugar.js): as três listas e o retrato de uma parada, com as mesmas peças do mapa
+  W.partes = () => ({ P: estacoes(parte('mapa')), C: parte('camadas'), S: parte('espaco') });
+  W.guardaPorEntrada = (k, f) => memo(mod(), k, f);
+  W.retratoParada = k => { const s = estacoes(parte('mapa'))[k], g = new T3.Group(), c = new T3.Group(), f = P.fileira(s.pecas, 13), chao = W.placa(Math.max(3.4, f.w + 1.4), 0.12, 4.2, s.cor || mod().cor, { meio: -0.2 }), antes = W.pickables; W.pickables = []; chao.position.z = 0.2; c.position.y = 0.35; g.add(chao, c); f.f(c, { det: true, z: 1, fresh: false }); if (s.extra) s.extra(c, { det: true, z: 1, fresh: false }); W.pickables = antes; return { g, th: -0.22, ph: 1.3 }; };
+
   /* ================= CAMADAS ================= */
   // m.camadas(c) devolve [{ id, nome, sub, reg, txt, tex, ana, f(O) }]; f desenha com a oficina: matrizes lado a lado e a conta animada
   const COLS = 16, par = { id: '', i: 0, nomes: null }; // par: qual saída aparece quando só cabe uma (celular)
@@ -248,7 +253,7 @@
   });
 
   /* ================= ESPAÇO ================= */
-  // m.espaco(c) devolve [{ nome, sub, reg, txt, tex, ana, grupo, pts: [{ v, de, nome, cor, r, pri, tip, click }], nuvem, liga }]
+  // m.espaco(c) devolve [{ nome, sub, reg, onde (de que camadas saem estes vetores: elos, em logic.js), txt, tex, ana, grupo, pts: [{ v, de, nome, cor, r, pri, tip, click }], nuvem, liga }]
   // Etapas do mesmo grupo usam as mesmas 3 direções (PCA de tudo que aparece nelas), para o movimento entre elas ser de verdade.
   function direcoes(L, grupo) { return memo(mod(), 'pca:' + grupo, () => { const V = L.filter(s => (s.grupo || 0) === grupo).flatMap(s => s.pts.flatMap(p => (p.de ? [p.v, p.de] : [p.v])).concat((s.nuvem || []).map(p => p.v))), p = E.pca(V, 3), m = V[0].map((_, d) => V.reduce((a, v) => a + v[d], 0) / V.length), cs = p.components; return { d: V[0].length, ex: p.explained.slice(0, 3).reduce((a, b) => a + b, 0), P: v => { const u = v.map((x, d) => x - m[d]); return range(3).map(k => (cs[k] ? E.dot(u, cs[k]) : 0)); } }; }); }
   W.dive('m_espaco', {
