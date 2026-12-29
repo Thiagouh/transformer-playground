@@ -148,6 +148,7 @@
     const top = Math.max(tb ? tb.bottom : 58, ch ? ch.bottom : 0) + 14, bottom = (bar ? bar.top : Hd - 86) - 14, right = Wd - 22, left0 = (rail ? rail.right : 0) + 20;
     const out = [{ l: Math.max(left0, narr ? narr.right + 20 : 0), t: top, r: right, b: bottom }];
     if (narr) out.push({ l: left0, t: top, r: right, b: Math.min(bottom, narr.top - 14, fq && fq.top > Hd / 3 ? fq.top - 8 : Hd) });
+    const lg = R('#lugar'); if (lg) out.splice(0, 9, ...out.flatMap(q => (lg.left >= q.r || lg.top >= q.b || lg.right <= q.l || lg.bottom <= q.t ? [q] : [Object.assign({}, q, { b: lg.top - 10 }), Object.assign({}, q, { t: Math.max(q.t, lg.bottom + 10) }), Object.assign({}, q, { r: lg.left - 14 })]))); // o quadrinho do lugar: as matrizes ficam acima, abaixo ou à esquerda dele
     const ok = out.filter(q => q.r - q.l > 160 && q.b - q.t > 140);
     return ok.length ? ok : [{ l: 20, t: 70, r: Wd - 20, b: Hd - 100 }];
   }
@@ -606,6 +607,9 @@
 
   // as mesmas matrizes animadas servem às Camadas dos outros modelos
   W.CAM = { matView, fina, corta, aviso, serif, sym, later, tween, fly, animMatmul, animAdd, animMorph, arruma, freeAspect, flatView, measure, refit, nova: () => { gen++; }, esquece: () => { gen++; lastBox = null; } };
+
+  // os capítulos em fila, um por bloco, para ligar Camadas, Mapa e Espaço (lugar.js)
+  W.CAPS = L => { const F = []; CH.forEach((c, k) => { if (!c.blk && !c.fin && k) F.push({ id: c.id, nome: c.name, k, l: 0, reg: 'Entrada' }); }); for (let l = 0; l < L; l++) CH.forEach((c, k) => { if (c.blk) F.push({ id: `b${l + 1}-${c.id}`, nome: c.name, k, l, reg: `Bloco ${l + 1}` }); }); CH.forEach((c, k) => { if (c.fin) F.push({ id: c.id, nome: c.name, k, l: 0, reg: 'Saída' }); }); return F; };
 
   /* ================= a cena ================= */
   W.dive('camadas', {

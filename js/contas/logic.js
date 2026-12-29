@@ -123,5 +123,29 @@
     return `${SECOES[s] || SECOES.mapa} · ${nomeDe(m)} · ${site}`;
   }
 
-  return { SECOES, secaoDe, pagina, titulo, espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
+  /* Onde uma camada fica no mapa, e que passo do Espaço mostra os vetores dela.
+     P: paradas do mapa [{ id, cap }] (cap = camada que a parada abre) · C: camadas [{ id, reg }] · S: passos do Espaço [{ onde }]
+     onde: 'pos' (os vetores que saem dessa camada), 'b1-n1..b1-soma2' (os que saem da última; as do meio trabalham para eles)
+     ou { cam, cobre, parada }, para os casos especiais. Sem onde, o passo não é um lugar do modelo: é um experimento.
+     Devolve índices; -1 quer dizer que não há correspondência, e a tela não mostra nenhuma. */
+  function elos(P, C, S) {
+    const ic = id => { const i = C.findIndex(c => c.id === id); if (i < 0) throw new Error('camada que não existe: ' + id); return i; };
+    const caps = P.map(p => (p.cap ? ic(p.cap) : -1)), ult = f => caps.reduce((a, c, k) => (c >= 0 && f(c) && (a < 0 || c >= caps[a]) ? k : a), -1);
+    const par = C.map((c, i) => {
+      const igual = ult(x => x === i); if (igual >= 0) return igual;
+      const antes = ult(x => x < i), prox = Math.min(...caps.filter(x => x > i)), dep = Number.isFinite(prox) ? ult(x => x === prox) : -1, perto = k => k >= 0 && C[caps[k]].reg === c.reg;
+      const m = /^(?:(.+)-)?([^-]+)$/.exec(c.id), qkv = C.findIndex(q => q.id === (m[1] ? m[1] + '-' : '') + 'qkv');
+      if (dep >= 0 && (/^(nota|vies|n2|m1|m2)$/.test(m[2]) || (m[2] === 'n1' && qkv > i))) return dep; // prepara a conta seguinte
+      return perto(antes) ? antes : perto(dep) ? dep : -1;
+    });
+    const passos = S.map(s => { let o = s.onde; if (!o) return null; if (typeof o === 'string') { const f = o.split('..'); o = { cam: f[f.length - 1], cobre: [f] }; }
+      const cam = ic(o.cam), p = o.parada ? P.findIndex(q => q.id === o.parada) : par[cam]; if (o.parada && p < 0) throw new Error('parada que não existe: ' + o.parada);
+      return { cam, par: p, cobre: (o.cobre || [[o.cam]]).map(f => [ic(f[0]), ic(f[f.length - 1])]) }; });
+    const esp = C.map((_, i) => passos.findIndex(s => s && s.cobre.some(([a, b]) => a <= i && i <= b)));
+    // de onde os vetores chegam: o último passo que já aconteceu quando esta camada começa
+    const chega = C.map((_, i) => passos.reduce((a, s, k) => (s && s.cobre.length && s.cam <= i && (a < 0 || s.cam > passos[a].cam) ? k : a), -1));
+    return { par, passos, esp, chega, cap: caps };
+  }
+
+  return { elos, SECOES, secaoDe, pagina, titulo, espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
 });

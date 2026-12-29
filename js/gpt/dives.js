@@ -65,7 +65,7 @@
         W.C.touched = false; render(true);
         if (def.selfFrame) W.fly(def.view(ctxFull()), 1500);
       },
-      leave() { stopPlay(); if (def.leave) def.leave(); if (def.beforeRender) def.beforeRender(); D = TL = null; $('#rail').hidden = true; },
+      leave() { stopPlay(); if (def.leave) def.leave(); if (def.beforeRender) def.beforeRender(); D = TL = null; $('#rail').hidden = true; if (W.lugar) W.lugar.esconde(); },
       key(e) {
         if (e.key === ' ') { togglePlay(); return true; }
         if (e.key === 'ArrowRight') { stepBy(D.k + 1); return true; }
@@ -131,7 +131,7 @@
   W.frameHooks.add(mostraTempo);
   function render(fresh) {
     if (D.def.beforeRender) D.def.beforeRender(); D.animMs = 0;
-    W.tomDaCena(D.def.color);
+    W.tomDaCena(D.def.color); if (W.lugar) W.lugar.mostra(); // antes de desenhar: o quadrinho ocupa um canto do lugar livre
     const draw = desenha;
     const c = ctxFull(), measure = (fresh || D.def.passagem) && !D.def.selfFrame;
     draw(fresh && !measure); // mede o desenho já pronto; a versão animada vem depois, com a câmera no lugar certo
@@ -163,7 +163,7 @@
     $('#sprev').disabled = D.k === 0; $('#snext').disabled = D.k === steps.length - 1;
     document.querySelectorAll('#chips .chip').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
     cabecalho(); alinhaChips();
-    requestAnimationFrame(fitRail); fitFaq();
+    requestAnimationFrame(fitRail); fitFaq(); if (W.lugar) W.lugar.encaixa();
     if (!D.def.selfFrame) D.pts = W.pointsOf(D.g); // guardado: durante a animação as setas ainda estão curtas
     const viagem = D.framed ? 900 : 1500, alto = $('#narr').offsetHeight; fitRail(); frame(viagem);
     if (measure) { if (D.def.beforeRender) D.def.beforeRender(); draw(true); if (!fresh) W.tempo.avanca(D.base + D.total + 1); } // quem volta a uma parada a encontra pronta, com a linha do tempo no fim

@@ -6,7 +6,8 @@
   $('#full').onclick = () => W.toggleFull();
   $('#home').onclick = () => W.inicio();
   // cada botão abre a seção do modelo escolhido: a do GPT ou a do outro tipo de Transformer (modelos.js)
-  W.secao = s => { if (W.outro()) { W.abreSecao(s); return; } if (s === 'faq') { W.faq(); return; } if (s === 'mapa') { if (W.curName === 'mapa') return; W.hist = []; W.open('mapa'); } else if (W.curName !== s) W.push(s); else if (!['lab', 'avancado'].includes(s)) W.open(s); }; // já estava nela: recomeça, sem empilhar a mesma seção no voltar
+  // entre Mapa, Camadas e Espaço ela mantém o lugar da pessoa (lugar.js)
+  W.secao = s => { if (W.lugar.vai(s)) return; if (W.outro()) { W.abreSecao(s); return; } if (s === 'faq') { W.faq(); return; } if (s === 'mapa') { if (W.curName === 'mapa') return; W.hist = []; W.open('mapa'); } else if (W.curName !== s) W.push(s); else if (!['lab', 'avancado'].includes(s)) W.open(s); }; // já estava nela: recomeça, sem empilhar a mesma seção no voltar
   document.querySelectorAll('#topnav [data-nav]').forEach(b => { b.onclick = () => W.secao(b.dataset.nav); });
   try { W.S.flat = localStorage.getItem('t3-flat') === '1'; } catch (e) { /* sem armazenamento */ }
   const set2d = () => { $('#b2d').textContent = W.S.flat ? '2D' : '3D'; $('#b2d').classList.toggle('on', !!W.S.flat); $('#b2d').title = W.S.flat ? 'Etapas em 2D (clique para 3D)' : 'Etapas em 3D (clique para 2D)'; };
