@@ -14,9 +14,9 @@
   // o número dentro e colchetes nas bordas. Células "ainda não calculadas" aparecem vazias.
   function matView(parent, Mx, o = {}) {
     const rows = Mx.length, cols = Mx[0].length, cs = o.cell || CELL, alt = o.alt || 1, ch = cs * alt; // alt: altura da célula sobre a largura (no celular ela é mais baixa, para caber mais linhas com número grande)
-    const P = Math.max(cols, rows) > 24 ? 50 : 100, pad = Math.round(P * 0.42), Q = Math.round(P * alt), padY = Math.round(pad * alt);
-    const cv = document.createElement('canvas'); cv.width = cols * P + pad * 2; cv.height = rows * Q + padY * 2;
-    const g = cv.getContext('2d'), tex = new T3.CanvasTexture(cv); tex.colorSpace = T3.SRGBColorSpace; tex.anisotropy = 8;
+    const lado = Math.max(cols, rows), P = lado > 24 ? 50 : lado > 12 ? 64 : 100, /* pontos por célula: numa tabela de 16 × 16 ela ocupa uns 15 a 40 na tela */ pad = Math.round(P * 0.42), Q = Math.round(P * alt), padY = Math.round(pad * alt);
+    const { cv, g } = W.papel(); cv.width = cols * P + pad * 2; cv.height = rows * Q + padY * 2;
+    const tex = new T3.CanvasTexture(cv); tex.colorSpace = T3.SRGBColorSpace; tex.anisotropy = 8;
     const wW = cols * cs + 2 * pad * cs / P, hW = rows * ch + 2 * padY * cs / P;
     const grp = new T3.Group(); grp.position.set(o.x || 0, o.y || 0, o.z || 0); parent.add(grp);
     const plane = new T3.Mesh(new T3.PlaneGeometry(wW, hW), new T3.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T3.DoubleSide }));
@@ -50,7 +50,7 @@
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'miter'; g.font = `600 ${fs}px "JetBrains Mono",monospace`;
       const primeira = !pintado[0], P1 = [], tudo = primeira || !!mv.special || regua !== mv.range; let n = 0; regua = mv.range;
       for (let i = 0; i < rows; i++) { let a = -1, b = -1; for (let j = 0; j < cols; j++) { const k = i * cols + j, q = k * 3, v = mv.vals[i][j], s = mv.shown[i][j], d = mv.dim[i][j]; if (!tudo && cru[q] === v && cru[q + 1] === s && cru[q + 2] === d) continue; cru[q] = v; cru[q + 1] = s; cru[q + 2] = d; const c = celula(i, j); if (c.k === pintado[k]) continue; pintado[k] = c.k; pinta(i, j, c); if (a < 0) a = j; b = j; n++; } if (a >= 0) P1.push([pad + a * P, padY + i * Q, (b - a + 1) * P, Q]); }
-      if (primeira) colchetes(); g.globalAlpha = 1;
+      if (primeira) { colchetes(); plane.material.visible = true; mv.atualiza.peso = 0; } g.globalAlpha = 1;
       if (n && (primeira || !W.remenda(tex, P1))) tex.needsUpdate = true;
       const X = j => (j - (cols - 1) / 2) * cs, Y = i => -(i - (rows - 1) / 2) * ch, c = mv.hlCell;
       marca('lin', mv.hlRow >= 0, cols * P - 2, Q - 2, '#FDE68A', 0, Y(mv.hlRow)); marca('col', mv.hlCol >= 0, P - 2, rows * Q - 2, '#FDE68A', X(mv.hlCol), 0); marca('cel', !!c, P - 2, Q - 2, '#FFFFFF', c ? X(c[1]) : 0, c ? Y(c[0]) : 0);
@@ -66,7 +66,7 @@
     if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: o.rowSize || Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * ch - i * ch, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
     if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const l = W.label(w, { size: o.colSize || Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12, 0); if (o.colRot) { l.material.rotation = Math.PI / 2; l.center.set(0, 0.5); } grp.add(l); });
     if (o.shape !== false) { const s = W.label(`${rows} × ${cols}`, { size: 0.26, color: '#7D88AF', mono: true }); s.position.set(0, -hW / 2 - 0.25, 0); grp.add(s); }
-    mv.atualiza();
+    plane.material.visible = false; mv.atualiza.peso = cv.width * cv.height; mv.redraw(); // a primeira pintura entra na fila; até lá, nada de tabela em branco
     return mv;
   }
   // moldura de cantos redondos, com a linha centrada na borda
@@ -76,7 +76,7 @@
     const m = new T3.Mesh(new T3.ShapeGeometry(s, 6), new T3.MeshBasicMaterial({ color: cor, transparent: true, depthWrite: false, side: T3.DoubleSide, toneMapped: false })); m.userData.nofit = true; return m;
   }
   function serif(text, size, color = '#FFFFFF') {
-    const cv = document.createElement('canvas'), g = cv.getContext('2d'), fs = 72; g.font = `${fs}px ${SERIF}`;
+    const { cv, g } = W.papel(), fs = 72; g.font = `${fs}px ${SERIF}`;
     const w = Math.ceil(g.measureText(text).width) + 30; cv.width = w; cv.height = fs + 30; g.font = `${fs}px ${SERIF}`; g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 15, cv.height / 2 + 4);
     const t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; const sp = new T3.Sprite(new T3.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(size * w / cv.height, size, 1); sp.userData.text = text; sp.renderOrder = 6; return sp;
   }
@@ -457,8 +457,7 @@
   // nos números reais da frase depois daquela camada.
   const hex2 = (c, a) => c + Math.round(a * 255).toString(16).padStart(2, '0');
   function cardTexture(title, sub, mats, col, baixo) { // baixo: celular em pé, cartão mais baixo com o nome maior e sem o subtítulo
-    const Wp = 360, Hp = baixo ? 290 : 460, cv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp;
-    const g = cv.getContext('2d');
+    const Wp = 360, Hp = baixo ? 290 : 460, { cv, g } = W.papel(); cv.width = Wp; cv.height = Hp;
     g.fillStyle = '#0B1124'; g.beginPath(); g.roundRect(4, 4, Wp - 8, Hp - 8, 26); g.fill();
     g.fillStyle = hex2(col, 0.13); g.fill(); g.strokeStyle = col; g.lineWidth = 4; g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF'; let ft = baixo ? 66 : 44; g.font = `${ft}px ${SERIF}`; while (baixo && g.measureText(title).width > Wp - 36) g.font = `${--ft}px ${SERIF}`; g.fillText(title, Wp / 2, 52);
@@ -478,7 +477,7 @@
     const tex = new T3.CanvasTexture(cv); tex.colorSpace = T3.SRGBColorSpace; tex.anisotropy = 8; return tex;
   }
   function stripTexture(ws) {
-    const cv = document.createElement('canvas'), g = cv.getContext('2d'), fs = 40; g.font = `600 ${fs}px "JetBrains Mono",monospace`;
+    const { cv, g } = W.papel(), fs = 40; g.font = `600 ${fs}px "JetBrains Mono",monospace`;
     const wsW = ws.map(w => g.measureText(w).width + 34), Wp = Math.ceil(wsW.reduce((a, b) => a + b + 10, 0) + 30), Hp = 76;
     cv.width = Wp; cv.height = Hp; g.font = `600 ${fs}px "JetBrains Mono",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = '#0B1124'; g.strokeStyle = '#FDE68A'; g.lineWidth = 3; g.beginPath(); g.roundRect(2, 2, Wp - 4, Hp - 4, 34); g.fill(); g.stroke();

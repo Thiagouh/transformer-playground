@@ -165,7 +165,6 @@ O que liga tudo: entrada, barra, endereços.
 | `barra.js` | a barra de cima: seções, menu ⋯, 2D ou 3D, explicações |
 | `links.js` | o endereço de cada tela |
 | `lugar.js` | liga Mapa, Camadas e Espaço: a barra do alto mantém o lugar, e o quadrinho do canto mostra a parada do mapa |
-| `fps.js` | medidor de quadros por segundo, escondido do público: abre com Alt + M |
 | `guarda.js` | guarda no aparelho o modelo já treinado (IndexedDB), para a próxima visita abrir direto |
 
 Para mudar a aparência, leia antes [`DESIGN.md`](../DESIGN.md). Para trabalhar com o Claude, [`CLAUDE.md`](../CLAUDE.md).
@@ -192,7 +191,7 @@ node tests/visual.js --so vit.mapa,swin.lab              # seções de outros mo
 
 ### Quadros por segundo
 
-Num computador de verdade, abra o site e aperte **Alt + M** (ou acrescente `?fps` ao endereço). O painel mostra a taxa ao vivo, mede as telas do modelo aberto, uma por uma com a animação tocando, e copia a tabela. No terminal:
+O teste percorre as telas com a animação tocando. O medidor (`tests/fps_pagina.js`) só existe no teste; o site não o carrega.
 
 ```bash
 node tests/fps.js vit --so 'camadas-proj|treino'                  # só algumas telas
@@ -201,10 +200,11 @@ node tests/fps.js vit --saida depois.json --antes antes.json      # compara com 
 
 Sem placa de vídeo, a taxa só serve para comparar. A conta por quadro e o envio de imagem (MB/s) valem em qualquer lugar.
 
-Três regras que mantêm a taxa alta:
+Quatro regras que mantêm a taxa alta:
 
 - **Tabela pintada (`matView`)**: mude `shown`, `vals`, `dim` ou `hl…` e chame `redraw()` quantas vezes quiser. A pintura acontece uma vez por quadro, só nas células que mudaram, e só elas vão para a placa (`W.antesDoQuadro` e `W.remenda`, em `core.js`). Destaque que anda é uma peça por cima, não pintura.
 - **Limpar uma cena**: use `W.clear`. Ela solta geometria e textura e segura um material de cada shader, para o próximo passo não compilar tudo de novo.
+- **Entrada de uma tela**: canvas que vira textura nasce em `W.papel()`, na memória do computador. A tabela nova entra na fila com `peso` (quantos pontos tem), para uma cena com sete tabelas não prender um quadro só. Os shaders comuns são pedidos com o site abrindo (`aquece`, em `core.js`); um tipo de material novo e frequente entra naquela lista.
 - **Texto que muda a cada número**: não meça a página (`scrollHeight`, `getBoundingClientRect`) por causa dele.
 
 ## De onde vêm as ideias

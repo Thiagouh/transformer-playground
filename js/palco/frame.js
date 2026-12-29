@@ -93,17 +93,17 @@
   /* ---------- retrato: um grupo 3D desenhado uma vez só, com a luz do palco, e copiado para um canvas da página ----------
      É uma imagem parada: não custa nada nos quadros seguintes. Chame dentro de um quadro (W.frameHooks), antes de o palco ser desenhado por cima. */
   W.retrato = (g, cv, th, ph) => {
-    const r = W.renderer, s = W.scene, pr = r.getPixelRatio(), w = cv.width / pr, h = cv.height / pr, cam = new T3.PerspectiveCamera(30, w / h, 0.1, 800), some = s.children.filter(o => o.visible && !o.isLight), fundo = s.background, nevoa = s.fog;
+    const r = W.renderer, s = W.scene, pr = r.getPixelRatio(), w = cv.width / pr, h = cv.height / pr, cam = new T3.PerspectiveCamera(30, w / h, 0.1, 800), some = s.children.filter(o => o.visible && !o.isLight), fundo = s.background, nevoa = s.fog, [perto, longe] = [nevoa.near, nevoa.far];
     s.add(g); const L = pointsOf([g]); if (!L.length) { s.remove(g); return; }
     const sp = Math.sin(ph), cp = Math.cos(ph), tras = new T3.Vector3(sp * Math.sin(th), cp, sp * Math.cos(th)), dir = new T3.Vector3(Math.cos(th), 0, -Math.sin(th)), cima = new T3.Vector3().crossVectors(tras, dir), tan = Math.tan(Math.PI / 12);
     const Q = L.map(p => { v.set(p.x, p.y, p.z); return { x: v.dot(dir), y: v.dot(cima), z: v.dot(tras), p }; }), lado = k => [Math.min(...Q.map(q => q[k])), Math.max(...Q.map(q => q[k]))], [zx, zy, zz] = ['x', 'y', 'z'].map(k => lado(k).reduce((a, b) => (a + b) / 2));
     let cx = zx, cy = zy, d = 20; // centraliza e aproxima até encostar na borda; quatro voltas bastam
     for (let n = 0; n < 12; n++) { let a = 9e9, b = -9e9, c = 9e9, e = -9e9; Q.forEach(q => { const k = 1 / (tan * Math.max(0.5, d - (q.z - zz))); a = Math.min(a, (q.x + q.p.a - cx) * k); b = Math.max(b, (q.x + q.p.b - cx) * k); c = Math.min(c, (q.y + q.p.c - cy) * k); e = Math.max(e, (q.y + q.p.d - cy) * k); }); cx += (a + b) / 2 * tan * d; cy += (c + e) / 2 * tan * d; d *= 0.5 + 0.5 * Math.max((b - a) / (2 * w / h), (e - c) / 2) / 0.92; }
     const alvo = dir.clone().multiplyScalar(cx).addScaledVector(cima, cy).addScaledVector(tras, zz); cam.position.copy(alvo).addScaledVector(tras, d); cam.lookAt(alvo); cam.updateMatrixWorld();
-    some.forEach(o => { o.visible = false; }); s.background = new T3.Color('#0B1124'); s.fog = null;
+    some.forEach(o => { o.visible = false; }); s.background = new T3.Color('#0B1124'); nevoa.near = 1e4; nevoa.far = 2e4; /* longe, e não nula: sem névoa, cada material pediria outro shader */
     r.setScissorTest(true); r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h);
     try { r.render(s, cam); const c = cv.getContext('2d'), D = r.domElement; c.clearRect(0, 0, cv.width, cv.height); if (D) c.drawImage(D, 0, D.height - cv.height, cv.width, cv.height, 0, 0, cv.width, cv.height); }
-    finally { r.setScissorTest(false); r.setViewport(0, 0, innerWidth, innerHeight); some.forEach(o => { o.visible = true; }); s.background = fundo; s.fog = nevoa; s.remove(g); }
+    finally { r.setScissorTest(false); r.setViewport(0, 0, innerWidth, innerHeight); some.forEach(o => { o.visible = true; }); s.background = fundo; nevoa.near = perto; nevoa.far = longe; s.remove(g); }
   };
 
   /* ---------- nota de rodapé da cena (projeção usada, escala): texto da página, não um objeto 3D ---------- */
