@@ -499,6 +499,18 @@ body[data-scene=layer] .map-only,body[data-scene=layer] .dive-only,body[data-sce
 #topbar .dtitle{font:700 var(--t-corpo) var(--f-titulo);color:var(--texto);overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tbback{width:32px;height:32px;border-radius:50%;border:1px solid var(--linha);background:var(--vidro-campo);color:var(--titulo);cursor:pointer;font-size:16px;flex:none}
 .tbback:hover{border-color:var(--acao)}
+/* a mão que toca (mao.js), em SVG: vem, aperta, solta e se afasta; parada para quem pede menos movimento */
+.mao-onda{opacity:0}
+@media (prefers-reduced-motion:no-preference){.mao-dedo{animation:mao 2.8s var(--ease-out) infinite}.mao-onda{animation:mao-onda 2.8s var(--ease-out) infinite}}
+@keyframes mao{0%,74%,100%{transform:translate(7px,12px)}24%,50%{transform:none}30%,34%{transform:scale(.88)}}
+@keyframes mao-onda{0%,28%{transform:scale(.15);opacity:0}30%{opacity:.95}72%,100%{transform:none;opacity:0}}
+.tbback i{font-style:normal}.tbback span{display:none}
+/* com espaço, o voltar sai da barra (entre o modelo e o título ele parecia fazer parte do nome da parada) e fica à esquerda, com o destino escrito: o mesmo lugar do Laboratório e das Dúvidas */
+@media (min-width:761px) and (min-height:501px){
+  #topbar .tbback{position:absolute;left:var(--margem);top:66px;display:flex;align-items:center;gap:var(--e-6);width:auto;height:36px;padding:0 var(--e-12);border-radius:var(--c-8);background:var(--botao);font:600 var(--t-ui) var(--f-texto);white-space:nowrap}
+  #topbar .tbback[hidden]{display:none}
+  .tbback span{display:inline}
+}
 .sentbox{display:flex;align-items:center;gap:var(--e-8);background:var(--vidro-campo);border:1px solid var(--linha);border-radius:var(--c-12);padding:var(--e-4) var(--e-4) var(--e-4) var(--e-12);cursor:text}
 .sentbox:focus-within{border-color:var(--acao);box-shadow:0 0 0 2px color-mix(in srgb,var(--acao) 53%,transparent)}
 .sentbox span{font:600 var(--t-legenda) var(--f-texto);letter-spacing:var(--rotulo);text-transform:uppercase;color:var(--legenda)}

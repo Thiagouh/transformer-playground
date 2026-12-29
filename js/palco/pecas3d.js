@@ -98,9 +98,11 @@
       const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); const tx3 = new T3.CanvasTexture(telaDe(px)); tx3.colorSpace = T3.SRGBColorSpace; tx3.anisotropy = 4; g.add(new T3.Mesh(geo, new T3.MeshBasicMaterial({ map: tx3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })));
       if (tin.length) { const q = new T3.BufferGeometry(); q.setAttribute('position', new T3.Float32BufferAttribute(tin.flatMap(t => t.slice(0, 3)), 3)); q.setAttribute('color', new T3.Float32BufferAttribute(tin.flatMap(t => t.slice(3)), 4)); g.add(new T3.Mesh(q, new T3.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 }))); }
       if (o.sel != null && o.corte) moldura(g, X(o.sel), Y(o.sel), m + 0.06, m + 0.06, fundo(o.sel) + 0.08, '#FDE68A');
-      caixasEm(g, D, o.caixas, larguraT, 0.34); titulo(g, D, o.nome, altura, o.cor0);
+      caixasEm(g, D, o.caixas, larguraT, 0.34); maoEm(g, D, o.mao, larguraT, 0.5); titulo(g, D, o.nome, altura, o.cor0);
     } }, o);
   }
+  // mao: [{ x, y, cor }], os lugares da foto em que a mão toca; só na parada aberta
+  const maoEm = (g, D, L, lado, z) => { if (L && D.det) W.MAO.sempre(g, L.map(p => [(p.x - 0.5) * lado, lado - p.y * lado, p.cor]), z, lado * 0.36); };
   const caixasEm = (g, D, L, lado, z0) => (L || []).forEach(({ caixa: [cx, cy, w, h], cor, txt: t, tr }, q) => { const x = (cx - 0.5) * lado, y = lado - cy * lado, z = z0 + q * 0.02; if (tr) { g.add(W.line([[x - w * lado / 2, y - h * lado / 2, z], [x + w * lado / 2, y - h * lado / 2, z], [x + w * lado / 2, y + h * lado / 2, z], [x - w * lado / 2, y + h * lado / 2, z], [x - w * lado / 2, y - h * lado / 2, z]], cor, { dash: 0.12 })); } else [0, 0.035, 0.07].forEach(e => moldura(g, x, y, w * lado + e, h * lado + e, z, cor)); if (t && D.det) { const l = txt(g, t, [x, Math.min(lado + 0.1, y + h * lado / 2 + 0.24), z + 0.1], { size: 0.32 * D.z, color: '#070B16', bg: cor, weight: 700 }); l.userData.pri = 7; l.material.depthTest = false; l.renderOrder = 8; } });
   // corte: linhas a cada tantos pixels · caixas: [{ caixa: [cx, cy, w, h] em fração da imagem, cor, txt }] · calor: um peso por pedaço
   function img(px, o = {}) {
@@ -110,7 +112,7 @@
       const L = []; px.forEach((r, y) => r.forEach((v, x) => { const on = Array.isArray(v) ? v[0] + v[1] + v[2] > 0.05 : v, p = k ? Math.floor(y / k) * np + Math.floor(x / k) : 0, w = o.calor ? o.calor[p] / mx : 0, dp = (on ? 0.4 : 0.16) + (o.calor ? w * 1.1 : 0), c = corPx(v); if (o.calor) c.lerp(new T3.Color(D.corA || '#F472B6'), 0.75 * w); if (o.cor) { const q = o.cor(p); if (q) c.lerp(new T3.Color(q), on ? 0.25 : 0.4); } if (o.apaga && o.apaga(p)) c.lerp(new T3.Color('#070B16'), 0.75);
         L.push({ x: at(x), y: lado / 2 - at(y), z: dp / 2, w: u * 0.92, h: u * 0.92, d: dp, c, tip: () => (o.dica ? o.dica(y, x, p) : k ? `pedaço ${p + 1}${o.calor ? `: ${W.svg.pct(o.calor[p])}` : ''}${o.click ? ' · clique para acompanhar' : ''}` : o.clicaPx ? (on ? 'apagar' : 'acender') : `linha ${y + 1}, coluna ${x + 1}`), click: o.clicaPx ? () => o.clicaPx(y, x) : o.click ? () => o.click(p) : null }); }));
       blocos(g, L, { luz: D.luz }); if (o.sel != null && k) { const y = Math.floor(o.sel / np), x = o.sel % np, s = k * u, a = q => q * (s + gap) + s / 2 - lado / 2; moldura(g, a(x), lado / 2 - a(y), s + 0.06, s + 0.06, 0.5 + (o.calor ? 1.1 * o.calor[o.sel] / mx : 0), '#FDE68A'); }
-      caixasEm(g, D, o.caixas, lado, 0.62);
+      caixasEm(g, D, o.caixas, lado, 0.62); maoEm(g, D, o.mao, lado, 0.75);
       titulo(g, D, o.nome, lado, o.cor0);
     } }, o);
   }
@@ -281,5 +283,5 @@
   // a onda do som: uma barra por trecho, com a altura do ponto mais forte
   function onda(y, o = {}) { const n = o.n || 90, L = o.w || 6.4, H = o.h || 2.6, p = Math.floor(y.length / n), A = range(n).map(i => { let m = 0; for (let j = i * p; j < (i + 1) * p; j++) m = Math.max(m, Math.abs(y[j])); return m; }), mx = Math.max(1e-6, ...A); return comTitulo({ w: L, h: H, f(g, D) { D.onda = blocos(g, A.map((v, i) => ({ x: (i - (n - 1) / 2) * L / n, y: H / 2, z: 0.1, w: L / n * 0.62, h: Math.max(0.04, v / mx * H), d: 0.22, t: 0.85 * i / n, c: new T3.Color(o.corA || '#38BDF8') })), { luz: D.luz, onda: D.det && D.fresh }); titulo(g, D, o.nome, H, o.cor); }, n }, o); }
 
-  W.P3 = { retalho, pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, pedaco, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, desenho, tubo, curva, moldura, reserva, emPe, fileira, pistas, vetores, contas, seta, coladas, retrato, larg, corPx };
+  W.P3 = { retalho, telaDe, pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, pedaco, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, desenho, tubo, curva, moldura, reserva, emPe, fileira, pistas, vetores, contas, seta, coladas, retrato, larg, corPx };
 })();

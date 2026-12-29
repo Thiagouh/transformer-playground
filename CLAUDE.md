@@ -118,6 +118,8 @@ Pedido do Thiago (2026-12-29): não supor como se ensina. Ao criar ou refazer um
 7. **Caso estranho se explica na hora** (resultado igual a um dos v) e oferece um exemplo em que a regra fica clara.
 8. **Seta em cima de seta:** a de baixo é mais larga e clicável pelas beiradas, e a linha da conta ao lado também a acende.
 
+9. **Desenhe a ação, não o nome dela** (Thiago, 2026-12-29: “quanto mais desenhado, animado, mais claro fica”). O clique no SAM é uma mão tocando na foto (`W.MAO`, em `mao.js`; na peça de imagem, `mao: [{ x, y, cor }]`). O pedido da pessoa se chama “o seu clique”; termo de dentro da rede (ficha, molde, quadradinho) é definido na frase em que aparece pela primeira vez.
+
 Bases: andaime implícito do PhET ([Podolefsky, Moore e Perkins](https://arxiv.org/abs/1306.6544)); estudo com 313 alunos, só 47% acertaram o que é o produto escalar, e o erro comum foi vê-lo como um vetor entre os dois ([tutorial com projeção](https://www.ejmste.com/download/a-tutorial-worksheet-to-help-students-develop-the-ability-to-interpret-the-dot-product-as-a-4607.pdf)); e a skill `explorable-explanations` (github.com/third774/dotfiles @ `225d90b617f63792f0001837ce437ed87ba9801d`, `opencode/skills/`), lida como referência: o repositório não tem licença, então não a copie para cá, e ignore a parte de Tailwind e CDN.
 
 ## Conferir
