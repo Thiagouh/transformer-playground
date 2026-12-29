@@ -89,6 +89,10 @@ Só no grupo “No paper” (`paper.js`): folha clara `#F4F6FB`, tinta `#1B1F2E`
 
 Alvo de clique: 24 px no mínimo com mouse; no celular, 36 px ou mais (44 px é o recomendado pelo Fluent: use no botão principal e no que for novo). O foco do teclado é o anel ciano de 2 px, em tudo.
 
+### Conta em passos (dúvida de Q, K e V)
+
+Abas numeradas com um verbo cada (nascer, comparar, repartir, misturar, somar), uma caixa com até três frases, o desenho e, no pé, “próximo: …”. Q é ciano, K âmbar, V verde e o resultado rosa, também nos pedaços: pedaço de V continua verde e se distingue pelo rótulo. O resultado é uma faixa larga por baixo; os pedaços, finos por cima. O detalhe da seta aparece numa linha reservada sob o desenho, não numa caixa flutuante que cobre as outras. Rótulo desvia das setas.
+
 ### Histórias e comparação
 
 História: um desenho por passo, no meio da folha, e uma caixa com título, até quatro frases, fórmula e analogia. Palpite em amarelo; certo em verde. Quem entra aos poucos usa a classe `sa`, só quando o passo muda. Comparação: a peça que muda leva a cor do modelo; a igual fica sem cor; a aberta, com borda amarela.
