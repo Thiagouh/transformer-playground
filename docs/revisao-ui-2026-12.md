@@ -221,3 +221,12 @@ Mesmo método, nos seis outros modelos de visão.
 | “cada pedaço é tratada sozinha” | concordância segue o nome da peça |
 | LLaVA: “cabeça 2” caía para outra linha com espaço sobrando | os botões usam a largura da tela |
 | DETR: dica de atalhos por baixo da barra comprida | a dica some quando a barra é longa |
+
+## Revisão com todas as skills: BERT, Transformer de 2017, Mixtral e Whisper (2026-12-29)
+
+| antes | depois |
+|---|---|
+| Transformer de 2017, “Sem posição”: abria na ordem certa, sem nada para ver | abre com duas palavras trocadas |
+| Treino do Whisper, “A luz aprende a andar”: faixa fina, quase ilegível no celular | linhas altas, com a palavra legível (`alto`, em `P.att`) |
+
+As outras telas destes quatro foram olhadas e ficaram como estavam. Não testado: celular físico, Safari e Firefox.
