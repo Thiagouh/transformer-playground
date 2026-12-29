@@ -241,7 +241,7 @@
       let acc = 0; S.stations.forEach(st => { st.params = pOf(st.name); acc += st.params; st.acc = acc; }); S.totalParams = acc; }
     S.length = x;
     setVisibility(true);
-    renderDots();
+    pontos();
   }
 
   /* ============ visibilidade e animação ============ */
@@ -512,10 +512,7 @@
     W.S.text = words.join(' '); $('#sent').value = W.S.text; W.compute();
     build(); addPortals(); addRegions(); addRoad(); addShort(); addHover(); S.cur = -1; go(-1); clearTimeout(playTimer); playTimer = setTimeout(() => { if (W.curName === 'mapa' && !S.playing) togglePlay(); }, 900); // se a pessoa sair antes, nada toca escondido
   }
-  function renderDots() {
-    const d = $('#dots'); d.replaceChildren();
-    S.stations.forEach((st, k) => { const b = document.createElement('button'); b.className = 'dot' + (k && regionOf(st, k) !== regionOf(S.stations[k - 1], k - 1) ? ' rstart' : ''); b.title = st.name; b.style.setProperty('--c', st.color); b.setAttribute('aria-label', `Estação ${k + 1}: ${st.name}`); b.onclick = () => goBy(k, k === S.cur + 1); d.append(b); });
-  }
+  const pontos = () => W.passos('#dots', S.stations.map((st, k) => ({ nome: st.name, reg: REG[regionOf(st, k)], cor: st.color, sep: k > 0 && regionOf(st, k) !== regionOf(S.stations[k - 1], k - 1), texto: () => st.text })), S.cur, k => goBy(k, k === S.cur + 1));
   function renderHud() {
     const st = S.stations[S.cur]; W.updateBack();
     W.poeTexto($('#stname'), S.cur === -1 ? (W.narrowPortrait ? 'Toque em ▶ ou numa estação' : 'Visão geral · aperte ▶ ou clique numa estação') : st.name);
@@ -524,7 +521,7 @@
     const nx = S.stations[S.cur + 1]; W.poeTexto($('#stnext'), nx ? `próxima → ${nx.name}` : 'fim: a palavra foi escolhida');
     updateInset();
     W.playIcon($('#play'), S.playing, 'Percorrer o mapa');
-    [...$('#dots').children].forEach((b, k) => { b.classList.toggle('on', k === S.cur); b.classList.toggle('done', k < S.cur); if (k === S.cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    pontos();
     $('#prev').disabled = S.cur < 0; $('#next').disabled = S.cur >= S.stations.length - 1;
     const card = $('#card');
     if (!W.S.explain || S.cur < 0) { card.hidden = true; S.lido = null; return; }

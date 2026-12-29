@@ -162,6 +162,7 @@ O que liga tudo: entrada, barra, endereços.
 | arquivo | o que faz |
 |---|---|
 | `boot.js` | tela inicial, treino e ficha do modelo |
+| `passos.js` | as bolinhas da barra de baixo: lente, dica com o nome do passo e a trilha do celular |
 | `barra.js` | a barra de cima: seções, menu ⋯, 2D ou 3D, explicações |
 | `links.js` | o endereço de cada tela |
 | `lugar.js` | liga Mapa, Camadas e Espaço: a barra do alto mantém o lugar, e o quadrinho do canto mostra a parada do mapa |
@@ -175,6 +176,7 @@ Para mudar a aparência, leia antes [`DESIGN.md`](../DESIGN.md). Para trabalhar 
 node tests/run.js
 node tests/estrutura.js   # arquivos no lugar, na ordem e no guia
 node tests/navegacao.js   # voltar e avançar do navegador, títulos e seções (aceita --celular)
+node tests/passos.js   # bolinhas da barra: lente, dica, dedo e teclado (aceita --celular)
 node tests/redes.js   # as redes dos outros onze modelos
 node tests/historias.js   # histórias, links e comparação, num navegador (aceita nomes, links e --celular)
 ```

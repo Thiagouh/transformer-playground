@@ -147,8 +147,18 @@
     return { par, passos, esp, chega, cap: caps };
   }
 
-  // “W_Q” → [['W', false], ['Q', true]]: o que vem depois do _ de W, b, ΔX ou γ é índice, escrito menor e mais baixo
+  // “W_Q” → [['W', false], ['Q', true]]: o que vem depois do _ de W, b, h ou O é índice, escrito menor e mais baixo
   function indices(s) { const L = []; let a = 0; for (const m of String(s).matchAll(/(?<![\p{L}\d_])([WbhO])_([A-Za-z]{1,3}|\d)(?![\p{L}\d_])/gu)) { L.push([s.slice(a, m.index) + m[1], false], [m[2], true]); a = m.index + m[0].length; } if (a < String(s).length || !L.length) L.push([String(s).slice(a), false]); return L; }
 
-  return { indices, elos, SECOES, secaoDe, pagina, titulo, espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
+  /* A lente da barra de passos. d: distância até o ponteiro (com sinal); lado: quanto sobra da barra daquele lado.
+     Devolve o deslocamento e o aumento. Quem está perto se afasta, o resto se junta um pouco, a ponta não sai do lugar e a ordem nunca muda. */
+  function lente(d, lado, larg, zoom) {
+    if (lado <= 0) return { d: 0, s: 1 };
+    const a = Math.min(Math.abs(d), lado), wT = larg * Math.tanh(lado / larg); let c = (lado - zoom * wT) / (lado - wT), m = zoom;
+    if (!(c >= 0.5)) { c = 0.5; m = (lado + wT) / (2 * wT); } // perto da ponta há menos espaço: aumenta menos
+    const h = c * a + (m - c) * larg * Math.tanh(a / larg);
+    return { d: Math.sign(d) * (h - a), s: c + (m - c) / Math.cosh(a / larg) ** 2 };
+  }
+
+  return { indices, elos, SECOES, secaoDe, pagina, titulo, espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, lente, wrapText, paramCount };
 });

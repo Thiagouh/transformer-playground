@@ -183,12 +183,13 @@ window.MathJax = {
 <div id="chips" class="hud tc dive-only"></div>
 
 <div class="hud bc map-only">
-  <div id="dots"></div>
+  <div id="dots" role="group" aria-label="Estações do mapa"></div>
   <div class="nav">
     <button id="prev" aria-label="Etapa anterior" class="ic" title="Voltar (←)">‹</button>
     <button id="play" aria-label="Percorrer o mapa" class="ic big" title="Percorrer o forward (P)">▶</button>
     <button id="next" aria-label="Próxima etapa" class="ic" title="Próxima etapa (→)">›</button>
     <div class="stn"><span class="stcol"><small id="streg"></small><span id="stname">Visão geral</span><small id="stnext"></small></span><small id="stnum"></small></div>
+    <button id="dotsabre" class="passob" aria-expanded="false" aria-controls="dots"></button>
     <button class="ic recenter" aria-label="Enquadrar a cena de novo" title="Enquadrar a cena de novo">⌖</button>
     <select id="speed" aria-label="Velocidade" title="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
   </div>
@@ -229,7 +230,8 @@ window.MathJax = {
     <button id="sprev" aria-label="Passo anterior" class="ic" title="Passo anterior (←)">‹</button>
     <button id="splay" aria-label="Tocar os passos" class="ic big" title="Reproduzir os passos (P)">▶</button>
     <button id="snext" aria-label="Próximo passo" class="ic" title="Próximo passo (→)">›</button>
-    <div id="sdots"></div>
+    <button id="sdotsabre" class="passob" aria-expanded="false" aria-controls="sdots"></button>
+    <div id="sdots" role="group" aria-label="Passos"></div>
     <button class="ic recenter" aria-label="Enquadrar a cena de novo" title="Enquadrar a cena de novo">⌖</button>
     <select id="sspeed" aria-label="Velocidade" title="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
   </div>
@@ -241,6 +243,7 @@ window.MathJax = {
   <button id="lgoutro"><span><small></small><b></b><i></i></span></button>
 </aside>
 <div id="tip" hidden></div>
+<div id="pdica" aria-hidden="true" hidden><small></small><b></b><span></span><i><span></span><span></span></i></div>
 <div id="badge" class="hud bl"></div>
 <section id="qpanel" class="hud" role="dialog" aria-labelledby="qh" hidden>
   <button id="qclose" aria-label="Fechar" class="x" title="fechar">×</button>
@@ -332,6 +335,7 @@ window.MathJax = {
 <script src="js/site/links.js"></script>
 <script src="js/site/lugar.js"></script>
 <script src="js/gpt/palavras.js"></script>
+<script src="js/site/passos.js"></script>
 <script src="js/site/barra.js"></script>
 <script src="js/site/boot.js"></script>
 </body>

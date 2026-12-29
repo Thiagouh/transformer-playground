@@ -34,14 +34,28 @@ sub{font-size:.72em;line-height:0;vertical-align:-.28em}
 #speed{background:transparent;border:0;color:var(--apoio);font-size:var(--t-ui);cursor:pointer}
 #speed option{background:var(--painel)}
 
-#dots{display:flex;gap:var(--e-6);justify-content:center;align-items:center}
+#dots{display:flex;gap:var(--e-6);justify-content:center;align-items:center;height:28px}
 .dot{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:var(--linha);cursor:pointer;position:relative;transition:transform var(--m-painel) var(--ease-out),background-color var(--m-painel) ease}
 .dot::before{content:"";position:absolute;inset:-9px -2.5px}
 .dot.done{background:color-mix(in srgb,var(--c) 55%,transparent)}
 .dot.on{background:var(--c);transform:scale(1.6);box-shadow:0 0 10px var(--c)}
 .dot.b0{margin-top:var(--e-6)}.dot.b1{margin-top:var(--e-6)}
-.dot:hover{transform:scale(1.5)}
-#sdots:has(.dot:nth-child(25)){gap:var(--e-4)}#sdots:has(.dot:nth-child(25)) .dot{width:6px;height:6px}#sdots:has(.dot:nth-child(25)) .dot::before{inset:-10px -1.5px}
+/* a lente (passos.js) escreve o transform de cada bolinha; aqui ficam a cor e o tempo */
+#dots,#sdots{position:relative;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+.dot.alvo{background:var(--c);box-shadow:0 0 0 1px var(--fundo),0 0 10px var(--c);z-index:1}
+#pdica{position:fixed;z-index:6;pointer-events:none;width:min(320px,calc(100vw - 16px));box-sizing:border-box;display:grid;gap:var(--e-4);background:var(--painel);border:1px solid var(--borda);border-radius:var(--c-12);box-shadow:var(--sombra);padding:var(--e-10) var(--e-12);font:400 var(--t-ui)/var(--l-ui) var(--f-texto);color:var(--texto)}
+#pdica[hidden]{display:none}
+#pdica small{font-size:var(--t-legenda);color:var(--apoio)}#pdica b{font:700 var(--t-corpo)/var(--l-titulo) var(--f-titulo)}
+#pdica>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#pdica>span:empty{display:none}
+#pdica i{display:flex;justify-content:space-between;gap:var(--e-12);border-top:1px solid var(--linha);padding-top:var(--e-6);font-style:normal;font-size:var(--t-legenda);color:var(--apoio)}#pdica i[hidden]{display:none}
+#pdica i span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* onde as bolinhas não cabem: um botão com a conta dos passos abre a trilha por cima da barra */
+.passob{display:none;flex:none;height:38px;padding:0 var(--e-10);border:1px solid var(--linha);border-radius:var(--c-pilula);background:var(--vidro-campo);color:var(--texto);font:400 var(--t-legenda) var(--f-num);white-space:nowrap;cursor:pointer}
+.passob[aria-expanded=true]{border-color:var(--acao);color:var(--titulo)}
+.nav{position:relative}.hud.bc.acima{z-index:5}
+:is(#dots,#sdots).aberta{display:flex!important;position:absolute;left:50%;bottom:calc(100% + var(--e-8));transform:translateX(-50%);width:min(720px,calc(100vw - 16px));max-width:none;height:48px;box-sizing:border-box;padding:0 var(--e-16);gap:0;flex-wrap:nowrap;justify-content:space-between;background:var(--painel);border:1px solid var(--borda);border-radius:var(--c-pilula);box-shadow:var(--sombra)}
+.aberta .dot.rstart{margin-left:0}
+#sdots.n25{gap:var(--e-4)}#sdots.n25 .dot{width:6px;height:6px}#sdots.n25 .dot::before{inset:-10px -1.5px}
 
 #card{position:fixed;z-index:4;top:72px;right:var(--margem);width:min(380px,calc(100vw - 36px));max-height:calc(100vh - 200px);overflow:auto;background:var(--vidro);border:1px solid var(--linha);border-radius:var(--c-16);padding:var(--e-16) var(--e-20) var(--e-16);backdrop-filter:blur(10px);box-shadow:var(--sombra);transition:opacity var(--m-painel) var(--ease-out),transform var(--m-painel) var(--ease-out)}
 @starting-style{#card{opacity:0;transform:translateY(8px)}}
@@ -89,7 +103,7 @@ body[data-scene=dive] #sent:focus{max-width:min(60vw,700px);opacity:1}
 .ntex mjx-container,.formula mjx-container{margin:var(--e-4) 0!important}
 .ntex svg,.formula svg{max-width:100%;height:auto}
 .texmore{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-#sdots{display:flex;gap:var(--e-6);padding:0 var(--e-6)}
+#sdots{display:flex;align-items:center;align-self:stretch;gap:var(--e-6);padding:0 var(--e-8)}
 .ic:disabled{opacity:.3;cursor:default}
 .enterbtn{width:100%;margin-top:var(--e-10);border:0;border-radius:var(--c-12);padding:var(--e-12);font:700 var(--t-corpo) var(--f-texto);color:var(--tinta);cursor:pointer;background:var(--acao)}
 .enterbtn:hover{filter:brightness(1.1)}
@@ -503,7 +517,7 @@ html.mobile #topbar #sent,html.mobile #sent{font-size:var(--t-corpo)} /* evita o
   .ana{font-size:var(--t-ui);padding:var(--e-6) var(--e-10)}
   .bc{bottom:10px}
   .nav{gap:var(--e-6);padding:var(--e-6) var(--e-6)}
-  #sdots{display:none}
+  #sdots{display:none}.passob{display:block}
   #card{top:auto;bottom:80px;left:8px;right:8px;width:auto;max-height:44dvh;padding:var(--e-12) var(--e-16) var(--e-12);border-radius:var(--c-12)}
   #card h2{font-size:var(--t-sub);margin:var(--e-2) 0 var(--e-6)}
   #card p{font-size:var(--t-ui)}
@@ -775,7 +789,7 @@ h1,h2{text-wrap:balance}
   #ssvg .growx{transition:none}
   .moremenu,#mpanel,#card{transition:opacity var(--m-toque) ease}
   @starting-style{.moremenu,#mpanel,#card{opacity:0;transform:none}}
-  .wbtn:not(:disabled):hover,.sexplore button:hover,.dot:hover{transform:none}
+  .wbtn:not(:disabled):hover,.sexplore button:hover{transform:none}
   :is(.ic,.wbtn,.sbtn,.pillbtn,.chip,.lvbtn,.enterbtn,.seg button):active:not(:disabled){transform:none}
 }
 
@@ -873,7 +887,7 @@ body[data-modelo]:not([data-modelo=gpt]) :is(.sentbox,#sentwarn,.so-gpt){display
 body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important}
 @media (max-width:760px){#qlista,#wtipos{grid-template-columns:1fr;grid-template-rows:none}.qg:nth-child(-n+2){grid-row:auto}#qpanel{top:58px}#bqual{padding:var(--e-4) var(--e-8) var(--e-4) var(--e-10);font-size:var(--t-ui)}}
 /* tablet: com muitas paradas a barra de passos não cabe, e o "6 / 46" do cartão já diz onde se está */
-@media (max-width:1700px){#sdots:has(.dot:nth-child(50)){display:none}}@media (max-width:1100px){#sdots:has(.dot:nth-child(30)){display:none}}
+@media (max-width:1700px){#sdots.n50{display:none}#sdotsabre.n50{display:block}}@media (max-width:1100px){#sdots.n30{display:none}#sdotsabre.n30{display:block}}
 @media (max-width:900px){body[data-modelo=original] .brand{display:none}}
 /* mapa dos outros modelos: todos os pedaços andam juntos, e o amarelo é o acompanhado */
 #ntodos{display:flex;align-items:flex-start;gap:var(--e-10);margin:var(--e-8) 0 0;font-size:var(--t-ui);line-height:var(--l-corpo);color:var(--texto)}#ntodos[hidden]{display:none}#ntodos svg{flex:none;width:44px;height:12px;margin-top:var(--e-4)}

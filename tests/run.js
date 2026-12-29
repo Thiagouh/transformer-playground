@@ -139,6 +139,7 @@ test('fila em dominó: nenhuma estação se perde, a fileira de baixo começa on
       assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 22); // ninguém salta para o outro lado
     });
   }
+  for (const [f, L] of [[300, 700], [4, 700], [80, 200]]) { const X = [...Array(L / 10 + 1).keys()].map(i => i * 10).map(x => x + UI.lente(x - f, x < f ? f : L - f, 30, 2.6).d); assert.ok(X.every((x, i) => !i || x > X[i - 1]) && Math.abs(X[0]) < 1e-6 && Math.abs(X[X.length - 1] - L) < 1e-6); } // a lente da barra: mesma ordem, pontas paradas
   assert.ok(UI.domino(xs, 3, 18).w < 60 && UI.domino(xs, 1, 18).w === 162);
 });
 test('fila em dominó: tela em pé pede mais fileiras que a deitada; fila curta não quebra a conta', () => {
