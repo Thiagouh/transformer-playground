@@ -15,7 +15,7 @@
     if (!FAM.some(f => f[0] === def.fam)) throw new Error(`${id}: a família “${def.fam}” não existe em FAM, e o modelo sumiria da lista`);
     const m = (MODELOS[id] = Object.assign({ id, memo: {} }, def));
     ['lab', 'avancado'].forEach(s => { Object.values(m[s]).forEach(b => { b.col = b.col || m.cor; if (!b.ctl) b.ctl = () => {}; }); K.sets[`${id}:${s}`] = { T: m[s], tab: Object.keys(m[s])[0], name: (s === 'lab' ? 'Bancadas do ' : 'Temas avançados do ') + m.nome }; });
-    m.faq.forEach(f => { W.faqTitles[f.id] = f.q; f.body = f.body || (() => { const d = document.createElement('div'); d.innerHTML = f.html; d.querySelectorAll('[data-vai]').forEach(b => { b.className = 'fgo'; b.onclick = () => W.abreSecao(b.dataset.vai, b.dataset.tab ? { tab: b.dataset.tab } : {}); }); return d; }); });
+    m.faq.forEach(f => { W.faqTitles[f.id] = f.q; f.body = f.body || (() => { const d = document.createElement('div'); d.innerHTML = f.html; d.querySelectorAll('[data-vai]').forEach(b => { b.className = 'fgo'; b.onclick = () => W.abreSecao(b.dataset.vai, b.dataset.tab ? { tab: b.dataset.tab } : {}); }); d.querySelectorAll('[data-rota]').forEach(b => { b.className = 'fgo'; b.onclick = () => W.rota(b.dataset.rota, W.curName ? { name: W.curName, opts: Object.assign({}, W.curOpts, { q: f.id }) } : null); }); return d; }); });
     return m;
   };
   // o que as telas recebem: a rede, o estado e as contas da entrada atual (refeitas só quando a entrada muda)

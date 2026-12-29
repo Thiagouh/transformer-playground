@@ -130,7 +130,7 @@
     const pc = v => (v >= 0.995 ? '>99' : v < 0.005 ? '<1' : Math.round(v * 100)) + '%';
     const unk = [...new Set(toks.filter(t => !t.known).map(t => t.word))], fx = unk.map(w => [w, W.suggestWord(w)]).filter(f => f[1] != null);
     $('#wpred').innerHTML = `${W.esc(M.VOCAB[top[0][1]])}<small>${pc(top[0][0])}</small>`
-      + `<span class="wtop">${Tm > 0 ? `com T=${Tm.toFixed(1)}${cutLabel() ? ', ' + cutLabel() : ''}: ` : ''}${top.length > 1 ? 'outras apostas: ' + top.slice(1).map(([v, i]) => `${W.esc(M.VOCAB[i])} ${pc(v)}`).join(' · ') : 'só essa palavra passou no corte'}${sm && nk < p.length ? ` · ${nk} de ${p.length} palavras passam no corte` : ''}</span>`
+      + `<span class="wtop">${Tm > 0 ? `com T=${W.fmt(Tm, 1)}${cutLabel() ? ', ' + cutLabel() : ''}: ` : ''}${top.length > 1 ? 'outras apostas: ' + top.slice(1).map(([v, i]) => `${W.esc(M.VOCAB[i])} ${pc(v)}`).join(' · ') : 'só essa palavra passou no corte'}${sm && nk < p.length ? ` · ${nk} de ${p.length} palavras passam no corte` : ''}</span>`
       + `<span class="wgen"><button class="wadd" data-n="1" title="${Tm > 0 ? 'o modelo sorteia a próxima palavra com essas probabilidades e passa a usá-la como contexto' : 'o modelo escreve a palavra mais provável e passa a usá-la como contexto'}">${Tm > 0 ? '+ sortear palavra' : '+ ' + W.esc(M.VOCAB[top[0][1]])}</button><button class="wadd" data-n="end" title="repete: prevê, escolhe a próxima palavra, prevê de novo, até o ponto">completar até o ponto</button></span>`
       + (unk.length ? `<small class="wunk">fora do vocabulário: ${unk.map(W.esc).join(', ')}${fx.length ? ' · trocar: ' + fx.map(([a, b]) => `<button class="sfix" data-from="${W.esc(a)}" data-to="${W.esc(b)}">${W.esc(a)} → ${b ? W.esc(b) : 'remover'}</button>`).join(' ') : ''}</small>` : '');
   }
@@ -143,7 +143,7 @@
     if (c[0] === 'k') o.topK = +c.slice(1); else if (c[0] === 'p') o.topP = +c.slice(1); return o; }
   const cutLabel = () => { const c = W.S.cut || ''; return c[0] === 'k' ? `top-k=${c.slice(1)}` : c[0] === 'p' ? `top-p=${c.slice(1)}` : ''; };
   // temperatura: 0 = greedy (sempre a mais provável); maior que 0 = sorteio com softmax(logits / T)
-  const tempLabel = t => t === 0 ? '0 · sempre a mais provável' : `${t.toFixed(1)} · ${t < 1 ? 'mais conservador' : t === 1 ? 'probabilidades do modelo' : 'mais ousado'}`;
+  const tempLabel = t => t === 0 ? '0 · sempre a mais provável' : `${W.fmt(t, 1)} · ${t < 1 ? 'mais conservador' : t === 1 ? 'probabilidades do modelo' : 'mais ousado'}`;
   $('#wtk').addEventListener('input', () => { W.S.temp = +$('#wtk').value; $('#wtv').textContent = tempLabel(W.S.temp); $('#wcutw').hidden = !(W.S.temp > 0); predict(); });
   $('#wcut').addEventListener('change', () => { W.S.cut = $('#wcut').value; predict(); });
   $('#wpred').addEventListener('click', e => {

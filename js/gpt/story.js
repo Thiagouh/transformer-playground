@@ -101,7 +101,7 @@
       title: 'Passo 1 · cada palavra vira uma lista de números',
       text: c => `O computador não lê letras. Cada palavra é procurada numa tabela aprendida no treino e vira uma coluna de ${c.d} números (aqui somados a um vetor que marca a posição dela na frase). Laranja é positivo, azul é negativo, e quanto mais forte a cor, maior o número.`,
       ana: 'Uma ficha de cadastro: cada palavra tem as suas características guardadas em números.',
-      tex: c => `\\text{“${c.words[c.T - 1]}”} \\to (${c.tr.X[c.T - 1].map(x => fmt(x, 2)).join(',\\ ')})`,
+      tex: c => `\\text{“${c.words[c.T - 1]}”} \\to (${c.tr.X[c.T - 1].map(x => fmt(x, 2)).join(';\\ ')})`,
       draw(g, c) {
         wordCards(g, c);
         const r = rng(c.tr.X);
@@ -208,7 +208,7 @@
           txt(gg, M.VOCAB[j], bx - 14, y + 15, { a: { 'text-anchor': 'end' }, cls: 'wsm', fill: isG ? '#FDE68A' : '#EAF0FF' });
           const rr = el('rect', { x: bx, y, width: 0, height: 30, rx: 6, fill: n === 0 ? '#F472B6' : isG ? '#FDE68A' : '#3A4670', class: 'growx' }, gg);
           later(700 + n * 110, () => rr.setAttribute('width', Math.max(3, v * bw)));
-          txt(gg, pct(v) + (isG ? (t2 ? ' ← você' : '  ← seu palpite') : ''), bx + Math.max(3, v * bw) + 10, y + 15, { a: { 'text-anchor': 'start' }, cls: 'pct', fill: isG ? '#FDE68A' : '#C9D3F5', delay: 900 + n * 110 });
+          txt(gg, pct(v) + (isG ? (t2 ? ' ← você' : '  ← seu palpite') : ''), bx + Math.max(3, v * bw) + 10, y + 15, { a: { 'text-anchor': 'start' }, cls: 'pct', size: t2 ? 17 : undefined, fill: isG ? '#FDE68A' : '#C9D3F5', delay: 900 + n * 110 });
           appear(gg, 600 + n * 110); });
         if (guess && !order.some(o => M.VOCAB[o[1]] === guess)) txt(g, `seu palpite, “${guess}”: ${pct(p[M.ID[guess]] || 0)}`, t2 ? VW / 2 : bx + 60, yb + 7 * (t2 ? 36 : 40) + 20, { cls: 'hint', fill: '#FDE68A', delay: 1500 });
         const b = el('g', { class: 'blank done', transform: `translate(${c.X(c.T - 1) + (t2 ? g2 : Math.max(g2, 130))},170)` }, g), wb = t2 ? g2 - 8 : 104, ws = M.VOCAB[order[0][1]]; el('rect', { x: -wb / 2, y: -24, width: wb, height: 48, rx: 12 }, b); txt(b, ws, 0, 1, { cls: 'wtxt', fill: '#04121A', size: Math.min(22, (wb - 12) / (ws.length * 0.62)) }); appear(b, 1700);
@@ -283,7 +283,7 @@
     $('#stitle').textContent = st.title; $('#ssvg').setAttribute('aria-label', st.title);
     $('#stext').textContent = st.text(c);
     W.tex($('#stex'), st.tex ? st.tex(c) : '');
-    $('#sana').hidden = !st.ana; $('#sanat').textContent = st.ana || '';
+    $('#sana').hidden = !st.ana; W.poeTexto($('#sanat'), st.ana || '');
     $('#schap').innerHTML = L.nomes.map((s, n) => `<button class="${n === K ? 'on' : n < K ? 'done' : ''}" data-k="${n}" ${n === K ? 'aria-current="step" ' : ''}aria-label="${n + 1}. ${esc(s)}" title="${esc(s)}"><i></i><span>${esc(s)}</span></button>`).join('');
     $('#schap').querySelectorAll('button').forEach(b => { b.onclick = () => { stop(); to(+b.dataset.k); }; });
     $('#sprev2').disabled = K === 0; $('#snext2').textContent = last ? 'Ir para o mapa ▸' : 'Próximo ▸';

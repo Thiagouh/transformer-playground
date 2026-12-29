@@ -230,3 +230,19 @@ Mesmo método, nos seis outros modelos de visão.
 | Treino do Whisper, “A luz aprende a andar”: faixa fina, quase ilegível no celular | linhas altas, com a palavra legível (`alto`, em `P.att`) |
 
 As outras telas destes quatro foram olhadas e ficaram como estavam. Não testado: celular físico, Safari e Firefox.
+
+## Revisão com todas as skills: Avançado, Dúvidas e histórias (2026-12-29)
+
+Os doze modelos, no computador e no celular.
+
+| antes | depois |
+|---|---|
+| 23 dúvidas só com texto, sem levar a lugar nenhum | toda dúvida dos onze modelos tem um botão para a tela que a responde, e “voltar” traz à mesma dúvida |
+| GPT: números com ponto (0.12) numa tela e vírgula em outra | vírgula em todas; listas separadas por ponto e vírgula |
+| “W_O” cru nas analogias e nas figuras do GPT | índice de verdade, também em SVG (`W.poeSvg`) |
+| 2017, “As ondas da posição”: o texto dizia “em cima” e “embaixo”, e as figuras ficam lado a lado | o texto diz “na tabela” e “as barras” |
+| ViT, “O preço do pedaço”: um rosto genérico | a foto que a pessoa escolheu |
+| botões do alto em duas ou três fileiras, com espaço sobrando dos lados | usam a largura da tela |
+| link do artigo do Whisper cortado no celular | quebra a linha |
+
+As histórias foram olhadas passo a passo; mudaram só os números e as analogias. Não testado: celular físico, Safari e Firefox.

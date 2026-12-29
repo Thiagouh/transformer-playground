@@ -145,7 +145,7 @@
     W.poeTexto($('#ntxt'), W.dimText(typeof st.txt === 'function' ? st.txt(c) : st.txt));
     W.tex($('#ntex'), W.dimTex(typeof st.tex === 'function' ? st.tex(c) : st.tex || ''));
     const ana = st.ana !== undefined ? st.ana : (Array.isArray(D.def.ana) ? D.def.ana[D.k] : D.def.ana), at = typeof ana === 'function' ? ana(c) : ana;
-    $('#nana').hidden = !at; $('#nanat').textContent = W.dimText(at || '');
+    $('#nana').hidden = !at; W.poeTexto($('#nanat'), W.dimText(at || ''));
     const act = st.act ? (typeof st.act === 'function' ? st.act(c) : st.act) : null, ab = $('#nact');
     ab.hidden = !act; if (act) { ab.textContent = W.celular && act.curto ? act.curto : act.label; ab.setAttribute('aria-label', act.label); ab.onclick = act.fn; }
     const pd = $('#npede'); pd.hidden = !st.pede; if (st.pede) { pd.textContent = st.pede.label; pd.style.minWidth = ''; pd.onclick = () => st.pede.fn(pd); } // o que o texto pede para fazer fica logo abaixo dele
@@ -208,7 +208,7 @@
   function axes3(parent, R = 5.5) { [[R, 0, 0], [0, R, 0], [0, 0, R]].forEach(a => { const l = W.line([a.map(x => -x), a], '#3A4670', { op: 0.6, dash: 0.25 }); l.userData.nofit = true; parent.add(l); }); }
   const pm = (rows, d = 2) => '\\begin{pmatrix}' + rows.map(r => r.map(x => fmt(x, d)).join(' & ')).join(' \\\\ ') + '\\end{pmatrix}';
   // vetor comprido (modelos médio e grande): só o começo e o fim, para a fórmula não encolher até sumir
-  const vec = (v, d = 2) => '(' + (v.length > 6 ? v.slice(0, 3).map(x => fmt(x, d)).concat('\\dots', fmt(v[v.length - 1], d)) : v.map(x => fmt(x, d))).join(',\\ ') + ')';
+  const vec = (v, d = 2) => '(' + (v.length > 6 ? v.slice(0, 3).map(x => fmt(x, d)).concat('\\dots', fmt(v[v.length - 1], d)) : v.map(x => fmt(x, d))).join(';\\ ') + ')';
   const wq = s => `\\text{“${s}”}`;
   function plane2D(parent, center, size, color, name) { const pl = W.plane(size, color, { div: 8 }); pl.position.set(...center); parent.add(pl); if (name) txt(parent, name, [center[0] - size / 2 + 1.0, center[1] + size / 2 + 0.4, center[2]], { color, size: 0.5, mono: false, weight: 700 }); return pl; }
   function hull(P) { const pts = P.map(p => p.slice()).sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (pts.length < 3) return pts; const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; pts.forEach(p => { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); pts.slice().reverse().forEach(p => { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }); return lo.slice(0, -1).concat(up.slice(0, -1)); }
@@ -444,11 +444,11 @@
       { txt: 'As Keys (âmbar): uma por token, é como cada token se anuncia.', tex: c => `\\am{K} = ${pm(c.L.heads[c.h].K)}` },
       { txt: c => `A Query de “${c.words[c.i]}” (ciano): o que este token está procurando. Dá para imaginar a palavra perguntando algo como “quem fez a ação antes de mim?”. É só uma imagem: o treino decide o que cada cabeça procura, e muitas vezes não tem nome.`, tex: c => `\\cy{q} = ${vec(c.L.heads[c.h].Q[c.i])}` },
       { txt: 'Score = produto escalar: o quanto cada Key aponta na direção da Query, vezes os comprimentos. A sombra de cada Key sobre a Query vira a altura de uma barra.', tex: c => { const hd = c.L.heads[c.h], j = bestK(c); return `\\cy{q}\\cdot\\am{k}_{${wq(c.words[j])}} = \\|q\\|\\,\\|k\\|\\cos\\theta = ${fmt(hd.S[c.i][j], 3)}`; } },
-      { txt: 'Dividimos por √dₖ para que os scores não cresçam com a dimensão dos vetores (com dₖ grande, o softmax saturaria).', tex: c => `\\frac{\\cy{q}\\cdot\\am{k}_j}{\\sqrt{2}}:\\quad ${c.L.heads[c.h].Ss[c.i].map(x => fmt(x, 2)).join(',\\ ')}` },
+      { txt: 'Dividimos por √dₖ para que os scores não cresçam com a dimensão dos vetores (com dₖ grande, o softmax saturaria).', tex: c => `\\frac{\\cy{q}\\cdot\\am{k}_j}{\\sqrt{2}}:\\quad ${c.L.heads[c.h].Ss[c.i].map(x => fmt(x, 2)).join(';\\ ')}` },
       { quiz: { q: 'por que o futuro recebe −∞ em vez de 0?', opts: ['porque e^0 = 1 ainda daria uma fatia; e^(−∞) = 0 elimina de verdade', 'porque 0 deixaria a conta mais lenta', 'porque −∞ aumenta a atenção nos tokens futuros'], ok: 0, why: 'Uma nota 0 vira e^0 = 1 no softmax, então o futuro ainda receberia atenção. Só −∞ garante peso exatamente zero.' },
         txt: c => c.i === c.T - 1 ? 'Máscara causal: aqui nada muda, porque o último token pode ver todos. Escolha um token anterior no topo para ver o futuro ser bloqueado.' : 'Máscara causal: os tokens futuros recebem −∞. Na geração eles ainda não existem; no treino, olhar para eles seria colar a resposta.', tex: c => `\\text{score} + M,\\quad M_{ij} = \\begin{cases} 0 & j \\le i \\\\ -\\infty & j > i \\end{cases}` },
-      { txt: 'Exponencial: e^x deixa tudo positivo e realça as diferenças. e^(−∞) = 0, então o futuro some.', tex: c => `e^{s_j}:\\quad ${c.L.heads[c.h].Sm[c.i].map(x => (x === -Infinity ? '0' : fmt(Math.exp(x), 2))).join(',\\ ')}` },
-      { txt: 'Dividimos pela soma: os pesos ficam entre 0 e 1 e somam exatamente 1 (coluna da direita).', tex: c => `a_j = \\frac{e^{s_j}}{\\sum_m e^{s_m}}:\\quad \\pk{${c.L.heads[c.h].A[c.i].map(x => fmt(x, 2)).join(',\\ ')}}` },
+      { txt: 'Exponencial: e^x deixa tudo positivo e realça as diferenças. e^(−∞) = 0, então o futuro some.', tex: c => `e^{s_j}:\\quad ${c.L.heads[c.h].Sm[c.i].map(x => (x === -Infinity ? '0' : fmt(Math.exp(x), 2))).join(';\\ ')}` },
+      { txt: 'Dividimos pela soma: os pesos ficam entre 0 e 1 e somam exatamente 1 (coluna da direita).', tex: c => `a_j = \\frac{e^{s_j}}{\\sum_m e^{s_m}}:\\quad \\pk{${c.L.heads[c.h].A[c.i].map(x => fmt(x, 2)).join(';\\ ')}}` },
       { txt: 'Todos os tokens fazem isso ao mesmo tempo. Cada fileira é um token olhando para os anteriores: a matriz de atenção.', tex: c => c.T <= 5 ? `\\pk{A} = ${pm(c.L.heads[c.h].A)}` : '\\pk{A} = \\operatorname{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}} + M\\right)' },
     ],
     build(g, k, fresh, c) {
@@ -485,7 +485,7 @@
     view: () => W.view([0.5, 3.6, 0], 15, -0.2, 1.35),
     steps: [
       { txt: 'Os Values (verde): o que cada token tem para transmitir, no plano da cabeça.', tex: c => `\\gr{V} = ${pm(c.L.heads[c.h].V)}` },
-      { txt: c => `Os pesos de atenção de “${c.words[c.i]}”, calculados na cena anterior. Cada peso é só um número.`, tex: c => `\\pk{a} = (${c.L.heads[c.h].A[c.i].map(x => fmt(x, 2)).join(',\\ ')})` },
+      { txt: c => `Os pesos de atenção de “${c.words[c.i]}”, calculados na cena anterior. Cada peso é só um número.`, tex: c => `\\pk{a} = (${c.L.heads[c.h].A[c.i].map(x => fmt(x, 2)).join(';\\ ')})` },
       { txt: 'Cada Value é multiplicado pelo seu peso: um número vezes um vetor encolhe a seta.', tex: c => { const hd = c.L.heads[c.h], j = bestK(c); return `\\pk{${fmt(hd.A[c.i][j], 2)}} \\cdot \\gr{${vec(hd.V[j])}} = ${vec(E.vscale(hd.V[j], hd.A[c.i][j]))}`; } },
       { txt: 'Os vetores encolhidos são somados, ponta a ponta.', tex: '\\mathrm{O}_i = \\sum_j \\pk{a_{ij}}\\,\\gr{v_j}' },
       { txt: 'O resultado (rosa). Como os pesos são positivos e somam 1, ele sempre cai dentro do polígono formado pelos Values visíveis: uma média ponderada.', tex: c => `\\mathrm{O}_{${c.i}} = ${vec(c.L.heads[c.h].O[c.i], 3)},\\qquad a_j \\ge 0,\\ \\sum_j a_j = 1` },

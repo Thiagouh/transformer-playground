@@ -100,7 +100,7 @@
       { id: 'whi-ordem', q: 'O que são as etiquetas no começo?', html: '<p>São palavras especiais que dizem o que fazer: a língua do áudio e a tarefa. A mesma rede transcreve ou traduz; quem escolhe é a etiqueta.</p><div class="fgos"><button data-vai="lab" data-tab="tarefa">comparar as duas ▸</button></div>' },
       { id: 'whi-anda', q: 'Como ele sabe que trecho ouvir?', html: '<p>Ninguém ensina. A palavra que está sendo escrita faz uma pergunta, e a atenção cruzada acha os momentos do som que respondem. Como a fala anda para a frente, a luz também anda.</p><div class="fgos"><button data-vai="lab" data-tab="alinha">seguir a luz ▸</button></div>' },
       { id: 'whi-inventa', q: 'Ele pode escrever algo que ninguém disse?', html: '<p>Pode. Metade dele é um modelo de linguagem, que sempre tem um palpite para a próxima palavra. Sem fala clara, o palpite vence. Os autores também relatam laços de repetição.</p><div class="fgos"><button data-vai="avancado" data-tab="inventa">testar com silêncio ▸</button></div>' },
-      { id: 'whi-voz', q: 'Ele entende a minha voz?', html: '<p>Este, não. Ele foi treinado em segundos, com uma voz sintética e uma dúzia de palavras. Reconhecer vozes reais pede muita gravação: o Whisper publicado usou 680 mil horas. O que é igual é o caminho das contas.</p>' },
+      { id: 'whi-voz', q: 'Ele entende a minha voz?', html: '<p>Este, não. Ele foi treinado em segundos, com uma voz sintética e uma dúzia de palavras. Reconhecer vozes reais pede muita gravação: o Whisper publicado usou 680 mil horas. O que é igual é o caminho das contas.</p><div class="fgos"><button data-vai="lab" data-tab="falar">mudar a voz do robô ▸</button></div>' },
     ],
   });
 })();
