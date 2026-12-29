@@ -103,6 +103,7 @@ node tests/voltar.js                                                 # voltar le
 node tests/historias.js                                              # histórias, link direto e comparação (aceita nomes, links e --celular)
 node tests/mapa.js                                                   # setas, pontos e cliques no mapa levam a câmera (aceita --celular e nomes)
 node tests/tempo.js                                                  # linha do tempo da conta: pausar, voltar e adiantar dão o quadro certo (aceita nomes)
+node tests/fps.js vit --so camadas                                    # quadros por segundo com a animação tocando; compare com --antes (não rode outro teste junto)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera
 node tests/celular.js                                                # toques no celular, tabela inteira, modelo guardado
 node tests/visual.js --tela 1440x900
