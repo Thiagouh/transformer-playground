@@ -17,6 +17,12 @@ const CABECAS = { bert: [2, 2], original: [2, 2, 2], mixtral: [2], vit: [2, 2], 
     const k = at[0].i + 1; await p.evaluate(k => { W.H.stepTo(k); W.tempo.avanca(W.tempo.fim() + 1); }, k);
     const chao = () => p.evaluate(() => W.pickables.filter(o => o.userData.placa && /^cabeça/.test(o.userData.tip || '')).map(o => o.userData.tip)); assert.equal((await chao()).length, at[0].n);
     const juntas = await p.evaluate(async n => { const t0 = performance.now(); while (performance.now() - t0 < 9000) { await new Promise(r => requestAnimationFrame(r)); const v = []; W.root.traverse(o => { if (o.isInstancedMesh && o.userData.ambiente && o.visible) v.push(o); }); if (v.length >= n) return true; } return false; }, at[0].n); assert.ok(juntas, `${id}: a tropa não passou pelas pistas`);
+    // ao chegar em cada parada com pistas (as duas primeiras), o “entrar” está na tela, fora da borda e de um tamanho que se lê
+    for (const s of P.filter(s => s.n && s.cap).slice(0, 2)) {
+      await p.evaluate(k => { W.H.stepTo(k); W.tempo.avanca(W.tempo.fim() + 1); }, s.i + 1);
+      await p.waitForFunction(() => { const e = W.pickables.find(o => /^entrar na camada/.test(o.userData.tip || '')); if (!e || !W.root) return false; const v = e.getWorldPosition(new W.T3.Vector3()), c = v.clone().add(new W.T3.Vector3(0, e.scale.y, 0)).project(W.camera); v.project(W.camera); return Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9 && (c.y - v.y) * innerHeight / 2 > 12; }, null, { timeout: 12000, polling: 200 }).catch(() => assert.fail(`${id}: em ${s.id}, o “entrar” não aparece ou está pequeno demais`));
+    }
+    await p.evaluate(k => W.H.stepTo(k), k);
     // escolher a segunda cabeça na pista leva a ela em Camadas
     await p.evaluate(() => W.pickables.find(o => o.userData.placa && /^cabeça 2/.test(o.userData.tip || '')).userData.onClick()); assert.equal(await p.evaluate(() => W.mctx().S.h), 1); assert.equal(await p.evaluate(() => W.curStep()), k);
     assert.ok(await p.evaluate(() => [...document.querySelectorAll('#chips .chip')].some(c => c.textContent === 'seguir cabeça 2' && c.classList.contains('on'))));
