@@ -1,6 +1,6 @@
 /* Transformer 3D — endereço de cada tela: #modelo-seção-parada, por exemplo #vit-mapa-b1-at, #mixtral-lab-carga ou #gpt-historia-3.
-   Serve para abrir a mesma tela com a turma. O endereço acompanha a pessoa sem encher o histórico do navegador, e quem chega por
-   um link espera só o treino do modelo pedido. Só letras, números e hífen: é o que a página do artefato deixa passar.
+   Serve para abrir a mesma tela com a turma. O endereço acompanha a pessoa: trocar de página (modelo ou seção) entra no histórico, e o voltar do navegador
+   percorre o site; andar por paradas, abas e passos só atualiza o endereço. Quem chega por um link espera só o treino do modelo pedido. Só letras, números e hífen: é o que a página do artefato deixa passar.
    A frase e a imagem escolhidas não vão no link. W.rota('…') abre um endereço destes por dentro do site. */
 (function () {
   'use strict';
@@ -47,10 +47,21 @@
   W.rota = (h, volta) => vai(h, volta);
 
   /* ---------- a barra de endereço acompanha ---------- */
-  let ultimo = location.hash.slice(1), pedido = le(ultimo) ? ultimo : null, visto = 0;
-  function acompanha(agora) { if (pedido || agora - visto < 250) return; visto = agora; const h = atual(); if (h == null || h === ultimo) return; ultimo = h; try { location.replace('#' + h); } catch (e) { /* a página que hospeda pode proibir */ } }
+  // quieto: a tela está mudando porque o endereço mudou (link, voltar ou avançar do navegador); ajustar o endereço não cria outra entrada
+  let ultimo = location.hash.slice(1), pedido = le(ultimo) ? ultimo : null, visto = 0, quieto = !!pedido;
+  const nomeDe = m => (W.MODELOS[m] || { nome: 'GPT' }).nome;
+  function acompanha(agora) { if (pedido || agora - visto < 250) return; visto = agora; const h = atual(); if (h == null) return;
+    const t = W.L.titulo(h, nomeDe); if (document.title !== t) document.title = t;
+    if (h === ultimo) { quieto = false; return; }
+    const nova = !quieto && W.L.pagina(h) !== W.L.pagina(ultimo); ultimo = h; quieto = false;
+    try { if (nova) location.hash = h; else location.replace('#' + h); } catch (e) { /* a página que hospeda pode proibir */ }
+  }
   W.frameHooks.add(acompanha);
-  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === ultimo) return; const a = le(h); if (!a) return; ultimo = h; if (!W.S.model && (a.comparar != null || a.m === 'gpt')) { pedido = h; W.usaModelo('gpt'); return; } pedido = null; vai(h); });
+  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === ultimo) return;
+    if (!h) { ultimo = h; pedido = null; W.inicio(); return; } // voltou até a tela inicial
+    const a = le(h), veio = W.hist[W.hist.length - 1]; if (!a) return; ultimo = h; quieto = true;
+    if (W.S.model && veio && veio.url === h) { pedido = null; W.back(); return; } // o voltar do navegador faz o mesmo que o botão de voltar: devolve também a palavra e a aba escolhidas
+    if (!W.S.model && (a.comparar != null || a.m === 'gpt')) { pedido = h; W.usaModelo('gpt'); return; } pedido = null; vai(h); });
   // chegou por um link: os outros modelos abrem já; o GPT e a comparação esperam o treino dele, na tela inicial (boot.js chama chegou())
   W.links = { atual, le, chegou() { if (!pedido) return false; const h = pedido; pedido = null; return vai(h); }, comeca() { const a = pedido && le(pedido); if (a && a.m && a.m !== 'gpt') this.chegou(); else if (a) $('#wsent').blur(); } };
 

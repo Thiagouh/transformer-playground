@@ -176,3 +176,19 @@ Lidas em parte ou só pelo resumo e não aplicadas: `animated-infographic` e `ja
 | aparelho sem placa de vídeo: visual completo a 37 quadros no Espaço, ou o modo leve inteiro | sai só o degradê do céu, e o Espaço vai a 60 (BERT e ViT, 1280 × 720, SwiftShader) |
 
 Memória da placa de vídeo depois de abrir e fechar cenas várias vezes: estável no GPT e no BERT. Conferência curta, a pedido do Thiago: `run`, `design`, `ritmo`, `tempo` (GPT, BERT, CLIP), `mapa` e poucas telas. Não testado: placa de vídeo de verdade, celular físico, Safari e Firefox.
+
+## Arquitetura e navegação (2026-12-29)
+
+Skills: `tech-debt` (ordem do que arrumar no código), `design-critique` (telas no computador e no celular) e `project-design-systems` (regras novas no `DESIGN.md`).
+
+| antes | depois |
+|---|---|
+| voltar do navegador saía do site, em qualquer tela | percorre as páginas visitadas até a tela inicial |
+| toda aba e todo favorito se chamavam “Transformer 3D” | “Mapa · ViT · Transformer 3D” |
+| no celular, 5 das 7 seções ficavam no `⋯`, e a barra não dizia em qual a pessoa estava | um botão com o nome da seção abre as sete |
+| “História deste modelo” sumia do menu até 1200 px, por uma regra antiga | aparece em todas as telas |
+| na tela inicial, os 12 modelos vinham depois das 7 seções do GPT | os modelos primeiro, as seções do GPT depois, com título |
+| 48 arquivos de código na raiz | pastas por papel, com um teste que confere ordem, caminhos e guia |
+| a preparação do navegador copiada em 7 testes | `tests/navegador.js` |
+
+Não testado: celular físico, Safari e Firefox.

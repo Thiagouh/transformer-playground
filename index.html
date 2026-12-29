@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transformer 3D</title>
 <meta name="theme-color" content="#070B16">
-<meta name="claude:search" content="Oito Transformers treinados no próprio navegador e abertos por dentro, em 3D e 2D, em português: GPT, BERT, Transformer original de 2017, Mixtral, ViT, Swin, DETR e CLIP. Cada um tem mapa 3D, contas camada por camada, espaço dos vetores, filme do treino, laboratório, temas avançados com a figura do artigo e dúvidas comuns. A pessoa clica nas matrizes, troca frases e imagens, desliga partes e vê a resposta mudar. Parecido com LLM Visualization e Transformer Explainer.">
+<meta name="claude:search" content="Doze Transformers treinados no próprio navegador e abertos por dentro, em 3D e 2D, em português: GPT, BERT, Transformer original de 2017, Mixtral, ViT, Swin, DETR, SAM, DiT, Whisper, CLIP e LLaVA. Cada um tem mapa 3D, contas camada por camada, espaço dos vetores, filme do treino, laboratório, temas avançados com a figura do artigo e dúvidas comuns. A pessoa clica nas matrizes, troca frases e imagens, desliga partes e vê a resposta mudar. Parecido com LLM Visualization e Transformer Explainer.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%222%22 width=%2212%22 height=%2212%22 rx=%223%22 fill=%22%2322D3EE%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,6 +60,10 @@ window.MathJax = {
       <button id="wmap" class="wbtn" disabled>Ir direto para o mapa</button>
     </div>
 
+    <h2 class="wtt">Doze tipos de Transformer, cada um com o seu mapa</h2>
+    <div id="wtipos"></div>
+
+    <h2 class="wtt">O que há dentro do GPT</h2>
     <div class="wmodes">
       <button data-go="mapa" disabled><b>Mapa</b><span>o caminho completo, estação por estação, com as contas</span></button>
       <button data-go="espaco" disabled><b>Espaço dos vetores</b><span>o efeito de cada camada, como setas que se movem</span></button>
@@ -69,9 +73,6 @@ window.MathJax = {
       <button data-go="avancado" disabled><b>Avançado</b><span>o modelo como num paper, tradutor, BERT, imagens, RoPE, backpropagation, como nasce um assistente</span></button>
       <button data-go="faq" disabled><b>Dúvidas comuns</b><span>o que exatamente é Q, K e V? o que é uma cabeça? por que √d<sub>k</sub>? e outras</span></button>
     </div>
-
-    <h2 class="wtt">Doze tipos de Transformer, cada um com o seu mapa</h2>
-    <div id="wtipos"></div>
 
     <div class="wfacts">
       <div><b>Treinado aqui</b><span>548 palavras, 4 mil frases e mais de mil passos de gradiente, em poucos segundos.</span></div>
@@ -146,20 +147,22 @@ window.MathJax = {
     <div id="sentwarn" role="status" hidden></div>
   </div>
   <div class="tbr">
-    <nav id="topnav" class="seg" aria-label="Modos">
-      <button id="bmap" data-nav="mapa" title="O caminho de uma frase pelo modelo">Mapa</button>
-      <button id="blayers" data-nav="camadas" title="Cada camada como uma conta animada">Camadas</button>
-      <button id="space" data-nav="espaco" title="O espaço dos vetores">Espaço</button>
-      <button id="btrain" data-nav="treino" title="Como o modelo aprendeu">Treino</button>
-      <button id="blab" data-nav="lab" title="Mexa no modelo e veja o que muda">Laboratório</button>
-      <button id="badv" data-nav="avancado" title="Encoder e decoder, BERT, imagens, RoPE, treino a fundo e mais">Avançado</button>
-      <button id="bfaq" data-nav="faq" title="Dúvidas comuns" data-faq="qkv">Dúvidas</button>
-    </nav>
+    <div class="secwrap">
+      <button id="bsec" aria-expanded="false" aria-controls="topnav"><b>Mapa</b><i aria-hidden="true">▾</i></button>
+      <nav id="topnav" class="seg" aria-label="Seções deste modelo">
+        <button id="bmap" data-nav="mapa" title="O caminho completo, parada por parada">Mapa<small>O caminho completo, parada por parada</small></button>
+        <button id="blayers" data-nav="camadas" title="Cada camada como uma conta animada">Camadas<small>Cada camada como uma conta animada</small></button>
+        <button id="space" data-nav="espaco" title="Os vetores como pontos e setas">Espaço<small>Os vetores como pontos e setas</small></button>
+        <button id="btrain" data-nav="treino" title="Como o modelo aprendeu">Treino<small>Como o modelo aprendeu</small></button>
+        <button id="blab" data-nav="lab" title="Mexa no modelo e veja o que muda">Laboratório<small>Mexa no modelo e veja o que muda</small></button>
+        <button id="badv" data-nav="avancado" title="A figura do artigo e os temas a fundo">Avançado<small>A figura do artigo e os temas a fundo</small></button>
+        <button id="bfaq" data-nav="faq" title="Respostas curtas para as perguntas mais comuns">Dúvidas<small>Respostas curtas para as perguntas mais comuns</small></button>
+      </nav>
+    </div>
     <button id="info" aria-pressed="true" aria-label="Mostrar ou esconder as explicações" class="ic on" title="Mostrar/esconder explicações (i)">i</button>
     <div class="menuwrap">
       <button id="bmore" aria-label="Mais opções" class="ic" title="Mais opções" aria-haspopup="true" aria-expanded="false">⋯</button>
       <div id="moremenu" class="moremenu" hidden>
-        <div class="mrow narrow"><span>Ir para</span><button class="pillbtn" data-go="space">Espaço</button><button class="pillbtn" data-go="btrain">Treino</button><button class="pillbtn" data-go="blab">Laboratório</button><button class="pillbtn" data-go="badv">Avançado</button><button class="pillbtn" data-go="bfaq">Dúvidas</button></div>
         <div class="mrow so-gpt"><span>Tamanho do modelo</span><button id="bmodel" class="pillbtn" title="Qual Transformer é este? Trocar o tamanho">modelo: mini</button></div>
         <div class="mrow so-gpt"><span>Vocabulário</span><button id="bvoc" class="pillbtn" title="Ver e usar as palavras que o modelo conhece">ver palavras</button></div>
         <div class="mrow map-only"><span>Números do mapa</span><button id="bnum" class="pillbtn" title="Mostrar cada cubo como cor ou com o número dentro">cubos: cores</button></div>
@@ -322,6 +325,7 @@ window.MathJax = {
 <script src="js/modelos/comparar.js"></script>
 <script src="js/site/links.js"></script>
 <script src="js/gpt/palavras.js"></script>
+<script src="js/site/barra.js"></script>
 <script src="js/site/boot.js"></script>
 </body>
 </html>

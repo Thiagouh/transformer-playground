@@ -410,7 +410,7 @@
   };
   // histórico: entrar numa cena guarda de onde viemos; "voltar" retorna ao mesmo passo
   W.hist = [];
-  W.push = (name, opts = {}) => { if (W.curName === 'mapa' && W.mapState) W.mapReturn = { cur: W.mapState.cur }; W.hist.push({ name: W.curName, opts: Object.assign({}, W.curOpts, { step: W.curStep ? W.curStep() : 0, tok: W.S.tok }) }); W.open(name, opts); };
+  W.push = (name, opts = {}) => { if (W.curName === 'mapa' && W.mapState) W.mapReturn = { cur: W.mapState.cur }; W.hist.push({ name: W.curName, opts: Object.assign({}, W.curOpts, { step: W.curStep ? W.curStep() : 0, tok: W.S.tok }), url: W.links ? W.links.atual() : null }); W.open(name, opts); }; // url: o voltar do navegador reconhece por ela de onde a pessoa veio
   const parada = () => (W.curName === 'm_mapa' ? W.curStep && W.curStep() > 0 : W.curName === 'mapa' && W.mapState.cur >= 0); // no mapa, de perto de uma parada
   W.back = () => { const h = W.hist.pop(); if (!h && parada()) { if (W.curName === 'mapa') W.mapState.go(-1); else W.H.stepTo(0); return; } if (!h) { W.open(W.outro() ? 'm_mapa' : 'mapa'); return; } if (h.name === 'inicio') { W.inicio(); return; } W.open(h.name, h.opts); };
   // todo botão de voltar diz para onde leva: o lugar de onde a pessoa veio (sem histórico, o mapa)

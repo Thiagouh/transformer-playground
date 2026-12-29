@@ -238,5 +238,10 @@ test('o modelo médio aprende o que cada um faz', () => {
   const r = ['o gato bebeu', 'o menino depositou', 'o menino sentou no', 'o pássaro', 'o sol', 'a professora ensinou', 'o menino tem dois', 'a vaca comeu'].map(top); M.setSize('mini'); console.log('     ', r.join(' · ')); assert.deepEqual(r.slice(0, 7), ['leite', 'dinheiro', 'banco', 'voou', 'brilhou', 'matemática', 'gatos']);
 });
 
+console.log('Páginas');
+test('cada cena sabe a sua seção; etapa solta não inventa uma', () => { const f = UI.secaoDe; assert.deepEqual(['mapa', 'm_mapa', 'intro', 'm_historia', 'faq', 'm_lab', 'vit3d', 'camadas'].map(f), ['mapa', 'mapa', 'historia', 'historia', 'duvidas', 'lab', 'avancado', 'camadas']); assert.deepEqual(['camada', 'qkv', 'inicio', '', undefined].map(f), [null, null, null, null, null]); });
+test('mudar de parada, aba ou passo é a mesma página; mudar de modelo ou seção é outra', () => { const p = UI.pagina, igual = (a, b) => assert.equal(p(a), p(b)), outra = (a, b) => assert.notEqual(p(a), p(b)); igual('vit-mapa', 'vit-mapa-b1-at'); igual('gpt-lab-lente', 'gpt-lab-cache'); igual('gpt-cena-qkv-1-2', 'gpt-cena-qkv-2-1'); igual('comparar-vit-swin', 'comparar-gpt-bert'); outra('vit-mapa', 'swin-mapa'); outra('gpt-mapa', 'gpt-lab-lente'); outra('gpt-cena-qkv-1-1', 'gpt-cena-mlp-1-1'); outra('', 'gpt-mapa'); });
+test('título da aba: seção, modelo e site', () => { const t = h => UI.titulo(h, m => ({ gpt: 'GPT', vit: 'ViT' })[m]); assert.equal(t(''), 'Transformer 3D'); assert.equal(t('vit-mapa-b1-at'), 'Mapa · ViT · Transformer 3D'); assert.equal(t('gpt-duvidas-qkv'), 'Dúvidas · GPT · Transformer 3D'); assert.equal(t('comparar-vit-swin'), 'Comparar modelos · Transformer 3D'); });
+
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

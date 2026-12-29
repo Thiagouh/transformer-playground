@@ -1,14 +1,14 @@
 /* Histórias dos outros modelos, link direto para cada tela e comparação lado a lado, num navegador de verdade.
    node tests/historias.js [--celular] [links|nome do modelo…]      (precisa do playwright, como o visual.js; dá para dividir em processos) */
 'use strict';
-const fs = require('fs'), path = require('path'), assert = require('assert/strict'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, cel = process.argv.includes('--celular'), so = process.argv.slice(2).filter(a => !a.startsWith('--'));
-const fotos = path.join(__dirname, 'telas'), TODOS = ['bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'sam', 'dit', 'whisper', 'clip', 'llava'], quais = TODOS.filter(m => !so.length || so.includes(m)); fs.mkdirSync(fotos, { recursive: true });
+const path = require('path'), assert = require('assert/strict'), { URL_SITE, OUTROS, chrome, serve, pastaDeFotos } = require('./navegador.js');
+const cel = process.argv.includes('--celular'), so = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const fotos = pastaDeFotos(), quais = OUTROS.filter(m => !so.length || so.includes(m));
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), cx = await b.newContext({ viewport: cel ? { width: 390, height: 664 } : { width: 1440, height: 900 }, isMobile: cel, hasTouch: cel });
-  await cx.route('http://app.test/**', r => { const f = path.join(root, new URL(r.request().url()).pathname.replace(/^\/$/, '/index.html')); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
+  const b = await chrome(), cx = await b.newContext({ viewport: cel ? { width: 390, height: 664 } : { width: 1440, height: 900 }, isMobile: cel, hasTouch: cel });
+  await serve(cx);
   let n = 0; const errs = [], ok = m => { assert.deepEqual(errs, []); n++; console.log('  ✓ ' + m); };
-  const abre = async h => { const p = await cx.newPage(); p.on('pageerror', e => errs.push(e.stack.slice(0, 400))); await p.goto('http://app.test/#' + h); return p; }, chega = (p, h) => p.waitForFunction(h => W.links.atual() === h, h, { timeout: 110000, polling: 100 });
+  const abre = async h => { const p = await cx.newPage(); p.on('pageerror', e => errs.push(e.stack.slice(0, 400))); await p.goto(URL_SITE + '#' + h); return p; }, chega = (p, h) => p.waitForFunction(h => W.links.atual() === h, h, { timeout: 110000, polling: 100 });
   // texto em cima de texto, ou cortado pela borda do desenho
   const confere = (p, q) => p.evaluate(q => { const v = document.querySelector(q), S = v.getBoundingClientRect(), T = [...v.querySelectorAll('text')].map(t => [t.textContent, t.getBoundingClientRect()]).filter(t => t[1].width), r = []; T.forEach(([s, a], i) => { if (a.left < S.left - 2 || a.right > S.right + 2) r.push(`fora: ${s}`); T.slice(i + 1).forEach(([u, c]) => { if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 2 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 4) r.push(`${s} × ${u}`); }); }); return r; }, q);
 

@@ -12,19 +12,18 @@
    Grupos: welcome intro mapa mapa_geral camada_ camadas lab avancado gpt3d bert3d tradutor3d vit3d moe3d dentro treino faq espaco lookup posicao norm qkv qk values residual mlp lmhead */
 'use strict';
 const fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
+const { root, URL_SITE, chrome, serve, pronto } = require('./navegador.js');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const [w, h] = arg('tela', '1366x768').split('x').map(Number), size = arg('tamanho', 'medio'), only = arg('so', ''), mobile = process.argv.includes('--celular');
 const [parte, partes] = arg('parte', '1/1').split('/').map(Number); // divide as paradas dos outros modelos entre processos: --so swin.camadas --parte 2/3
-const root = path.join(__dirname, '..'), out = path.resolve(arg('saida', path.join(root, 'tests', 'telas'))), frase = arg('frase', '');
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const out = path.resolve(arg('saida', path.join(root, 'tests', 'telas'))), frase = arg('frase', '');
 
 /* O relógio da página é nosso: as animações andam em passos fixos e só o último quadro é desenhado. Fica rápido e dá sempre o mesmo resultado. */
 async function open(b) {
   const cx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: 1 }), p = await cx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push('erro na página: ' + e.message));
   p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|ERR_|build.three/.test(m.text())) p.errs.push(m.type() + ' ' + m.text().slice(0, 200)); });
-  await p.route('http://app.test/**', r => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname).replace(/^\/$/, '/index.html')); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
+  await serve(p);
   await p.addInitScript(({ size, num }) => {
     try { localStorage.setItem('t3-tamanho', size); if (num) localStorage.setItem('t3-num', '1'); } catch (e) {}
     let t = 1000, q = new Map(), id = 0, noDraw = false; window.__vt = true;
@@ -34,8 +33,8 @@ async function open(b) {
     const g0 = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, a) { return g0.call(this, k, /webgl/.test(k) ? Object.assign({}, a, { preserveDrawingBuffer: true }) : a); };
     window.__step = (ms, dt = 40) => { const n = Math.ceil(ms / dt); for (let i = 0; i < n; i++) { noDraw = i < n - 1; t += dt; const c = [...q.values()]; q.clear(); c.forEach(f => f(t)); } noDraw = false; };
   }, { size, num: false });
-  await p.goto('http://app.test/', { waitUntil: 'load' });
-  await p.waitForFunction(() => !document.querySelector('#wstart').disabled, null, { timeout: 240000 });
+  await p.goto(URL_SITE, { waitUntil: 'load' });
+  await pronto(p);
   await p.evaluate(() => document.fonts.ready); await p.evaluate(() => __step(800));
   if (frase) await p.evaluate(t => { W.S.text = t; W.compute(); }, frase);
   return p;
@@ -77,7 +76,7 @@ const audit = p => p.evaluate(() => {
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await open(b);
+  const b = await chrome(), p = await open(b);
   let telas = 0, ruins = 0;
   const want = s => !only || only.split(',').some(x => s === x || s.startsWith(x) && x.endsWith('_'));
   const snap = async n => { const a = (await audit(p)).concat(p.errs.splice(0)); telas++; if (a.length) { ruins++; console.log(`✗ ${n}\n    ${a.join('\n    ')}`); } await p.screenshot({ path: path.join(out, n + '.jpg'), type: 'jpeg', quality: 70, animations: 'disabled' }); };

@@ -1,15 +1,15 @@
 /* Gestos da câmera num navegador de verdade: arrastar, dois dedos no touchpad, pinça, roda do mouse e toque.
    node tests/gestos.js      (precisa do playwright, como o visual.js) */
 'use strict';
-const fs = require('fs'), path = require('path'), assert = require('assert/strict'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const assert = require('assert/strict'), { URL_SITE, chrome, serve, pronto } = require('./navegador.js');
+
 const near = (a, b, tol, m) => assert.ok(Math.abs(a - b) <= tol, `${m}: ${a} ≠ ${b}`);
 async function abrir(b, mobile) {
   const cx = await b.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1366, height: 768 }, hasTouch: mobile, isMobile: mobile }), p = await cx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push(e.message));
-  await p.route('http://app.test/**', r => { const f = path.join(root, new URL(r.request().url()).pathname.replace(/^\/$/, '/index.html')); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
+  await serve(p);
   await p.addInitScript(() => { try { localStorage.setItem('t3-tamanho', 'mini'); } catch (e) {} });
-  await p.goto('http://app.test/'); await p.waitForFunction(() => !document.querySelector('#wstart').disabled, null, { timeout: 120000 });
+  await p.goto(URL_SITE); await pronto(p);
   await p.evaluate(() => { document.body.classList.remove('welcome'); document.querySelector('#welcome').style.display = 'none'; W.open('mapa'); });
   return p;
 }
@@ -25,7 +25,7 @@ const roda = (p, o) => p.evaluate(o => { const c = document.elementFromPoint(o.x
 let n = 0; const ok = m => { n++; console.log('  ✓ ' + m); };
 
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await chrome();
   const [p, q] = await Promise.all([abrir(b, false), abrir(b, true)]);
   let a, d;
   // quanto a câmera andou para a frente, para a direita e na vertical, medido na direção em que ela olhava antes
