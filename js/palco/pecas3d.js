@@ -150,11 +150,25 @@
 
   /* ---------- tropa: um pontinho por palavra ou pedaço, todos andando juntos na formação da frase ou da imagem; o acompanhado é amarelo ----------
      { n, cols, sel, antes, foto }: antes = quantos vêm na frente, fora da grade ([CLS]) · foto = a imagem de onde saíram: aí cada um é um quadradinho com a cor do seu pedaço, e a grade anda de frente para a câmera */
-  function tons(px, np) { if (px.tons && px.tons[np]) return px.tons[np]; const k = px.length / np, T = range(np * np).map(p => { const s = [0, 0, 0]; range(k * k).forEach(i => { const v = px[Math.floor(p / np) * k + Math.floor(i / k)][(p % np) * k + i % k]; for (let a = 0; a < 3; a++) s[a] += v[a] / (k * k); }); return new T3.Color().setRGB(...s, T3.SRGBColorSpace); }); (px.tons = px.tons || {})[np] = T; return T; }
+  /* A tropa é a própria entrada andando: a imagem já cortada nos pedaços que a rede lê, a frase palavra por palavra, o som em faixas de tempo. Quem se acompanha leva a moldura amarela.
+     t: { n, cols, antes (quantos vêm antes, como o [CLS]), foto (imagem), som (espectro), nomes (textos; com foto, os que passam de cols² são palavras ao lado dela), sel } */
+  const PT = 128, desenhos = new WeakMap(); // PT: pontos do desenho por unidade do mapa
+  function desenho(t) {
+    if (desenhos.has(t)) return desenhos.get(t);
+    const a = t.antes || 0, { cv, g: x } = W.papel(), H = t.foto ? 1.7 : t.som ? 0.95 : 0.56, C = [], fonte = '700 48px Inter, sans-serif', ficha = (i, s, X, Y) => { x.font = fonte; const w = x.measureText(s).width / PT + 0.26; C.push({ i, s, x: X, y: Y, w, h: 0.5 }); return w + 0.08; };
+    let X = 0.06, k = 0; for (; k < a; k++) X += ficha(k, (t.nomes || [])[k] || '[CLS]', X, H / 2 - 0.25);
+    if (t.foto) { const u = (H - 0.12) / t.cols; range(t.cols * t.cols).forEach(j => C.push({ i: a + j, j, x: X + (j % t.cols) * u, y: 0.06 + Math.floor(j / t.cols) * u, w: u, h: u })); X += u * t.cols + 0.1; k = a + t.cols * t.cols; }
+    if (t.som) { const n = t.n - a, u = 3.4 / n; range(n).forEach(j => C.push({ i: a + j, som: j, x: X + j * u, y: 0.06, w: u, h: H - 0.12 })); X += 3.4; k = t.n; }
+    if (k < t.n) { const L = t.foto ? 3 : 1, por = Math.ceil((t.n - k) / L), X0 = X; for (let l = 0; k < t.n; l++) { let q = X0; for (let c = 0; c < por && k < t.n; c++, k++) q += ficha(k, String((t.nomes || [])[k] || '·'), q, t.foto ? 0.06 + l * 0.54 : (H - 0.5) / 2); X = Math.max(X, q); } }
+    const w = X + 0.06; cv.width = Math.ceil(w * PT); cv.height = Math.ceil(H * PT); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = fonte;
+    const caixa = (c, e) => { x.beginPath(); x.roundRect((c.x + e) * PT, (c.y + e) * PT, (c.w - 2 * e) * PT, (c.h - 2 * e) * PT, Math.min(c.w, c.h) * PT * 0.16); }, foto = t.foto && telaDe(t.foto), p = t.foto && foto.width / t.cols, passo = t.som && t.som.length / (t.n - a);
+    C.forEach(c => { const e = c.s ? 0.02 : c.w * 0.05; x.save(); caixa(c, e); if (c.s) { x.fillStyle = c.i === t.sel ? '#3A3414' : '#1B2550'; x.fill(); x.fillStyle = '#FFFFFF'; x.fillText(c.s, (c.x + c.w / 2) * PT, (c.y + c.h / 2) * PT + 3); } else { x.clip(); if (c.j != null) x.drawImage(foto, (c.j % t.cols) * p, Math.floor(c.j / t.cols) * p, p, p, c.x * PT, c.y * PT, c.w * PT, c.h * PT); else { const l = t.som[Math.floor(c.som * passo)], h = c.h / l.length; l.forEach((v, q) => { x.fillStyle = '#' + brasa(Math.max(0, Math.min(1, (v + 1) / 2))).getHexString(); x.fillRect(c.x * PT, (c.y + c.h - (q + 1) * h) * PT, c.w * PT, h * PT + 1); }); } } x.restore(); });
+    const s = C.find(c => c.i === t.sel); if (s) { x.lineWidth = 8; x.strokeStyle = '#FDE047'; caixa(s, s.s ? 0.035 : 0); x.stroke(); }
+    const d = { cv, w, h: H }; desenhos.set(t, d); return d;
+  }
   function tropa(g, t, esc = 1) {
-    const e = Math.min(0.24, 1.9 / t.cols) * esc, cores = t.foto && Array.isArray(t.foto[0][0]) ? tons(t.foto, t.cols) : null, m = new T3.InstancedMesh(cores ? new T3.BoxGeometry(2.5, 2.5, 0.8) : new T3.SphereGeometry(1, 8, 6), new T3.MeshBasicMaterial(), t.n), M = new T3.Matrix4(), a = t.antes || 0, lin = Math.ceil((t.n - a) / t.cols), cor = new T3.Color();
-    range(t.n).forEach(i => { const j = i - a, on = i === t.sel, r = e * (on ? 0.62 : 0.36), l = j < 0 ? -1 : Math.floor(j / t.cols), c = j < 0 ? (t.cols - 1) / 2 : j % t.cols; M.makeScale(r, r, r).setPosition(((lin - 1) / 2 - l) * e, on ? 0.1 : 0, (c - (t.cols - 1) / 2) * e); if (cores) M.makeScale(e * (on ? 0.52 : 0.36), e * (on ? 0.52 : 0.36), e * 0.36).setPosition((c - (t.cols - 1) / 2) * e, (lin - 0.5 - l) * e * 0.8, (l - lin) * e * -0.6 + (on ? 0.06 : 0)); m.setMatrixAt(i, M); m.setColorAt(i, on ? cor.set('#FDE68A') : cores && j >= 0 ? cor.copy(cores[j]) : cor.set('#FFFFFF')); }); m.userData.reta = !!cores; m.userData.alto = lin * e * 0.8;
-    m.userData.nofit = true; m.frustumCulled = false; const hl = W.halo('#BFD4FF', e * Math.max(3.4, Math.min(lin, t.cols) * 2), 0.34); m.add(hl); if (t.sel != null && !cores) { const j = t.sel - a, q = W.halo('#FDE68A', e * 3.4, 0.6); q.position.set(j < 0 ? ((lin - 1) / 2 + 1) * e : ((lin - 1) / 2 - Math.floor(j / t.cols)) * e, 0.1, j < 0 ? 0 : (j % t.cols - (t.cols - 1) / 2) * e); m.add(q); } g.add(m); return m;
+    const d = desenho(t), map = d.map || (d.map = new T3.CanvasTexture(d.cv)), h = d.h * esc, m = new T3.Mesh(new T3.PlaneGeometry(d.w * esc, h), new T3.MeshBasicMaterial({ map, alphaTest: 0.4, side: T3.DoubleSide })); map.colorSpace = T3.SRGBColorSpace; map.anisotropy = 4;
+    m.geometry.translate(0, h / 2, 0); m.geometry.rotateX(-0.2); Object.assign(m.userData, { nofit: true, tropa: true, alto: h }); m.frustumCulled = false; g.add(m); return m;
   }
 
   /* ---------- tubos ---------- */
@@ -267,5 +281,5 @@
   // a onda do som: uma barra por trecho, com a altura do ponto mais forte
   function onda(y, o = {}) { const n = o.n || 90, L = o.w || 6.4, H = o.h || 2.6, p = Math.floor(y.length / n), A = range(n).map(i => { let m = 0; for (let j = i * p; j < (i + 1) * p; j++) m = Math.max(m, Math.abs(y[j])); return m; }), mx = Math.max(1e-6, ...A); return comTitulo({ w: L, h: H, f(g, D) { D.onda = blocos(g, A.map((v, i) => ({ x: (i - (n - 1) / 2) * L / n, y: H / 2, z: 0.1, w: L / n * 0.62, h: Math.max(0.04, v / mx * H), d: 0.22, t: 0.85 * i / n, c: new T3.Color(o.corA || '#38BDF8') })), { luz: D.luz, onda: D.det && D.fresh }); titulo(g, D, o.nome, H, o.cor); }, n }, o); }
 
-  W.P3 = { retalho, pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, pedaco, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, tubo, curva, moldura, reserva, emPe, fileira, pistas, vetores, contas, seta, coladas, retrato, larg, corPx };
+  W.P3 = { retalho, pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, pedaco, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, desenho, tubo, curva, moldura, reserva, emPe, fileira, pistas, vetores, contas, seta, coladas, retrato, larg, corPx };
 })();

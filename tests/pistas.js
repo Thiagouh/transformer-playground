@@ -13,10 +13,13 @@ const CABECAS = { bert: [2, 2], original: [2, 2, 2], mixtral: [2], vit: [2, 2], 
     const P = await p.evaluate(() => W.partes().P.map((s, i) => ({ i, id: s.id, zona: s.zona, n: s.pistas ? s.pistas.length : 0, cap: s.cap }))), at = P.filter(s => s.n && /-at$/.test(s.id));
     assert.deepEqual(at.map(s => s.n), CABECAS[id], `${id}: pistas diferentes do número de cabeças`);
     P.filter(s => s.n && /-qkv$/.test(s.id)).forEach(s => assert.ok(P[s.i + 1].zona === s.zona && P[s.i + 1].n === s.n, `${id}: ${s.id} e a atenção seguinte não formam um trecho só`));
+    // a soma mostrada de perto fecha: antes + chegou = depois (com a norma depois, a coluna “soma” é que fecha)
+    const somas = await p.evaluate(() => W.partes().P.flatMap(s => (s.contas || []).flatMap(c => c.pecas.filter(q => q.tipo === 'vetores').map(q => ({ id: s.id, n: q.V[0][0].length, erro: Math.max(...Array.from(q.V[0][0], (v, i) => Math.abs(v + q.V[1][0][i] - q.V[2][0][i]))) })))));
+    assert.ok(somas.length >= 2, `${id}: faltam as somas`); somas.forEach(s => assert.ok(s.n > 1 && s.erro < 1e-4, `${id}: em ${s.id} a soma não fecha (${s.erro})`));
     // de perto: uma placa clicável por pista, e a tropa em todas ao mesmo tempo
     const k = at[0].i + 1; await p.evaluate(k => { W.H.stepTo(k); W.tempo.avanca(W.tempo.fim() + 1); }, k);
     const chao = () => p.evaluate(() => W.pickables.filter(o => o.userData.placa && /^cabeça/.test(o.userData.tip || '')).map(o => o.userData.tip)); assert.equal((await chao()).length, at[0].n);
-    const juntas = await p.evaluate(async n => { const t0 = performance.now(); while (performance.now() - t0 < 9000) { await new Promise(r => requestAnimationFrame(r)); const v = []; W.root.traverse(o => { if (o.isInstancedMesh && o.userData.ambiente && o.visible) v.push(o); }); if (v.length >= n) return true; } return false; }, at[0].n); assert.ok(juntas, `${id}: a tropa não passou pelas pistas`);
+    const juntas = await p.evaluate(async n => { const t0 = performance.now(); while (performance.now() - t0 < 9000) { await new Promise(r => requestAnimationFrame(r)); const v = []; W.root.traverse(o => { if (o.userData.tropa && o.userData.ambiente && o.visible) v.push(o); }); if (v.length >= n) return true; } return false; }, at[0].n); assert.ok(juntas, `${id}: a tropa não passou pelas pistas`);
     // ao chegar em cada parada com pistas (as duas primeiras), o “entrar” está na tela, fora da borda e de um tamanho que se lê
     for (const s of P.filter(s => s.n && s.cap).slice(0, 2)) {
       await p.evaluate(k => { W.H.stepTo(k); W.tempo.avanca(W.tempo.fim() + 1); }, s.i + 1);
