@@ -4,7 +4,7 @@
   const { E, M, $ } = W, fmt = W.fmt, NS = 'http://www.w3.org/2000/svg';
   const C = { q: '#22D3EE', k: '#F59E0B', v: '#34D399', o: '#F472B6' };
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  let cur = 'qkv', fig = { tok: null, head: 0, stage: 0 }, figTimer = null;
+  let cur = 'qkv', fig = { tok: null, head: 0, stage: 0, par: null };
 
   /* ---------- referência no canto: chamada de qualquer modo ---------- */
   const TITLES = (W.faqTitles = {});
@@ -45,6 +45,8 @@
     };
   }
 
+  W.DV = { el, tx, placer, esc }; // peças de desenho que o qkv.js também usa
+
   /* figura 1: a biblioteca */
   function figLibrary() {
     const s = svgOf(880, 340);
@@ -78,76 +80,6 @@
       tx(s, d, 512, y + 12, { anchor: 'start', fill: '#C9D3F5', size: 13 }); });
     tx(s, `números reais: bloco 1, cabeça ${c.h + 1}`, 860, 258, { anchor: 'end', fill: '#7D88AF', size: 11 });
     return s;
-  }
-  /* figura 3: a conta, com setas (d_k = 2, então cabe num plano) */
-  function figMath(c) {
-    const wrap = document.createElement('div'); wrap.className = 'fmath';
-    const hd = c.L.heads[c.h], i = c.i, vis = j => j <= i, st = fig.stage, S = hd.S[i], Ss = hd.Ss[i], A = hd.A[i];
-    const s = svgOf(900, 430), P = 180, cy = 225, cx1 = 225, cx2 = 675;
-    // escala: plano 1 cabe Q e K; plano 2 cabe os V (passos 1-2) ou dá zoom na mistura (passo 3)
-    const r1 = Math.max(1e-9, ...hd.K.filter((_, j) => vis(j)).concat([hd.Q[i]]).map(v => Math.hypot(...v))), s1 = (P - 26) / r1;
-    let acc = [0, 0]; const chain = [[0, 0]]; c.words.forEach((_, j) => { if (!vis(j)) return; acc = [acc[0] + A[j] * hd.V[j][0], acc[1] + A[j] * hd.V[j][1]]; chain.push(acc.slice()); });
-    const rv = Math.max(1e-9, ...hd.V.filter((_, j) => vis(j)).map(v => Math.hypot(...v))), rc = Math.max(1e-9, ...chain.map(p => Math.hypot(...p)));
-    const s2 = st >= 2 ? (P - 30) / rc : (P - 26) / rv, zoom = st >= 2 ? rv / rc : 1;
-    const plane = (cx, title, col, id) => {
-      const cp = el('clipPath', { id }, el('defs', {}, s)); el('rect', { x: cx - P, y: cy - P, width: 2 * P, height: 2 * P, rx: 14 }, cp);
-      el('rect', { x: cx - P, y: cy - P, width: 2 * P, height: 2 * P, rx: 14, fill: '#0B1124', stroke: '#222C52' }, s);
-      for (let t = -2; t <= 2; t++) { el('line', { x1: cx - P, y1: cy + t * P / 3, x2: cx + P, y2: cy + t * P / 3, stroke: t ? '#141C38' : '#26315C' }, s); el('line', { x1: cx + t * P / 3, y1: cy - P, x2: cx + t * P / 3, y2: cy + P, stroke: t ? '#141C38' : '#26315C' }, s); }
-      tx(s, title, cx, cy - P - 14, { fill: col, size: 13.5, weight: 700 });
-      const g = el('g', { 'clip-path': `url(#${id})` }, s); return g; };
-    const g1 = plane(cx1, 'espaço das perguntas e etiquetas (Q e K)', C.q, 'clipA' + c.h + i + st), g2 = plane(cx2, st >= 2 ? `espaço dos conteúdos (V) · zoom ×${fmt(zoom, 1)}` : 'espaço dos conteúdos (V)', C.v, 'clipB' + c.h + i + st);
-    const L1 = placer({ x: cx1 - P + 4, y: cy - P + 4, w: 2 * P - 8, h: 2 * P - 8 }), L2 = placer({ x: cx2 - P + 4, y: cy - P + 4, w: 2 * P - 8, h: 2 * P - 8 });
-    const tip = (cx, v, sc) => [cx + v[0] * sc, cy - v[1] * sc]; L1.block(cx1 - 10, cy - 10, 20, 20); L2.block(cx2 - 10, cy - 10, 20, 20);
-    // cada vetor: seta + área de toque invisível; rótulo discreto; detalhes ao passar o mouse / tocar
-    const vecs = [];
-    const vec = (g, x0, y0, x1, y1, col, w, op, info) => { const gg = el('g', { class: 'vec' }, g); const ln = arrow(gg, x0, y0, x1, y1, col, w, op); if (ln) ln.style.color = col; el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: 'transparent', 'stroke-width': 18, 'stroke-linecap': 'round', class: 'vhit' }, gg); gg.info = info; gg.tipXY = [x1, y1]; gg.ln = ln; gg.w0 = w; vecs.push(gg); return gg; };
-    const vlab = (L, txt2, x, y, col, dir, key) => L.add(s, txt2, x, y, { fill: col, size: 11, subtle: true, dir, key });
-    // plano 1: K e Q
-    const lab = j => `${c.words[j]}`;
-    c.words.forEach((w, j) => { const [x, y] = tip(cx1, hd.K[j], s1), on = vis(j);
-      vec(g1, cx1, cy, x, y, on ? C.k : '#5A4A25', on ? 2 + (st >= 1 ? A[j] * 6 : 0) : 1.5, on ? 1 : 0.45, { key: 'k' + j, row: j, col: on ? C.k : '#7A6A40', lines: on ? [`k “${w}” = (${hd.K[j].map(v => fmt(v, 2)).join('; ')})`, `q·k = ${fmt(S[j], 2)}   ÷√${c.cfg.dh} = ${fmt(Ss[j], 2)}`, st >= 1 ? `atenção: ${Math.round(A[j] * 100)}%` : 'quanto maior q·k, mais atenção'] : [`k “${w}”: palavra futura`, 'não pode ser olhada (−∞ → 0%)'] }); });
-    const [qx, qy] = tip(cx1, hd.Q[i], s1); vec(g1, cx1, cy, qx, qy, C.q, 4.5, 1, { key: 'q', col: C.q, lines: [`q “${c.words[i]}” = (${hd.Q[i].map(v => fmt(v, 2)).join('; ')})`, 'a pergunta: comparada com cada k'] });
-    el('circle', { cx: cx1, cy, r: 3.5, fill: '#EAF0FF' }, s);
-    vlab(L1, `q ${c.words[i]}`, qx, qy, C.q, [hd.Q[i][0], -hd.Q[i][1]], 'q');
-    const order1 = c.words.map((_, j) => j).sort((a2, b2) => (vis(b2) ? A[b2] : -1) - (vis(a2) ? A[a2] : -1));
-    order1.forEach(j => { const [x, y] = tip(cx1, hd.K[j], s1), on = vis(j); vlab(L1, 'k ' + lab(j) + (on ? '' : ' ·futuro'), x, y, on ? C.k : '#7A6A40', [hd.K[j][0], -hd.K[j][1]], 'k' + j); });
-    // plano 2: V
-    c.words.forEach((w, j) => { const on = vis(j), [x, y] = tip(cx2, hd.V[j], s2);
-      vec(g2, cx2, cy, x, y, on ? C.v : '#1F4A3A', 2, st >= 2 ? 0.25 : on ? 1 : 0.4, { key: 'v' + j, row: j, col: on ? C.v : '#2E5A4A', lines: [`v “${w}” = (${hd.V[j].map(v => fmt(v, 2)).join('; ')})`, on ? (st >= 1 ? `entra com peso ${Math.round(A[j] * 100)}%` : 'o conteúdo que essa palavra entrega') : 'palavra futura: peso 0%'] });
-      if (st < 2) vlab(L2, 'v ' + w + (on ? '' : ' ·futuro'), x, y, on ? C.v : '#2E5A4A', [hd.V[j][0], -hd.V[j][1]], 'v' + j); });
-    el('circle', { cx: cx2, cy, r: 3.5, fill: '#EAF0FF' }, s);
-    if (st >= 2) {
-      let k = 0; c.words.forEach((w, j) => { if (!vis(j)) return; const a0 = chain[k], a1 = chain[k + 1]; k++; if (A[j] < 0.005) return;
-        const [x0, y0] = tip(cx2, a0, s2), [x1, y1] = tip(cx2, a1, s2);
-        vec(g2, x0, y0, x1, y1, W.tokColor(j), 3.5, 1, { key: 'p' + j, row: j, col: W.tokColor(j), lines: [`${Math.round(A[j] * 100)}% × v “${w}”`, `= (${hd.V[j].map(v => fmt(A[j] * v, 2)).join('; ')})`] });
-        vlab(L2, `${Math.round(A[j] * 100)}% ${w}`, (x0 + x1) / 2, (y0 + y1) / 2, W.tokColor(j), [-(y1 - y0), x1 - x0], 'p' + j); });
-      const o = chain[chain.length - 1], [ox, oy] = tip(cx2, o, s2);
-      vec(g2, cx2, cy, ox, oy, C.o, 5, 1, { key: 'o', col: C.o, lines: [`resultado de “${c.words[i]}”`, `= (${hd.O[i].map(v => fmt(v, 2)).join('; ')})`, 'soma das setas coloridas'] });
-      vlab(L2, `resultado`, ox, oy, C.o, [o[0], -o[1]], 'o');
-    }
-    // dica flutuante
-    const tipG = el('g', { class: 'vtip', visibility: 'hidden' }, s), tipR = el('rect', { rx: 8, fill: '#070B16', stroke: '#2A3560', opacity: 0.96 }, tipG), tipT = [0, 1, 2].map(n => tx(tipG, '', 0, 0, { anchor: 'start', size: 12.5, mono: true, fill: '#EAF0FF', weight: n ? 500 : 700 }));
-    let pinned = null;
-    const focusV = gg => {
-      vecs.forEach(v => { v.classList.toggle('on', v === gg); v.classList.toggle('dim', !!gg && v !== gg); if (v.ln) v.ln.setAttribute('stroke-width', v === gg ? v.w0 + 2.5 : v.w0); });
-      s.querySelectorAll('.vlab').forEach(t => t.classList.toggle('dim', !!gg && t.dataset.key !== gg.info.key));
-      wrap.querySelectorAll('.ftab tr[data-j]').forEach(tr => tr.classList.toggle('hl', !!gg && gg.info.row != null && +tr.dataset.j === gg.info.row));
-      if (!gg) { tipG.setAttribute('visibility', 'hidden'); return; }
-      const L = gg.info.lines, wmax = Math.max(...L.map(l => l.length)) * 7.6 + 20, h = L.length * 18 + 12;
-      let [x, y] = gg.tipXY; x = Math.min(Math.max(x + 14, 8), 900 - wmax - 8); y = Math.min(Math.max(y - h - 10, 8), 430 - h - 8);
-      tipR.setAttribute('x', x); tipR.setAttribute('y', y); tipR.setAttribute('width', wmax); tipR.setAttribute('height', h); tipR.setAttribute('stroke', gg.info.col);
-      tipT.forEach((t, n) => { t.textContent = L[n] || ''; t.setAttribute('x', x + 10); t.setAttribute('y', y + 15 + n * 18); t.setAttribute('fill', n ? '#C9D3F5' : gg.info.col); });
-      tipG.setAttribute('visibility', 'visible'); s.appendChild(tipG);
-    };
-    vecs.forEach(gg => { gg.addEventListener('mouseenter', () => { if (!pinned) focusV(gg); }); gg.addEventListener('mouseleave', () => { if (!pinned) focusV(null); });
-      gg.addEventListener('click', e => { e.stopPropagation(); pinned = pinned === gg ? null : gg; focusV(pinned); }); });
-    s.addEventListener('click', () => { pinned = null; focusV(null); });
-    wrap.appendChild(s); { const hn = document.createElement('div'); hn.className = 'fhint'; hn.textContent = 'passe o mouse (ou toque) numa seta para ver os números dela'; wrap.appendChild(hn); }
-    const rows = c.words.map((w, j) => vis(j) ? `<tr data-j="${j}"><td class="w">${esc(w)}</td><td>${fmt(S[j], 2)}</td><td>${fmt(Ss[j], 2)}</td><td class="${st >= 1 ? 'a' : 'hid'}">${Math.round(A[j] * 100)}%</td></tr>` : `<tr class="fut" data-j="${j}"><td class="w">${esc(w)}</td><td colspan="3">futuro: não pode olhar (−∞ → 0%)</td></tr>`).join('');
-    const tb = document.createElement('table'); tb.className = 'ftab';
-    tb.innerHTML = `<tr><th>Key de</th><th>q · k</th><th>÷ √${c.cfg.dh}</th><th>softmax</th></tr>${rows}`;
-    wrap.appendChild(tb);
-    return wrap;
   }
   /* figura 4: o que as cabeças compartilham */
   function figShare() {
@@ -190,14 +122,14 @@
         <p class="cnote">As linhas de K viram colunas. Cada palavra, que era uma linha, agora é uma coluna. Isso é necessário para que a regra “linha × coluna” compare a Query de uma palavra com a Key de outra no passo seguinte.</p></div>
       <div class="calc" data-calc="s"><div class="cstep">d · Q · Kᵀ: o score de todo par de palavras</div>
         <div class="mmrow">${mx('sa', hd.Q, { name: 'Q', shape: `${T} × ${dk}`, rows: wd.map(w => 'q ' + w), cols: kn })}${op('×')}${mx('sb', Kt, { name: 'K<sup>⊤</sup>', shape: `${dk} × ${T}`, rows: kn, cols: wd.map(w => 'k ' + w) })}${op('=')}${mx('sc', hd.S, { name: 'Q K<sup>⊤</sup>', shape: `${T} × ${T}`, rows: wd.map(w => 'q ' + w), cols: wd.map(w => 'k ' + w) })}</div>
-        <p class="cnote">Linha i, coluna j = “quanto a pergunta da palavra i combina com a etiqueta da palavra j”. É o mesmo produto escalar q·k das setas da seção 3, feito para todos os pares de uma vez.</p>
+        <p class="cnote">Linha i, coluna j = “quanto a pergunta da palavra i combina com a etiqueta da palavra j”. É o mesmo produto interno q·k do passo 2 da seção 3, feito para todos os pares de uma vez.</p>
         <div class="cexp" data-exp="s"></div></div>
       <div class="calc"><div class="cstep">e · ÷ √${dk}, máscara e softmax (linha por linha)</div>
         <div class="mmrow">${mx('m0', hd.Sm, { name: `QK<sup>⊤</sup>/√${dk} + máscara`, shape: `${T} × ${T}`, rows: wd.map(w => 'q ' + w), cols: wd.map(w => 'k ' + w), mask: true })}${op('softmax →')}${mx('m1', hd.A, { name: 'A (atenção)', shape: `${T} × ${T}`, rows: wd.map(w => 'q ' + w), cols: wd.map(w => 'k ' + w), pct: true })}</div>
         <p class="cnote">Tudo é dividido por √${dk}. Acima da diagonal fica −∞: são as palavras futuras. O softmax transforma cada <b>linha</b> em porcentagens que somam 100%, e −∞ vira 0%.</p></div>
       <div class="calc" data-calc="o"><div class="cstep">f · A · V: cada palavra recebe uma mistura dos Values</div>
         <div class="mmrow">${mx('oa', hd.A, { name: 'A', shape: `${T} × ${T}`, rows: wd, cols: wd.map(w => 'v ' + w), pct: true })}${op('×')}${mx('ob', hd.V, { name: 'V', shape: `${T} × ${dk}`, rows: wd.map(w => 'v ' + w), cols: kn })}${op('=')}${mx('oc', hd.O, { name: 'saída da cabeça', shape: `${T} × ${dk}`, rows: wd, cols: kn })}</div>
-        <p class="cnote">Mesma regra linha × coluna: a linha de porcentagens de uma palavra pondera a coluna correspondente dos Values. O resultado é a seta rosa da seção 3, para cada palavra.</p>
+        <p class="cnote">Mesma regra linha × coluna: a linha de porcentagens de uma palavra pondera a coluna correspondente dos Values. O resultado é a seta rosa do passo 4 da seção 3, para cada palavra.</p>
         <div class="cexp" data-exp="o"></div></div>`;
     const SPEC = {
       q: { a: 'qa', b: 'qb', c: 'qc', A: X, B: blk.Wq, C: hd.Q, nm: (r, cc) => `Q[${wd[r]}][c${cc + 1}]`, fa: v => fmt(v, 2), fb: v => fmt(v, 2) },
@@ -283,14 +215,18 @@
       <div class="fig" id="f1"></div>
       <p>Na atenção é igual, com uma diferença: <b>toda palavra é ao mesmo tempo cliente e livro</b>. Cada uma faz o seu pedido e também tem etiqueta e conteúdo para as outras.</p>
       <h3>2 · Por que três versões da mesma palavra?</h3>
-      <p>Porque são três perguntas diferentes. Pense numa festa: o que está escrito no seu crachá (<span class="tk">Key</span>: “sou cozinheiro”) não é o que você está procurando (<span class="tq">Query</span>: “quero falar com alguém de vinhos”), e nenhum dos dois é o que você conta quando conversa (<span class="tv">Value</span>: as suas histórias). Mesma pessoa, três papéis. No modelo, cada papel é obtido multiplicando o vetor da palavra por uma matriz própria, aprendida no treino:</p>
+      <p>Pense numa festa. Você é uma pessoa só, com três papéis:</p>
+      <div class="qk-festa">
+        <div class="q"><b class="tq">Query · o que você procura</b>“Quero falar com alguém que entenda de vinho.”</div>
+        <div class="k"><b class="tk">Key · o seu crachá</b>“Sou cozinheiro.”</div>
+        <div class="v"><b class="tv">Value · o que você conta</b>A receita do molho.</div>
+      </div>
+      <p>Se o pedido e o crachá fossem a mesma coisa, o interesse seria sempre igual nos dois sentidos: você só acharia quem procura por você na mesma medida. Com três versões, “gato” pode procurar “o” sem que “o” procure “gato”. No modelo, cada papel sai de uma matriz própria, aprendida no treino:</p>
       <div class="fig" id="f2"></div>
-      <h3>3 · A conta de verdade, com setas</h3>
-      <p>Aqui cada cabeça trabalha com vetores de ${c.cfg.dh} números, então Q, K e V cabem num plano. Escolha a palavra e a cabeça e avance as três etapas:</p>
+      <h3>3 · A conta de verdade, em cinco passos</h3>
+      <p>Aqui cada q, k e v tem só ${c.cfg.dh} números, então é uma seta num plano. Escolha a palavra e a cabeça e siga os passos:</p>
       <div class="fctl"><div class="fchips" id="ftoks"></div><div class="fchips" id="fheads"></div></div>
-      <div class="fsteps" id="fsteps"></div>
-      <div class="fig" id="f3"></div>
-      <p id="fexpl" class="fexpl"></p>
+      <div id="f3"></div>
       <h3>4 · O que Q, K e V não são</h3>
       <ul>
         <li><b>Não são escolhidos à mão.</b> Ninguém disse ao modelo o que procurar; W<sub>Q</sub>, W<sub>K</sub> e W<sub>V</sub> foram ajustadas pelo treino até as previsões melhorarem.</li>
@@ -312,20 +248,12 @@
     const redraw = () => {
       const c2 = figCtx();
       d.querySelector('#f2').replaceChildren(figRoles(c2));
-      d.querySelector('#f3').replaceChildren(figMath(c2));
+      W.qkvPassos(d.querySelector('#f3'), c2, fig, o => { fig.tok = o.tok; fig.head = o.head; redraw(); });
       buildCalc(d.querySelector('#fcalc'), c2);
       d.querySelector('#ftoks').innerHTML = '<span>palavra:</span>' + c2.words.map((w, j) => `<button class="${j === c2.i ? 'on' : ''}" data-j="${j}">${esc(w)}</button>`).join('');
       d.querySelector('#fheads').innerHTML = '<span>cabeça:</span>' + c2.L.heads.map((_, h) => `<button class="${h === c2.h ? 'on' : ''}" data-h="${h}">${h + 1}</button>`).join('');
-      const ST = ['1 · comparar Q com cada K', '2 · virar porcentagens', '3 · misturar os V'];
-      d.querySelector('#fsteps').innerHTML = ST.map((t, n) => `<button class="${n === fig.stage ? 'on' : n < fig.stage ? 'done' : ''}" data-s="${n}">${t}</button>`).join('');
-      const hd = c2.L.heads[c2.h], A = hd.A[c2.i], best = A.map((a, j) => [a, j]).filter(x => x[1] <= c2.i).sort((a, b) => b[0] - a[0])[0];
-      d.querySelector('#fexpl').innerHTML = [
-        `A seta <span class="tq">q ${esc(c2.words[c2.i])}</span> é a pergunta. Cada seta <span class="tk">k</span> é a etiqueta de uma palavra. O score é o produto escalar q·k: grande quando as setas apontam para o mesmo lado e são compridas, negativo quando apontam para lados opostos. Veja a coluna <b>q · k</b> da tabela.`,
-        `Os scores passam pelo softmax e viram porcentagens que somam 100%. A mais alta aqui é “${esc(c2.words[best[1]])}”, com ${Math.round(best[0] * 100)}%. As setas <span class="tk">k</span> ficaram mais grossas na proporção da atenção.`,
-        `Agora entram os <span class="tv">Values</span>: cada seta v é encolhida pela sua porcentagem, e as setas encolhidas são encaixadas uma na ponta da outra. Onde a fila termina está o <span class="to">resultado</span>: o que “${esc(c2.words[c2.i])}” recebe da frase nesta cabeça.`][fig.stage];
-      d.querySelectorAll('#ftoks button').forEach(b => { b.onclick = () => { fig.tok = +b.dataset.j; redraw(); }; });
-      d.querySelectorAll('#fheads button').forEach(b => { b.onclick = () => { fig.head = +b.dataset.h; redraw(); }; });
-      d.querySelectorAll('#fsteps button').forEach(b => { b.onclick = () => { fig.stage = +b.dataset.s; redraw(); }; });
+      d.querySelectorAll('#ftoks button').forEach(b => { b.onclick = () => { fig.tok = +b.dataset.j; redraw(); d.querySelector(`#ftoks [data-j="${fig.tok}"]`).focus({ preventScroll: true }); }; });
+      d.querySelectorAll('#fheads button').forEach(b => { b.onclick = () => { fig.head = +b.dataset.h; redraw(); d.querySelector(`#fheads [data-h="${fig.head}"]`).focus({ preventScroll: true }); }; });
     };
     redraw();
     return d;
@@ -345,7 +273,7 @@
   W.scenes.faq = {
     kind: 'faq',
     enter(o = {}) { W.root.clear(); cur = o.q || cur; fig.stage = 0; $('#faqpage').hidden = false; render(); $('#fmain').scrollTop = 0; },
-    leave() { clearTimeout(figTimer); $('#faqpage').hidden = true; },
+    leave() { $('#faqpage').hidden = true; },
     key(e) { if (e.key === 'Escape') { W.back(); return true; } return false; },
   };
 })();
