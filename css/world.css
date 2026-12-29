@@ -1026,6 +1026,43 @@ body[data-name=comparar] .sentbox{display:none} /* aqui não há frase: a compar
 }
 @media (max-width:640px){#topnav{position:fixed;left:8px;right:8px;top:52px;width:auto}}
 
+/* ---------- quadrinho do lugar (lugar.js): a parada do mapa vista de perto e o ponto equivalente na outra seção ---------- */
+#lugar{position:fixed;right:var(--margem);bottom:var(--margem);z-index:4;width:352px;height:140px;display:grid;grid-template:auto minmax(0,1fr)/168px minmax(0,1fr);background:var(--vidro);border:1px solid var(--linha);border-radius:var(--c-16);box-shadow:var(--sombra);overflow:hidden}
+#lugar[hidden],#lugar [hidden]{display:none}
+#lugar canvas{grid-row:1/-1;width:168px;height:126px;align-self:center;cursor:pointer}
+#lugar canvas[hidden]~#lgoutro{grid-column:1/-1;grid-row:1/-1}
+#lugar button{min-width:0;width:100%;height:100%;margin:0;border-radius:0;display:flex;align-items:center;border:0;border-left:1px solid var(--linha);background:none;color:var(--texto);text-align:left;font-family:var(--f-texto);cursor:pointer;padding:var(--e-4) var(--e-12);transition:background var(--m-toque) var(--ease-out)}
+#lgoutro{border-top:1px solid var(--linha)!important}
+#lugar.so #lgmapa{grid-row:1/-1}
+#lugar button:hover,#lugar canvas:hover~#lgmapa{background:color-mix(in srgb,var(--acao) 12%,transparent)}
+#lugar button:focus-visible{outline:2px solid var(--acao);outline-offset:-3px;border-radius:var(--c-8)}
+#lugar span{display:flex;flex-direction:column}
+#lugar small{font-size:var(--t-legenda);font-weight:700;letter-spacing:var(--rotulo);line-height:var(--l-ui);text-transform:uppercase;color:var(--acao)}
+#lugar b{font:600 var(--t-ui)/var(--l-titulo) var(--f-texto);color:var(--titulo);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#lugar i{font-style:normal;font-size:var(--t-legenda);line-height:var(--l-ui);color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.comlugar #badge{display:none}
+@media (min-width:1700px){body[data-name$=espaco].comlugar .hud.br.hint{right:calc(var(--margem) + 368px);bottom:var(--margem);max-width:calc(50vw - 690px)}}
+body[data-name$=camadas].comlugar .hud.br.hint{display:none}
+@media (max-width:1849px){body.comlugar .hud.br.hint{display:none}}
+/* sem largura para o canto de baixo, ele vira uma tira logo abaixo dos botões do alto */
+@media (max-width:1279px),(max-height:500px) and (orientation:landscape){
+  #lugar{top:var(--alto,104px);bottom:auto;width:min(400px,calc(100vw - 2*var(--margem)));height:52px;grid-template:minmax(0,1fr)/68px minmax(0,1fr) minmax(0,1fr);border-radius:var(--c-12)}
+  #lugar canvas{width:68px;height:51px;grid-row:auto}
+  #lugar button{padding:0 var(--e-8)}
+  #lgoutro{border-top:0!important}
+  #lugar canvas[hidden]~#lgoutro,#lugar.so #lgmapa{grid-row:auto}
+  #lugar canvas[hidden]~#lgoutro{grid-column:1/-1}
+  #lugar.so #lgmapa{grid-column:2/-1}
+  #lugar b{font-size:var(--t-legenda)}
+  #lugar i{display:none}
+}
+@media (min-width:1280px) and (max-width:1700px){body.comlugar.muitas .hud.bc.dive-only{left:calc(50% - 184px)}} /* muitas etapas: a barra se centra no espaço que o quadrinho deixa */
+@media (max-height:500px) and (orientation:landscape){ /* celular deitado: falta altura, sobra largura; a tira fica em pé */
+  #lugar{width:120px;height:auto;grid-template:60px auto auto/minmax(0,1fr)}
+  #lugar canvas{width:80px;height:60px;justify-self:center}
+  #lugar button{border-left:0;border-top:1px solid var(--linha)!important;padding:var(--e-4) var(--e-8);min-height:44px}
+  #lugar canvas[hidden]~#lgoutro,#lugar.so #lgmapa{grid-column:auto}
+}
 /* medidor de quadros (js/site/fps.js): só para quem mantém o site, abre com Alt + M */
 #fps{position:fixed;left:var(--margem);top:64px;z-index:60;width:min(420px,calc(100vw - 32px));background:var(--painel);border:1px solid var(--borda);border-radius:var(--c-12);padding:var(--e-12);box-shadow:var(--sombra);color:var(--texto);font-size:var(--t-legenda);line-height:var(--l-corpo)}
 #fps p{margin:0 0 var(--e-8)}#fps b{font-family:var(--f-num);font-size:var(--t-sub);color:var(--titulo);margin-right:var(--e-8)}#fps span{overflow-wrap:anywhere}

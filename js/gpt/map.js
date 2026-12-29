@@ -729,4 +729,15 @@
     },
   };
   W.mapState = S; S.go = k => goBy(k);
+  // uma parada sozinha, para o retrato (lugar.js): monta o mapa fora da tela, uma vez por frase e modelo
+  let fora = null;
+  S.largaRetrato = () => { if (fora) W.clear(fora.root); fora = null; };
+  S.retrato = k => {
+    if (!fora || fora.tr !== W.S.tr) {
+      S.largaRetrato(); const antes = [W.root, W.pickables, S.cur, REGL, S.floors]; W.root = new T3.Group(); W.pickables = [];
+      try { S.cur = -1; build(); fora = { root: W.root, st: S.stations, tr: W.S.tr }; } finally { [W.root, W.pickables, S.cur, REGL, S.floors] = antes; }
+    }
+    const st = fora.st[k]; fora.root.children.forEach(c => { c.visible = c === st.group; }); st.cubes.forEach(c => { c.layers.set(0); c.visible = true; c.material.opacity = c.userData.dim || c.userData.soft ? 0.28 : 1; }); st.labels.forEach(l => { l.visible = false; }); if (st.malha) st.malha.visible = false;
+    return { g: fora.root, th: st.lanes ? -1.05 : -0.78, ph: st.lanes ? 1.02 : 1.12 };
+  };
 })();

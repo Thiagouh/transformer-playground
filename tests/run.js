@@ -241,6 +241,15 @@ test('o modelo médio aprende o que cada um faz', () => {
 console.log('Páginas');
 test('cada cena sabe a sua seção; etapa solta não inventa uma', () => { const f = UI.secaoDe; assert.deepEqual(['mapa', 'm_mapa', 'intro', 'm_historia', 'faq', 'm_lab', 'vit3d', 'camadas'].map(f), ['mapa', 'mapa', 'historia', 'historia', 'duvidas', 'lab', 'avancado', 'camadas']); assert.deepEqual(['camada', 'qkv', 'inicio', '', undefined].map(f), [null, null, null, null, null]); });
 test('mudar de parada, aba ou passo é a mesma página; mudar de modelo ou seção é outra', () => { const p = UI.pagina, igual = (a, b) => assert.equal(p(a), p(b)), outra = (a, b) => assert.notEqual(p(a), p(b)); igual('vit-mapa', 'vit-mapa-b1-at'); igual('gpt-lab-lente', 'gpt-lab-cache'); igual('gpt-cena-qkv-1-2', 'gpt-cena-qkv-2-1'); igual('comparar-vit-swin', 'comparar-gpt-bert'); outra('vit-mapa', 'swin-mapa'); outra('gpt-mapa', 'gpt-lab-lente'); outra('gpt-cena-qkv-1-1', 'gpt-cena-mlp-1-1'); outra('', 'gpt-mapa'); });
+test('camada, parada do mapa e passo do Espaço: mesmo bloco, a norma prepara a conta seguinte, experimento fica sem lugar', () => {
+  const C = [['pos', 'Entrada'], ['b1-n1', 'B1'], ['b1-qkv', 'B1'], ['b1-nota', 'B1'], ['b1-soft', 'B1'], ['b1-mist', 'B1'], ['b1-n2', 'B1'], ['b1-w1', 'B1'], ['b1-soma2', 'B1'], ['logit', 'Saída'], ['prob', 'Saída'], ['casa', 'Treino']].map(([id, reg]) => ({ id, reg }));
+  const P = [['img', 'pos'], ['emb', 'pos'], ['qkv', 'b1-qkv'], ['at', 'b1-soft'], ['soma', 'b1-mist'], ['mlp', 'b1-w1'], ['saida', 'prob']].map(([id, cap]) => ({ id, cap }));
+  const e = UI.elos(P, C, [{ onde: 'pos' }, { onde: 'b1-n1..b1-soma2' }, {}, { onde: { cam: 'pos', parada: 'img' } }]);
+  assert.deepEqual(e.par.map(i => (i < 0 ? null : P[i].id)), ['emb', 'qkv', 'qkv', 'at', 'at', 'soma', 'mlp', 'mlp', 'mlp', 'saida', 'saida', null]);
+  assert.deepEqual(e.esp, [0, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1]); assert.equal(e.passos[2], null); assert.equal(P[e.passos[3].par].id, 'img'); assert.equal(e.chega[9], 1);
+  const pos = UI.elos([{ id: 's', cap: 'x-mist' }], [{ id: 'x-qkv', reg: 'X' }, { id: 'x-mist', reg: 'X' }, { id: 'x-n1', reg: 'X' }], []); assert.deepEqual(pos.par, [0, 0, 0]); // norma depois da soma fica com a soma
+  assert.throws(() => UI.elos(P, C, [{ onde: 'nada' }]), /não existe/);
+});
 test('título da aba: seção, modelo e site', () => { const t = h => UI.titulo(h, m => ({ gpt: 'GPT', vit: 'ViT' })[m]); assert.equal(t(''), 'Transformer 3D'); assert.equal(t('vit-mapa-b1-at'), 'Mapa · ViT · Transformer 3D'); assert.equal(t('gpt-duvidas-qkv'), 'Dúvidas · GPT · Transformer 3D'); assert.equal(t('comparar-vit-swin'), 'Comparar modelos · Transformer 3D'); });
 
 console.log(`\n${pass} passaram, ${fail} falharam`);

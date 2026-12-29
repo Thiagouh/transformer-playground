@@ -79,6 +79,7 @@ Só no grupo “No paper” (`paper.js`): folha clara `#F4F6FB`, tinta `#1B1F2E`
 | Barra de baixo | voltar, tocar, avançar, bolinhas, `⌖` (enquadrar), velocidade. Igual no mapa e nas cenas |
 | Cartão da estação (`#card`) | título, texto, analogia, fórmula e “Entrar nesta etapa”, que fica sempre visível |
 | Quadro de texto (`#narr`) | o passo atual de uma cena |
+| Quadrinho do lugar (`#lugar`) | em Camadas e Espaço: a parada do mapa vista de perto (imagem parada, desenhada uma vez) e o ponto equivalente na outra seção; os dois são botões. Canto de baixo à direita; abaixo de 1280 px, tira sob os botões do alto. Nunca cobre conta nem painel, e some quando não há correspondência |
 | Botão principal | um por tela. Os outros têm borda fina |
 | Botão só com ícone | precisa de `aria-label`. Se liga e desliga, também `aria-pressed` |
 | Peça clicável em SVG | `W.press(peça, nome, ação)`: funciona com mouse, toque, Enter e Espaço |
