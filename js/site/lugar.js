@@ -58,11 +58,11 @@
   function mostra() {
     const s = String(W.curName).replace(/^m_/, ''), D = s === 'camadas' || s === 'espaco' ? listas() : null, a = D && aqui(D), outra = s === 'camadas' ? 'espaco' : 'camadas', q = a ? (outra === 'espaco' ? a.esp : a.cam) : -1;
     if (!a || (a.par < 0 && q < 0)) { esconde(); return; }
-    box.hidden = false; bm.hidden = cv.hidden = a.par < 0; bo.hidden = q < 0; falta = null;
+    box.hidden = false; const cl = document.body.classList; cl.add('comlugar'); cl.toggle('muitas', (s === 'camadas' ? (W.outro() ? D.C.length : 0) : D.S.length) >= 25); /* classes, e não :has() no css, que refaria os estilos a cada número que muda */ box.classList.toggle('so', q < 0); bm.hidden = cv.hidden = a.par < 0; bo.hidden = q < 0; falta = null;
     if (a.par >= 0) { const p = D.P[a.par]; poe(bm, 'No Mapa', p.nome, semRep(p.nome, p.reg)); bm.setAttribute('aria-label', `No Mapa: ${p.nome}${p.reg ? `, ${p.reg}` : ''}. Abrir`); const chave = String(a.par); if (cv.dataset.de !== modelo() + chave || cv.D !== D) { cv.dataset.de = modelo() + chave; cv.D = D; const f = D.fotos.get(chave), c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); if (f) c.drawImage(f, 0, 0); else falta = { D, k: a.par, chave, em: performance.now() + 60 }; } else if (!D.fotos.has(chave)) falta = { D, k: a.par, chave, em: performance.now() + 60 }; }
     if (q >= 0) { const x = outra === 'espaco' ? D.S[q] : D.C[q]; poe(bo, outra === 'espaco' ? 'No Espaço' : 'Em Camadas', x.nome, outra === 'camadas' ? semRep(x.nome, x.reg) : ''); bo.dataset.vai = outra; }
   }
-  function esconde() { box.hidden = true; falta = null; if (!/camadas|espaco/.test(W.curName) && W.mapState.largaRetrato) W.mapState.largaRetrato(); }
+  function esconde() { box.hidden = true; document.body.classList.remove('comlugar', 'muitas'); falta = null; if (!/camadas|espaco/.test(W.curName) && W.mapState.largaRetrato) W.mapState.largaRetrato(); }
   // o retrato sai num quadro, 60 ms depois de a etapa abrir: quem passa depressa pelas camadas não paga por cada uma
   W.frameHooks.add(now => {
     if (!falta || W.no3d || W.treinando() || now < falta.em) return; const { D, k, chave } = falta; falta = null;
