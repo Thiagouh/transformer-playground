@@ -142,6 +142,7 @@ As telas do GPT e as peças que nasceram nelas.
 | `paper.js` | o grupo “No paper”: Figura 1, Figura 2 e Tabela 1. As peças da folha ficam em `W.paper`, para outras figuras |
 | `story.js` | o modo “começo”, do GPT, e quem mostra as histórias dos outros |
 | `faq.js` | dúvidas comuns |
+| `qkv.js` | os cinco passos da atenção na dúvida “O que exatamente é Q, K e V?” |
 | `palavras.js` | painel das palavras que o modelo conhece |
 
 ### `js/modelos/`
@@ -176,6 +177,7 @@ Para mudar a aparência, leia antes [`DESIGN.md`](../DESIGN.md). Para trabalhar 
 node tests/run.js
 node tests/estrutura.js   # arquivos no lugar, na ordem e no guia
 node tests/duvidas.js     # cada dúvida leva à tela certa e volta para ela (aceita nomes)
+node tests/qkv.js         # os cinco passos de Q, K e V: contas, k arrastado, fatias e setas alcançáveis (aceita --celular)
 node tests/cliques.js     # nada desenhado por cima rouba o clique (aceita --celular e nomes)
 node tests/navegacao.js   # voltar e avançar do navegador, títulos e seções (aceita --celular)
 node tests/passos.js   # bolinhas da barra: lente, dica, dedo e teclado (aceita --celular)

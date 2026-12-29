@@ -103,6 +103,21 @@ Erros que já aconteceram, para não repetir:
 - Atalho de teclado (Espaço, Enter, setas): não pode roubar a tecla de um botão focado.
 - Texto novo em SVG: teste com 1 e 8 palavras e no modelo grande, que tem 12 números por palavra.
 
+## Explicar uma conta para quem nunca viu
+
+Pedido do Thiago (2026-12-29): não supor como se ensina. Ao criar ou refazer uma explicação, siga este roteiro; `js/gpt/qkv.js` é o exemplo.
+
+1. **Escreva antes as perguntas de quem trava** e dê a cada uma um lugar na tela. As do Q, K e V: existem ao mesmo tempo? que conta é essa? o que muda com mais atenção? de onde sai o resultado e para que serve?
+2. **Um passo, uma ideia, uma coisa para mexer.** O nome técnico vem junto ou depois da ideia, nunca antes.
+3. **A conta aparece por extenso**, com os números do modelo e na cor de quem os trouxe. Não suponha que a pessoa conheça produto interno, softmax ou matriz.
+4. **Dois jeitos ligados:** o número e o desenho dão o mesmo valor, lado a lado.
+5. **Casos prontos** que mostram a regra (metade, de lado, contra) e um botão que volta ao valor de verdade. O que a pessoa mudou diz que é teste.
+6. **Diga a consequência:** o que essa peça muda no passo seguinte.
+7. **Caso estranho se explica na hora** (resultado igual a um dos v) e oferece um exemplo em que a regra fica clara.
+8. **Seta em cima de seta:** a de baixo é mais larga e clicável pelas beiradas, e a linha da conta ao lado também a acende.
+
+Bases: andaime implícito do PhET ([Podolefsky, Moore e Perkins](https://arxiv.org/abs/1306.6544)); estudo com 313 alunos, só 47% acertaram o que é o produto escalar, e o erro comum foi vê-lo como um vetor entre os dois ([tutorial com projeção](https://www.ejmste.com/download/a-tutorial-worksheet-to-help-students-develop-the-ability-to-interpret-the-dot-product-as-a-4607.pdf)); e a skill `explorable-explanations` (github.com/third774/dotfiles @ `225d90b617f63792f0001837ce437ed87ba9801d`, `opencode/skills/`), lida como referência: o repositório não tem licença, então não a copie para cá, e ignore a parte de Tailwind e CDN.
+
 ## Conferir
 
 **Revisão mínima, mas funcional** (pedido do Thiago, 2026-12-25): rode `run`, `design` e só o teste da parte que mudou, e olhe umas poucas telas no computador e no celular. Nada de varrer todas as telas em todos os tamanhos a cada mudança.
@@ -112,6 +127,7 @@ node tests/run.js                                                    # contas e 
 node tests/estrutura.js                                              # arquivos no lugar, na ordem de carga e no guia
 node tests/navegacao.js                                              # voltar e avançar do navegador, título de cada página, seções no celular (aceita --celular)
 node tests/duvidas.js                                                # cada dúvida leva à tela certa e volta para ela (aceita nomes, para dividir)
+node tests/qkv.js                                                    # os cinco passos de Q, K e V: contas, k arrastado, fatias e setas alcançáveis (aceita --celular)
 node tests/cliques.js                                                # nada desenhado por cima rouba o clique (aceita --celular e nomes, para dividir)
 node tests/passos.js                                                 # bolinhas da barra: lente, dica, dedo e teclado (aceita --celular)
 node tests/design.js                                                 # tokens, contraste e cores iguais às do 3D
