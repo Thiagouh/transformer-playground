@@ -251,8 +251,8 @@
       // placar
       const lx = narrow() ? 20 : SW - 380, ly = narrow() ? base + 54 : 40;
       if (!narrow()) box(g, lx - 20, 14, 384, 196, { fill: '#070B16E6', stroke: '#1A2347', rx: 12 });
-      Ms.forEach(([nm, n, col, lab], k) => { const y = ly + k * 44, b = el('g', {}, g); box(b, lx, y - 9, 18, 18, { fill: col, rx: 4 }); tx(b, nm, lx + 28, y, { anchor: 'start', size: 14.5, weight: 700, fill: '#EAF0FF' }); tx(b, lab, narrow() ? SW - 20 : SW - 36, y - (k ? 7 : 0), { anchor: 'end', mono: true, size: 13, fill: '#EAF0FF' }); if (k) tx(b, `${fmtX(n / me)} vezes este`, narrow() ? SW - 20 : SW - 36, y + 11, { anchor: 'end', size: 11, fill: '#8A94B8' });
-        click(b, () => { stop(); const a = Math.log(me / 0.5), f = Math.log(175e9); glide(Math.max(0, Math.min(1, (Math.log(n * 1.0) - a) / (f - a)))); }, 'ver este'); });
+      Ms.forEach(([nm, n, col, lab], k) => { const y = ly + k * 44, b = el('g', {}, g); box(b, lx - 8, y - 20, (narrow() ? SW - 12 : SW - 28) - lx + 8, 40, { fill: 'transparent', rx: 8 }); box(b, lx, y - 9, 18, 18, { fill: col, rx: 4 }); tx(b, nm, lx + 28, y, { anchor: 'start', size: 14.5, weight: 700, fill: '#EAF0FF' }); tx(b, lab, narrow() ? SW - 20 : SW - 36, y - (k ? 7 : 0), { anchor: 'end', mono: true, size: 13, fill: '#EAF0FF' }); if (k) tx(b, `${fmtX(n / me)} vezes este`, narrow() ? SW - 20 : SW - 36, y + 11, { anchor: 'end', size: 11, fill: '#8A94B8' });
+        click(b, () => { stop(); const a = Math.log(me / 0.5), f = Math.log(175e9); glide(Math.max(0, Math.min(1, (Math.log(n * 1.0) - a) / (f - a)))); }, k ? 'ver o ' + nm : 'ver ' + nm); });
     },
   };
   const fmtX = r => (r >= 1e6 ? `${Math.round(r / 1e6).toLocaleString('pt-BR')} milhões de` : Math.round(r).toLocaleString('pt-BR'));

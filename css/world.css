@@ -254,6 +254,7 @@ body[data-scene=story] .map-only,body[data-scene=story] .dive-only,body[data-sce
 #ssvg .blank.done rect{fill:var(--atencao);animation:none}
 @keyframes pulse{50%{opacity:.55}}
 #ssvg .fut rect{fill:var(--aviso-fundo);stroke:color-mix(in srgb,var(--aviso) 40%,transparent);stroke-dasharray:4 4;opacity:.8}
+#ssvg .fut,#ssvg .arc{pointer-events:none} /* desenho por cima das palavras: o clique passa para a palavra */
 #ssvg .arc{stroke-linecap:round;opacity:.85}
 #ssvg .arc.draw{stroke-dasharray:1400;stroke-dashoffset:1400;animation:drawarc 1s ease-out forwards}
 @keyframes drawarc{to{stroke-dashoffset:0}}
