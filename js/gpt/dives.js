@@ -153,7 +153,7 @@
     if (D.lido !== D.k) { D.lido = D.k; W.chega($('#nk'), $('#ntxt'), $('#ntex'), $('#nana'), $('#nact')); } // só quando o passo muda; trocar de palavra não pisca o texto
     if (qz) { const q = document.createElement('button'); q.className = 'qq'; q.textContent = 'Pergunta rápida ▸'; q.onclick = () => { qb.classList.toggle('open'); q.textContent = qb.classList.contains('open') ? 'Pergunta rápida: ' + qz.q : 'Pergunta rápida ▸'; }; qb.classList.remove('open'); qb.append(q); const fb = document.createElement('div'); fb.className = 'qfb';
       qz.opts.forEach((o, n) => { const b = document.createElement('button'); b.className = 'qopt'; b.textContent = o; b.onclick = () => { [...qb.querySelectorAll('.qopt')].forEach((x, m) => x.classList.toggle('ok', m === qz.ok)); if (n !== qz.ok) b.classList.add('bad'); fb.textContent = (n === qz.ok ? 'Isso! ' : 'Quase. ') + (typeof qz.why === 'function' ? qz.why(n) : qz.why); }; qb.append(b); }); qb.append(fb); }
-    const sd = $('#sdots'); sd.replaceChildren(); steps.forEach((_, k) => { const b = document.createElement('button'); b.className = 'dot' + (k === D.k ? ' on' : k < D.k ? ' done' : ''); b.style.setProperty('--c', D.def.color); b.setAttribute('aria-label', `Passo ${k + 1} de ${steps.length}`); if (k === D.k) b.setAttribute('aria-current', 'step'); b.onclick = () => stepBy(k); sd.append(b); });
+    W.passos('#sdots', steps.map((s, k) => ({ nome: s.nome || '', reg: s.reg || '', cor: D.def.color, texto: () => (typeof s.txt === 'function' ? s.txt(Object.assign({}, ctxFull(), { k })) : s.txt) })), D.k, stepBy);
     const ch = $('#chips'); ch.replaceChildren();
     if (D.def.tokens) c.words.forEach((w, i) => { const b = document.createElement('button'); b.className = 'chip' + (i === c.i ? ' on' : ''); b.textContent = w; b.style.setProperty('--c', W.tokColor(i)); b.onclick = () => { W.S.tok = i; render(false); }; ch.append(b); });
     const on = v => (typeof v === 'function' ? v(c) : v);
@@ -241,13 +241,14 @@
     ana: c => c.k === 0 ? 'Um mapa de significados: cada palavra tem um endereço.' : 'Uma viagem: cada palavra sai de casa (o embedding) e cada camada a empurra um pouco. O amarelo é o empurrão que a camada acabou de dar.',
     steps: c => {
       const S = stageList(c.tr);
-      return [{ txt: `Cada palavra do vocabulário é um ponto${M.nV() > 60 ? ` (são ${M.nV()}; só algumas têm o nome escrito)` : ''}. Vemos 3 das direções de um espaço de 4D, escolhidas por PCA. As cores são grupos achados por K-Means nos vetores 4D originais: palavras usadas de jeito parecido ficam perto.`, tex: 'E[w] \\in \\mathbb{R}^4 \\;\\xrightarrow{\\text{PCA}}\\; \\mathbb{R}^3' }]
+      return [{ nome: 'Vocabulário', txt: `Cada palavra do vocabulário é um ponto${M.nV() > 60 ? ` (são ${M.nV()}; só algumas têm o nome escrito)` : ''}. Vemos 3 das direções de um espaço de 4D, escolhidas por PCA. As cores são grupos achados por K-Means nos vetores 4D originais: palavras usadas de jeito parecido ficam perto.`, tex: 'E[w] \\in \\mathbb{R}^4 \\;\\xrightarrow{\\text{PCA}}\\; \\mathbb{R}^3' }]
         .concat(S.map((s, k) => ({
+          nome: s.name,
           txt: cc => `${s.name}. ${s.why}${k === S.length - 1 ? ` Para “${cc.words[cc.T - 1]}”, a palavra com maior nota é “${V[cc.tr.logits[cc.T - 1].indexOf(Math.max(...cc.tr.logits[cc.T - 1]))]}”.` : ''}`,
           tex: cc => { const v = s.M[cc.i]; if (!s.prev) return `x_{\\text{${cc.words[cc.i]}}} = ${vec(v)}`; const dv = E.vsub(v, s.prev[cc.i]); return `\\Delta = ${vec(dv)},\\quad \\|\\Delta\\| = ${fmt(E.norm(dv), 2)}`; },
           quiz: k === 2 ? { q: 'antes da atenção, o vetor de “gato” depende das outras palavras da frase?', opts: ['sim', 'não: só da própria palavra e da posição'], ok: 1, why: 'Até aqui, cada token só olhou para si mesmo. O contexto entra no primeiro passo da atenção.' } : undefined,
         })))
-        .concat([{ txt: 'Experimento, fora da sequência do Transformer: a mesma palavra “banco” em duas frases. As duas viagens começam no mesmo ponto de E e terminam em lugares diferentes, porque o contexto entrou pela atenção.', tex: () => { const r = banco(); return `\\cos(\\text{banco}_{\\text{praça}},\\ \\text{banco}_{\\text{dinheiro}}):\\quad 1 \\;\\to\\; ${fmt(r.cos1, 2)}`; }, ana: 'Mesma palavra, viagens diferentes: o contexto decide o destino.' }]);
+        .concat([{ nome: 'A mesma palavra em 2 frases', reg: 'Experimento', txt: 'Experimento, fora da sequência do Transformer: a mesma palavra “banco” em duas frases. As duas viagens começam no mesmo ponto de E e terminam em lugares diferentes, porque o contexto entrou pela atenção.', tex: () => { const r = banco(); return `\\cos(\\text{banco}_{\\text{praça}},\\ \\text{banco}_{\\text{dinheiro}}):\\quad 1 \\;\\to\\; ${fmt(r.cos1, 2)}`; }, ana: 'Mesma palavra, viagens diferentes: o contexto decide o destino.' }]);
     },
     build(g, k, fresh, c) {
       const tr = c.tr, S = stageList(tr), Em = W.S.model.E; let zoomTxt = '';
