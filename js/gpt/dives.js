@@ -148,6 +148,7 @@
     $('#nana').hidden = !at; $('#nanat').textContent = W.dimText(at || '');
     const act = st.act ? (typeof st.act === 'function' ? st.act(c) : st.act) : null, ab = $('#nact');
     ab.hidden = !act; if (act) { ab.textContent = W.celular && act.curto ? act.curto : act.label; ab.setAttribute('aria-label', act.label); ab.onclick = act.fn; }
+    const pd = $('#npede'); pd.hidden = !st.pede; if (st.pede) { pd.textContent = st.pede.label; pd.style.minWidth = ''; pd.onclick = () => st.pede.fn(pd); } // o que o texto pede para fazer fica logo abaixo dele
     const qz0 = st.quiz ? (typeof st.quiz === 'function' ? st.quiz(c) : st.quiz) : null, qz = qz0 && Object.assign({}, qz0, { q: W.dimText(qz0.q), opts: qz0.opts.map(W.dimText) }), qb = $('#nquiz'); qb.hidden = !qz; qb.replaceChildren();
     if (D.lido !== D.k) { D.lido = D.k; W.chega($('#nk'), $('#ntxt'), $('#ntex'), $('#nana'), $('#nact')); } // só quando o passo muda; trocar de palavra não pisca o texto
     if (qz) { const q = document.createElement('button'); q.className = 'qq'; q.textContent = 'Pergunta rápida ▸'; q.onclick = () => { qb.classList.toggle('open'); q.textContent = qb.classList.contains('open') ? 'Pergunta rápida: ' + qz.q : 'Pergunta rápida ▸'; }; qb.classList.remove('open'); qb.append(q); const fb = document.createElement('div'); fb.className = 'qfb';

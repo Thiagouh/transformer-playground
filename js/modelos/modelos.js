@@ -140,7 +140,7 @@
     get color() { return mod().cor; }, no2d: true, anda: true, passagem: true, title: c => { const M = parte('mapa'), s = estacoes(M)[c.k - 1]; return s ? s.nome : `${mod().nome}: o mapa inteiro`; },
     view: c => (c.k ? { th: -0.22, ph: 1.36 } : VG()),
     rail: c => '<div class="rk">O CAMINHO</div>' + it(0, c.k, 'Visão geral') + lista(estacoes(parte('mapa')), c.k, 1),
-    steps() { const M = parte('mapa'); return [{ txt: M.txt, tex: M.tex, ana: M.ana, act: W.HISTORIAS[W.modelo] ? { label: 'Começar pela história ▸', curto: 'História ▸', fn: () => W.abreSecao('historia') } : null }].concat(estacoes(M).map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null, act: s.cap ? { label: 'Entrar nesta camada ▸', curto: 'Entrar ▸', fn: () => entra(s) } : null }))); },
+    steps() { const M = parte('mapa'); return [{ txt: M.txt, tex: M.tex, ana: M.ana, act: W.HISTORIAS[W.modelo] ? { label: 'Começar pela história ▸', curto: 'História ▸', fn: () => W.abreSecao('historia') } : null }].concat(estacoes(M).map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null, pede: s.pede || null, act: s.cap ? { label: 'Entrar nesta camada ▸', curto: 'Entrar ▸', fn: () => entra(s) } : null }))); },
     chips(ch, c) { const s = estacoes(parte('mapa'))[c.k - 1]; chips(ch, 'mapa', !!(s && s.pistas), 'seguir '); }, // o mapa mostra todas as cabeças; o botão escolhe a que fica em destaque e a que abre em Camadas
     faq: c => { const s = estacoes(parte('mapa'))[c.k - 1]; return (s && s.faq) || mod().faq[0].id; },
     leave() { paraPulsos(); $('#ntodos').hidden = true; },

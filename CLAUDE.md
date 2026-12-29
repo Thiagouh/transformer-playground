@@ -73,7 +73,7 @@ Modelo novo: `fam` tem de existir em `FAM` (`modelos.js`), que decide a coluna d
 
 Atenção no mapa é em paralelo (pedido do Thiago, 2026-12-29): os blocos ficam em série e a parada se abre em `pistas`, uma por cabeça, com o número real de cabeças da rede. `pecas` é o que todas recebem; as paradas seguidas com a mesma `zona` ficam no mesmo trecho aberto, e a parada de soma mostra as cabeças coladas (`P.coladas`). Nunca mostre só a cabeça escolhida: o botão “seguir cabeça” põe uma em destaque e decide qual abre em Camadas. De longe, as tabelas são uma caixa pintada (`chapa`, em `pecas3d.js`): blocos de verdade só na parada aberta.
 
-No mapa, cada `mapa()` devolve `tropas` (quem anda junto pelo caminho, uma por faixa) e a parada pode ter `nota`. O “entrar ▸” aparece sozinho em toda parada com `cap`.
+No mapa, cada `mapa()` devolve `tropas` (quem anda junto pelo caminho, uma por faixa) e a parada pode ter `nota`. O “entrar ▸” aparece sozinho em toda parada com `cap`. Texto não manda usar um botão que está longe: ponha a ação no próprio painel, com `pede: { label, fn }`.
 
 No celular (`W.celular`, em pé ou deitado) as contas das Camadas mostram só um pedaço de cada tabela: crie a matriz com `O.mv` e corte com `O.corta`; o toque que abre a tabela inteira vem junto. Os botões de cima ficam numa fileira só, e a dúvida e o botão principal moram na linha do título (`cabecalho` em `dives.js`). O modelo treinado fica guardado no aparelho (`guarda.js`), com uma digital tirada do primeiro passo do treino: mudou a rede, ela muda sozinha.
 

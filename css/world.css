@@ -99,6 +99,7 @@ body[data-scene=dive] #sent:focus{max-width:min(60vw,700px);opacity:1}
 .ana{border-left:3px solid var(--dica);background:color-mix(in srgb,var(--dica) 6%,transparent);border-radius:0 var(--c-8) var(--c-8) 0;padding:var(--e-8) var(--e-12);font-size:var(--t-ui);line-height:var(--l-corpo);color:var(--dica);margin:var(--e-4) 0 var(--e-2)}
 .ana b{color:var(--dica);font-size:var(--t-legenda);letter-spacing:var(--rotulo);text-transform:uppercase;margin-right:var(--e-4)}
 #narr .enterbtn{margin-top:var(--e-6);width:auto;padding:var(--e-8) var(--e-20)}
+#npede{align-self:flex-start;margin-top:var(--e-8);border-color:var(--acao);font-weight:700}#npede[hidden]{display:none}
 .enterbtn.alt{background:var(--dica)}
 .stcol{display:flex;flex-direction:column;line-height:var(--l-titulo)}
 #streg{color:var(--apoio);font:600 var(--t-legenda) var(--f-texto);letter-spacing:var(--rotulo)}
@@ -896,7 +897,7 @@ body[data-scene=espera] :is(.dive-only,.map-only,#faqref){display:none!important
   #chips.mais{-webkit-mask-image:linear-gradient(90deg,#0000,#000 14px,#000 calc(100% - 30px),#0000);mask-image:linear-gradient(90deg,#0000,#000 14px,#000 calc(100% - 30px),#0000)}
   #chips>*{flex:none}#chips .chip{min-height:36px;padding:var(--e-6) var(--e-12);font-size:var(--t-ui)}
   #chips .sep{display:block;width:1px;height:22px;background:var(--linha);margin:0 var(--e-4);align-self:center}
-  #narr>*{flex-shrink:0}#nk{order:-2}#ntex{order:-1} /* a fórmula vem logo abaixo do título: se o texto for comprido, é ele que rola */
+  #narr>*{flex-shrink:0}#nk{order:-2}#ntex{order:-1}#npede{order:-1;margin-top:0} /* a fórmula vem logo abaixo do título: se o texto for comprido, é ele que rola */
   #nk{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:var(--e-8);width:calc(100% + 24px);margin:0 calc(-1*var(--e-12));padding:var(--e-8) var(--e-8) var(--e-6) var(--e-12);background:var(--painel);box-sizing:border-box}
   #nk .nkt{flex:0 1 auto;min-width:0;line-height:var(--l-titulo)}
   #nk>span:nth-child(2){flex:none;margin-right:auto}
