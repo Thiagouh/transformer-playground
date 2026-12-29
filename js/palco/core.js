@@ -235,8 +235,10 @@
   W.refocus = () => { if (!pressed || document.activeElement !== document.body) return; const g = [...document.querySelectorAll('[data-press]')].find(x => x.dataset.press === pressed); if (g) g.focus(); };
 
   /* ---------- primitivas ---------- */
+  // Canvas que vira textura. Fica na memória do computador, não na da placa: enviar um que mora na placa obriga o navegador a trazê-lo de volta antes, e a tela para.
+  W.papel = () => { const cv = document.createElement('canvas'); return { cv, g: cv.getContext('2d', { willReadFrequently: true }) }; };
   W.label = (text, o = {}) => {
-    const fs = 64, pad = 18, cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+    const fs = 64, pad = 18, { cv, g: ctx } = W.papel();
     const font = `${o.weight || 600} ${fs}px ${o.mono ? '"JetBrains Mono",monospace' : 'Inter,system-ui,sans-serif'}`;
     ctx.font = font; const w = Math.ceil(ctx.measureText(text).width) + pad * 2; cv.width = w; cv.height = fs + pad * 2; ctx.font = font;
     if (o.bg) { ctx.fillStyle = o.bg; ctx.beginPath(); ctx.roundRect(0, 0, w, cv.height, 22); ctx.fill(); }
@@ -433,10 +435,11 @@
 
   /* ---------- pinturas em textura ---------- */
   // Quem pinta um canvas pede aqui e pinta uma vez só por quadro, com tudo que mudou desde o último, por mais números que tenham chegado juntos.
-  const pinturas = new Set(); W.antesDoQuadro = f => { pinturas.add(f); };
-  const pintaTudo = () => { if (!pinturas.size) return; const L = [...pinturas]; pinturas.clear(); L.forEach(f => f()); };
+  // Tabela nova informa quantos pontos tem (f.peso): uma cena com sete tabelas grandes as pinta em alguns quadros, em vez de prender um só.
+  const pinturas = new Set(), CABE = 1e6; W.antesDoQuadro = f => { pinturas.add(f); };
+  const pintaTudo = () => { if (!pinturas.size) return; const L = [...pinturas]; pinturas.clear(); let soma = 0; L.forEach(f => { const p = f.peso || 0; if (p && soma && soma + p > CABE) { pinturas.add(f); return; } soma += p; f(); }); };
   // Envia para a placa de vídeo só os retângulos [x, y, largura, altura] do canvas que mudaram. Devolve false quando o melhor é enviar tudo.
-  const retalho = document.createElement('canvas'), rg = retalho.getContext('2d');
+  const { cv: retalho, g: rg } = W.papel();
   W.remenda = (tex, R) => {
     if (W.no3d) return false; const p = renderer.properties.get(tex), cv = tex.image, area = R.reduce((s, r) => s + r[2] * r[3], 0); if (!p.__webglTexture || p.__version !== tex.version || area > cv.width * cv.height * 0.5) return false;
     const gl = renderer.getContext(); if (gl.isContextLost()) return false;
@@ -445,6 +448,19 @@
     R.forEach(([x, y, w, h]) => { retalho.width = w; retalho.height = h; rg.drawImage(cv, -x, -y); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, cv.height - y - h, gl.RGBA, gl.UNSIGNED_BYTE, retalho); });
     gl.generateMipmap(gl.TEXTURE_2D); return true;
   };
+
+  // Um shader só é montado quando a primeira peça dele aparece, e a tela para enquanto a placa o monta. Os mais comuns são pedidos aqui, com o site abrindo:
+  // a placa os prepara enquanto a pessoa lê o começo. Os materiais ficam guardados, senão o three.js jogaria os shaders fora.
+  const quentes = [];
+  function aquece() {
+    if (W.no3d) return; quentes.length = 0; const tela = new T3.DataTexture(new Uint8Array(4), 1, 1), chapa = new T3.PlaneGeometry(), traco = new T3.BufferGeometry().setAttribute('position', new T3.BufferAttribute(new Float32Array(6), 3)), t = { transparent: true };
+    tela.colorSpace = T3.SRGBColorSpace; traco.setAttribute('color', new T3.BufferAttribute(new Float32Array(6), 3));
+    const B = o => new T3.MeshBasicMaterial(Object.assign({}, t, o)), dois = { side: T3.DoubleSide }, L = o => new T3.LineBasicMaterial(Object.assign({}, t, o)), inst = m => { const q = new T3.InstancedMesh(chapa, m, 1); q.setColorAt(0, BG); return q; };
+    const comuns = () => [new T3.Mesh(chapa, B()), new T3.Mesh(chapa, B(dois)), new T3.Mesh(chapa, new T3.MeshStandardMaterial(t)), new T3.Line(traco, L()), new T3.Line(traco, L({ vertexColors: true, toneMapped: false })), new T3.Line(traco, new T3.LineDashedMaterial(t)), new T3.Sprite(new T3.SpriteMaterial({ map: tela, transparent: true }))];
+    const so = [new T3.Mesh(chapa, B({ map: tela })), new T3.Mesh(chapa, B({ map: tela, side: T3.DoubleSide })), new T3.Mesh(chapa, B({ map: tela, transparent: false })), new T3.Mesh(chapa, B({ side: T3.DoubleSide, toneMapped: false })), inst(B()), inst(B({ transparent: false }))];
+    [[scene, camera, comuns().concat(so)], [IN.scene, IN.camera, comuns()]].forEach(([s, c, L]) => { const g = new T3.Group(); g.add(...L); quentes.push(g); renderer.compile(g, c, s); });
+  }
+  if (document.readyState === 'complete') aquece(); else addEventListener('load', () => setTimeout(aquece, 60)); canvas.addEventListener('webglcontextrestored', () => setTimeout(aquece, 60));
 
   /* ---------- laço ---------- */
   let last = performance.now(), pulo = false; W.treinou = -1e9; W.treinando = () => performance.now() - W.treinou < 250; // quem treina uma rede marca aqui a hora de cada pedaço
