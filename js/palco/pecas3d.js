@@ -44,7 +44,7 @@
 
   /* ---------- matriz em pé: uma coluna por vetor (palavra, pedaço, consulta), um bloco por número ---------- */
   function mat(M, o = {}) {
-    const T = M.length, d = M[0].length, c = o.c || Math.max(0.1, Math.min(0.3, 3.4 / d)), cx = o.cx || Math.max(c, Math.min(0.62, 5 / T)), R = o.R || W.maxAbs(M), nm = o.nomes, um = o.um || 'número', cab = nm && !o.mudo && T <= 18 ? Math.min(2.2, Math.max(...nm.map(s => larg(s, Math.min(0.32, cx * 0.8))))) : 0;
+    const T = M.length, d = M[0].length, c = o.c || Math.max(d > 64 ? 6.4 / d : 0.1, Math.min(0.3, 3.4 / d)), cx = o.cx || Math.max(c, Math.min(0.62, 5 / T)), R = o.R || W.maxAbs(M), nm = o.nomes, um = o.um || 'número', cab = nm && !o.mudo && T <= 18 ? Math.min(2.2, Math.max(...nm.map(s => larg(s, Math.min(0.32, cx * 0.8))))) : 0;
     return comTitulo({ w: T * cx, h: d * c + cab, f(g, D) {
       if (!D.det) { chapa(g, T, d, cx, c, cab, D.luz == null ? 1 : D.luz, (i, j) => W.valColor(M[i][j], R)); return; }
       const y0 = cab, L = []; M.forEach((v, i) => { const on = o.sel == null || o.sel === i || !D.det; v.forEach((u, j) => { const cor = W.valColor(u, R); L.push({ x: (i - (T - 1) / 2) * cx, y: y0 + (j + 0.5) * c, z: 0, w: cx * 0.86, h: c * 0.88, d: Math.min(cx, 0.4), t: 0.82 * (T > 1 ? i / (T - 1) : 0) + 0.04 * j / d, c: on ? cor : cor.lerp(W.DARK, 0.12), tip: () => `${nm ? `“${nm[i]}” · ` : ''}${um} ${j + 1} = ${W.fmt(u, 3)}`, click: o.click ? () => o.click(i) : null }); }); });

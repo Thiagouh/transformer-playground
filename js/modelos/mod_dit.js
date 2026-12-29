@@ -10,7 +10,7 @@
 
   W.novoModelo('dit', {
     nome: 'DiT', ano: 2022, fam: 'imagem', cor: COR, faz: 'desenha a partir do ruído', treinando: 'Aprendendo a limpar ruído até virar bicho (leva uns segundos a mais)', cabecas: 4, S: { y: 0, s: 1, i: 6, sel: 5, w: 1.5, h: 0 },
-    abre, outra: S => W.muda({ s: S.s + 1 }), cria: () => R.dit(),
+    abre, outra: S => W.muda({ s: S.s + 1 }), retalho: c => ({ px: abre(c.net, c.r.F.z), np: 4, de: n => PN.indexOf(n) }), cria: () => R.dit(),
     dados(net, S) { const G = gera(net, S.y, S.s, N, S.w), F = G.F[S.i], ts = net.tempos(N), t2 = S.i + 1 < N ? ts[S.i + 1] : -1; return receita(net, 'p' + [S.y, S.s, S.w, S.i], () => { const r = net.corre([F.z], [F.t], [S.y]), livre = net.corre([F.z], [F.t], [SEM]); return Object.assign(r, { G, F, tempo: F.t, t2, vs: livre.v, depois: S.i + 1 < N ? G.F[S.i + 1].z : G.z }); }); },
     chips(ch, c) { const S = c.S; NC.forEach((n, y) => chip(ch, n, () => W.muda({ y }), S.y === y, CC[y])); chip(ch, 'outro ruído', () => W.muda({ s: S.s + 1 })); [['começo', 0], ['meio', 8], ['fim', 17]].forEach(([n, i]) => chip(ch, n, () => W.muda({ i }), S.i === i, TEMPO)); },
 

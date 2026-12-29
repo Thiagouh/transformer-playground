@@ -128,7 +128,7 @@
     live.sort((a, b) => b.p - a.p); const used = [];
     live.forEach(l => {
       const u = l.o.userData, small = l.h < 5; let ok = null;
-      if (!small) for (const [dx, dy] of TRY) { const x = l.x + dx * l.w, y = l.y - dy * l.h; if (!used.some(q => x < q.x + q.w && x + l.w > q.x && y < q.y + q.h && y + l.h > q.y)) { ok = [dx, dy]; used.push({ x, y, w: l.w, h: l.h }); break; } }
+      if (!small) for (const [dx, dy] of TRY) { const x = l.x + dx * l.w, y = l.y - dy * l.h; if (dx && (x < 4 || x + l.w > w - 4)) continue; /* o desvio não empurra o nome para fora da tela */ if (!used.some(q => x < q.x + q.w && x + l.w > q.x && y < q.y + q.h && y + l.h > q.y)) { ok = [dx, dy]; used.push({ x, y, w: l.w, h: l.h }); break; } }
       l.o.material.visible = !!ok; if (ok) { u.dx = ok[0]; u.dy = ok[1]; u.c1.set(u.c0.x - ok[0] * 0.92, u.c0.y - ok[1] * 0.66); }
     });
   }
