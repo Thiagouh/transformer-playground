@@ -242,5 +242,72 @@
       "scripts/seek-shot.sh": "4f02b7350669049b2f38c3761e395814be6262d6a12d7fb0a14504af51c9ba7b"
     },
     "local_change": "Scope guards; reference-only where indicated; no media, paid adapters or automated installs."
+  },
+  "cognitive-walkthrough": {
+    "repo": "mastepanoski/claude-skills",
+    "commit": "ac3023830834f9c7c181649f31fbfd48c91837d3",
+    "path": "skills/cognitive-walkthrough",
+    "license": "MIT",
+    "mode": "direct",
+    "local_change": "Only the LICENSE file was copied from the repository root.",
+    "files_sha256": {
+      "LICENSE": "4780c8c4250cc859b87301103c90a87381611899bf8a00fc890cdd89f8c3f00c",
+      "SKILL.md": "8644b8510504a834132b45e11b1f80f54d6dfcf04be6bd1e2bdc573e99a02137",
+      "references/common-findings-and-metrics.md": "a1e1f9191a0452a8bed1710c01a73def91d920e46bf24cb90ed88824e02ae0e3",
+      "references/report-template.md": "2d733b9c6572166bf60a61228a2e8d46bcb96444b442ef4ec34fda2d791f0bad"
+    }
+  },
+  "make-interfaces-feel-better": {
+    "repo": "jakubkrehel/make-interfaces-feel-better",
+    "commit": "9aa32c09fcc396e1bbcab01ab43eb25a7434f12d",
+    "path": "skills/make-interfaces-feel-better",
+    "license": "MIT",
+    "mode": "direct",
+    "local_change": "Only the LICENSE file was copied from the repository root.",
+    "files_sha256": {
+      "LICENSE": "ed1dfe988fc40511b4845ccd9050a143a2002fee3bedc8064c47fa342b5d8d4f",
+      "SKILL.md": "1cbabbffea98c7577c89ec51be540cb0b29b3c5ff350a213d3a735b788a2ae23",
+      "agents/openai.yaml": "cfd001d736ca9f821cd2b6983c2a2d22f6eca7247f7737343ac2c4cf74ee1341",
+      "animations.md": "6db12a3670b3f57febff4b9d9d1af4d131b0c094f6bcb69bd27c257aa7e20b75",
+      "feedback.md": "1f1906463dfed16029777a42c316b7bc5b44ad8a683112ab9dcf06028aeba16d",
+      "icons.md": "72dab5aad3cd6fc443d449fb95fbd427b253a93c89e66a2b1edae86a0c5ca9a7",
+      "interactions.md": "a7cdaf1af28ebcbc93bab7b01a9cc808b8f380a8fa17cfd0c223d45318f92088",
+      "performance.md": "6d8e2a6c63d698c924c4f9c295f28ed2341eb405bf7f920059dd303c1a406412",
+      "review.md": "ed3c3ce70560428a03923db53611d654e7f4f6298978d2a6d7bbfcb8f6b15206",
+      "surfaces.md": "6fbaabf1a1e0110a5117c3bc2addf54f03005d69cad75929f1ab556165e8dee6",
+      "typography.md": "359657123e357e659db05c1a722910370c0f6b42c9e8b570a1ac7aa3e9b1af5f"
+    }
+  },
+  "improve-animations": {
+    "repo": "emilkowalski/skills",
+    "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+    "path": "skills/improve-animations",
+    "license": "MIT",
+    "mode": "direct",
+    "local_change": "Only the LICENSE file was copied from the repository root.",
+    "files_sha256": {
+      "AUDIT.md": "d4b1b69be3be35c38bb38429645b154785aee0d05a65ea137d8622cbf6fb461f",
+      "FIND.md": "224616a74792957d817370bb76ecd8f8e7e14c8da8de0bec7737fced71e8b79c",
+      "INTERRUPT.md": "45e5a87c397594c6374fc44bf1a967163bf5eebf51707411c3e08cd510488ba7",
+      "LICENSE": "4ff5bdb7887ec1435c9cab0e8d1a7caee704d894d65c2a008ccc68b1cc2f260b",
+      "PERFORMANCE.md": "8c1bedef778e7d2c91fbf817e23d6111b189f18f2a7516228e90c96302830ea8",
+      "PLAN-TEMPLATE.md": "fadbace9ac9492b69e9ea159d2c20634dc86c1578e5a8ccd1c5aa5926774f9b8",
+      "REMOVE.md": "ac52192d470ac124c05e877661361c5d34213f8f553e576c4d8a6c3f5c4966ce",
+      "REVIEW.md": "d339f532132039e097885ade6fde8812c10b0e51fd55323cc8432fcc7c6ce99b",
+      "RULES.md": "3552cf8e99ce4ac6783a656647a17189876d22375355666535de5a4dda265a13",
+      "SKILL.md": "1c309fd599718e051e81649e497fbea8101bdb0b3cbdd76db8ad637d9005d73c"
+    }
+  },
+  "learn-taste": {
+    "repo": "emilkowalski/skills",
+    "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+    "path": "skills/learn-taste",
+    "license": "MIT",
+    "mode": "direct",
+    "local_change": "Only the LICENSE file was copied from the repository root.",
+    "files_sha256": {
+      "LICENSE": "4ff5bdb7887ec1435c9cab0e8d1a7caee704d894d65c2a008ccc68b1cc2f260b",
+      "SKILL.md": "adb601981b0b5da94fddff3138d8d3b65ba704a3c6f4a7058ac7c63aab32f1fd"
+    }
   }
 }
