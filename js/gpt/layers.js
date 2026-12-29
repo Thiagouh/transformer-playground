@@ -62,7 +62,7 @@
     mv.reveal = (i, j) => { mv.shown[i][j] = 1; mv.redraw(); };
     mv.showAll = () => { mv.shown = mv.vals.map(r => r.map(() => 1)); mv.redraw(); };
     if (o.title) { const t = serif(o.title, o.tsize || 0.55, o.tcol || '#FFFFFF'); t.position.set(0, hW / 2 + (o.colRot ? (o.fonte ? 0.4 : 0.7) + o.colSize * (o.fonte ? 0.42 : 0.66) * Math.max(...o.colLabels.map(w => w.length)) : o.colLabels ? 0.95 : o.tdy || 0.5), 0); grp.add(t); mv.titleSp = t; if (o.colRot) mv.head = t.position.y - hW / 2 - 0.5; }
-    mv.labL = 0;
+    mv.labL = 0; grp.userData.mv = mv; // tests/bolinhas.js confere a conta por aqui
     if (o.rowLabels) o.rowLabels.forEach((w, i) => { const l = W.label(w, { size: o.rowSize || Math.min(0.36, cs * 0.55), color: o.rowCol || W.tokColor(i), mono: true }); l.position.set(-wW / 2 - l.scale.x / 2 - 0.1, (rows - 1) / 2 * ch - i * ch, 0); mv.labL = Math.max(mv.labL, l.scale.x + 0.15); grp.add(l); });
     if (o.colLabels) o.colLabels.forEach((w, j) => { if (!w) return; const l = W.label(w, { size: o.colSize || Math.min(0.3, cs * 0.45), color: o.colCol ? o.colCol(j) : '#AAB4D0', mono: true }); l.position.set((j - (cols - 1) / 2) * cs, hW / 2 + 0.12, 0); if (o.colRot) { l.material.rotation = Math.PI / 2; l.center.set(0, 0.5); } grp.add(l); });
     if (o.shape !== false) { const s = W.label(`${rows} × ${cols}`, { size: 0.26, color: '#7D88AF', mono: true }); s.position.set(0, -hW / 2 - 0.25, 0); grp.add(s); }
@@ -88,35 +88,39 @@
   const dotMat = c => matCache[c] || (matCache[c] = new T3.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.95 }));
   function later(delay, fn) { const my = gen; W.anim(1, () => {}, () => { if (my === gen) fn(); }, delay); }
   function tween(delay, dur, step, done) { const my = gen; W.anim(dur, t => { if (my === gen) step(t); }, () => { if (my === gen && done) done(); }, delay); }
-  function fly(parent, a, b, color, size, delay, dur, done) {
+  function fly(parent, a, b, color, size, delay, dur, done, arco = 1) { // arco 0: em linha reta, para a bolinha não sair da linha ou da coluna destacada
     later(delay, () => {
       const m = new T3.Mesh(SPH, dotMat(color)); m.scale.setScalar(size); m.position.set(...a); parent.add(m);
-      tween(0, dur, t => { const k = W.ease(t); m.position.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.sin(Math.PI * k) * 0.35, a[2] + (b[2] - a[2]) * k + Math.sin(Math.PI * k) * 0.6); }, () => { parent.remove(m); if (done) done(); });
+      tween(0, dur, t => { const k = W.ease(t); m.position.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.sin(Math.PI * k) * 0.35 * arco, a[2] + (b[2] - a[2]) * k + Math.sin(Math.PI * k) * 0.6); }, () => { parent.remove(m); if (done) done(); });
     });
   }
   // A · B = C, linha por linha: destaca a linha i de A e a coluna j de B; duas bolinhas saem delas e se fundem em C[i][j].
+  // Um passo só começa quando o anterior terminou: destaque, bolinhas e casa preenchida são sempre da mesma conta. Tabela pequena: todas as casas têm bolinhas.
+  // Tabela larga: a primeira linha mostra cada conta, cada vez mais depressa; nas outras não dá tempo de seguir uma bolinha, e a casa se preenche junto com o destaque.
   // Devolve a duração total (ms, já em velocidade 1).
   function animMatmul(parent, A, B, C, o = {}) {
-    const rows = C.rows, cols = C.cols, rowMs = o.rowMs || Math.min(1400, Math.max(650, 4200 / rows)), cellMs = rowMs / cols, t0 = o.delay || 0, flyMs = o.flyMs || 520;
+    const rows = C.rows, cols = C.cols, rowMs = o.rowMs || Math.min(1400, Math.max(650, 4200 / rows)), t0 = o.delay || 0, VE = 240, solto = rowMs / cols, todas = solto >= VE;
+    const dura = (i, j) => (todas || i ? solto : Math.max(VE, (t0 ? 360 : 560) - 50 * j)), ini = []; let t = t0; // VE: o menor passo em que o olho ainda segue a bolinha
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { ini.push(t); t += dura(i, j); }
     C.shown = C.vals.map(r => r.map(() => 0)); C.redraw();
     const readout = o.readout, tt = m => (m && m.titulo ? m.titulo.replace(/ \(.*$/, '') : 'a matriz'), inteira = A && B && A.cols === B.rows;
     // a soma do momento, com os números que estão na tela; em matriz larga, os três termos que mais pesam
     const conta = (i, j, ai) => { if (!inteira) return ''; const L = B.vals.map((r, k) => [A.vals[ai][k], r[j]]), v = C.vals[i][j]; if (!Number.isFinite(v)) return ''; const M = L.length > 3 ? L.slice().sort((a, b) => Math.abs(b[0] * b[1]) - Math.abs(a[0] * a[1])).slice(0, 3) : L; return `${M.map(([a, b]) => `${fmt(a)}·${b < 0 ? `(${fmt(b)})` : fmt(b)}`).join(' + ')}${L.length > M.length ? ` + mais ${L.length - M.length}` : ''} → ${fmt(v)}`; };
-    for (let i = 0; i < rows; i++) { const nm = (A && A.nomes && A.nomes[o.aRow ? o.aRow(i) : i]) || (C.nomes && C.nomes[i]); W.fase(t0 + i * rowMs, `${tt(C)}: linha ${i + 1} de ${rows}${nm ? `, “${nm}”` : ''}`); }
+    for (let i = 0; i < rows; i++) { const nm = (A && A.nomes && A.nomes[o.aRow ? o.aRow(i) : i]) || (C.nomes && C.nomes[i]); W.fase(ini[i * cols], `${tt(C)}: linha ${i + 1} de ${rows}${nm ? `, “${nm}”` : ''}`); }
     for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-      const d = t0 + i * rowMs + j * cellMs, ai = o.aRow ? o.aRow(i) : i;
+      const d = ini[i * cols + j], voa = todas || !i, chega = Math.min(o.flyMs || 520, dura(i, j) * 0.85), ai = o.aRow ? o.aRow(i) : i;
       later(d, () => { if (A) { A.hlRow = ai; A.redraw(); } if (B) { B.hlCol = j; B.redraw(); } C.hlCell = [i, j]; C.redraw(); W.conta(conta(i, j, ai)); if (readout) readout(i, j); });
-      if (A) fly(parent, A.at(ai, Math.floor((A.cols - 1) / 2)), C.at(i, j), '#FDE68A', 0.07, d, flyMs);
-      if (B) fly(parent, B.at(Math.floor((B.rows - 1) / 2), j), C.at(i, j), '#FFFFFF', 0.07, d, flyMs, () => { C.shown[i][j] = 1; C.redraw(); });
-      else later(d + flyMs, () => { C.shown[i][j] = 1; C.redraw(); });
+      if (A && voa) fly(parent, A.at(ai, Math.floor((A.cols - 1) / 2)), C.at(i, j), '#FDE68A', C.cs * 0.16, d, chega, null, 0);
+      if (B && voa) fly(parent, B.at(Math.floor((B.rows - 1) / 2), j), C.at(i, j), '#FFFFFF', C.cs * 0.16, d, chega, null, 0);
+      later(d + chega, () => { C.shown[i][j] = 1; C.redraw(); });
     }
-    const end = t0 + rows * rowMs + flyMs + 50;
+    const end = t + 50;
     later(end, () => { if (A) { A.hlRow = -1; A.redraw(); } if (B) { B.hlCol = -1; B.redraw(); } C.hlCell = null; C.redraw(); W.conta(''); });
     return end;
   }
   // A + B = C, célula a célula, linha por linha.
   function animAdd(parent, A, B, C, o = {}) {
-    const rows = C.rows, rowMs = o.rowMs || Math.min(900, 3600 / rows), t0 = o.delay || 0;
+    const rows = C.rows, rowMs = o.rowMs || Math.max(560, Math.min(900, 3600 / rows)), t0 = o.delay || 0;
     C.shown = C.vals.map(r => r.map(() => 0)); C.redraw();
     for (let i = 0; i < rows; i++) {
       const d = t0 + i * rowMs;
@@ -131,7 +135,7 @@
   }
   // uma matriz se transforma em outra no lugar (norma, GELU, softmax): os números deslizam do valor velho ao novo, linha por linha
   function animMorph(mv, from, to, o = {}) {
-    const rows = mv.rows, rowMs = o.rowMs || Math.min(900, 3600 / rows), t0 = o.delay || 0, dur = o.dur || 700;
+    const rows = mv.rows, rowMs = o.rowMs || Math.min(900, 3600 / rows), t0 = o.delay || 0, dur = Math.min(o.dur || 700, rowMs * 0.95);
     mv.vals = from.map(r => r.slice()); if (o.rangeTo) mv.range = o.rangeFrom || mv.range; mv.redraw();
     for (let i = 0; i < rows; i++) {
       const d = t0 + i * rowMs;
@@ -153,7 +157,9 @@
     const bb = new T3.Box3().setFromObject(g);
     lastBox = bb.isEmpty() ? null : { ct: bb.getCenter(new T3.Vector3()), sz: bb.getSize(new T3.Vector3()) };
   }
-  function freeRects() {
+  // Voltar a conta redesenha a cena sem mexer na câmera: as tabelas têm de cair onde estavam, mesmo que um painel tenha aparecido depois de a etapa abrir.
+  let arranjo = null; const freeRects = () => (W.H.D && W.H.D.mesmo && arranjo ? arranjo : (arranjo = livres()));
+  function livres() {
     const Wd = innerWidth || 1280, Hd = innerHeight || 720;
     const R = sel => { const el = document.querySelector(sel); if (!el || el.hidden) return null; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; };
     const fq = R('#faqref'), tb = R('#topbar'), ch = R('#chips'), rail = R('#rail'), narr = R('#narr'), bar = R('.hud.bc.dive-only');
@@ -171,7 +177,7 @@
     if (!lastBox) return W.view([0, 0, 0], 20, 0, PH);
     const { ct, sz } = lastBox, Hd = innerHeight || 720, Wd = innerWidth || 1280;
     let best = null;
-    freeRects().forEach(q => { const s = Math.max(sz.x / ((q.r - q.l) * 0.95), sz.y / ((q.b - q.t) * 0.92), 1e-3); if (!best || s < best.s) best = { s, q }; });
+    livres().forEach(q => { const s = Math.max(sz.x / ((q.r - q.l) * 0.95), sz.y / ((q.b - q.t) * 0.92), 1e-3); if (!best || s < best.s) best = { s, q }; });
     const { s, q } = best, r = Math.max(3, s * Hd);
     const cx = (q.l + q.r) / 2, cy = (q.t + q.b) / 2, k = r / Hd;
     return W.view([ct.x - (cx - Wd / 2) * k, ct.y + (cy - Hd / 2) * k, 0], r, 0, PH);
@@ -363,7 +369,7 @@
         if (F) eqRow([S, P], ['→']); else eqAuto([S, P], ['→']);
         const sums = (F ? [] : A).map((r, i) => { const s = W.label(`Σ = ${fmt(r.reduce((a, b) => a + b, 0), 2)}`, { size: 0.28, color: '#A7F3D0', mono: true }); s.position.set(P.right() + 1.0, P.at(i, 0)[1], 0.05); s.visible = false; g.add(s); return s; });
         W.fase(0, 'as notas de cada par de palavras'); W.fase(300, 'a máscara tapa o futuro com −∞'); later(300, () => { mvState.masked = true; S.redraw(); });
-        const rowMs = Math.min(900, 3800 / T);
+        const rowMs = Math.max(600, Math.min(900, 3800 / T));
         for (let i = 0; i < T; i++) { const d = 1300 + i * rowMs; W.fase(d, `softmax: “${c.words[i]}” divide 100% entre ${i ? `${i + 1} palavras` : 'uma palavra só'}`); later(d, () => { W.conta(A[i].map((a, j) => [a, j]).filter(x => x[1] <= i).sort((x, y) => y[0] - x[0]).slice(0, 3).map(([a, j]) => `“${c.words[j]}” ${Math.round(100 * a)}%`).join(' · ')); S.hlRow = i; S.redraw(); P.hlRow = i; P.redraw(); }); for (let j = 0; j <= i; j++) fly(g, S.at(i, j), P.at(i, j), '#F472B6', 0.05 + 0.1 * A[i][j], d, 520); later(d + 540, () => { P.shown[i] = P.shown[i].map(() => 1); P.redraw(); if (sums[i]) sums[i].visible = true; }); }
         ms = 1300 + T * rowMs + 700; later(ms, () => { S.hlRow = P.hlRow = -1; S.redraw(); P.redraw(); W.conta(''); });
         break;
@@ -374,12 +380,12 @@
         const Vm = mat(ped(hd.V, 4, 4), { title: 'V', rowLabels: F ? null : words(c), tcol: '#34D399', cell: cs });
         const O = mat(ped(hd.O, 4, 4), { title: `O = A·V · cabeça ${h + 1}`, hidden: true, tcol: '#34D399', cell: cs });
         mulLayout(A, [Vm], [O]);
-        const rowMs = Math.min(1300, 5200 / T);
+        const rowMs = Math.max(1000, Math.min(1300, 5200 / T));
         for (let i = 0; i < T; i++) {
           const d = i * rowMs; W.fase(d, `“${c.words[i]}” junta os valores V, cada um com o seu peso`);
           later(d, () => { W.conta(hd.A[i].map((a, j) => [a, j]).filter(x => x[1] <= i && x[0] > 0.005).sort((x, y) => y[0] - x[0]).slice(0, 3).map(([a, j]) => `${Math.round(100 * a)}% de “${c.words[j]}”`).join(' + ')); A.hlRow = i; A.redraw(); O.hlRow = i; O.redraw(); });
-          for (let j = 0; j <= i; j++) { const wgt = hd.A[i][j]; if (wgt < 0.01) continue; fly(g, Vm.at(j, (Vm.cols - 1) / 2), O.at(i, (O.cols - 1) / 2), W.tokColor(j), 0.04 + 0.16 * Math.sqrt(wgt), d + j * 60, 640); }
-          later(d + 720, () => { O.shown[i] = O.shown[i].map(() => 1); O.redraw(); });
+          for (let j = 0; j <= i; j++) { const wgt = hd.A[i][j]; if (wgt < 0.01) continue; fly(g, Vm.at(j, (Vm.cols - 1) / 2), O.at(i, (O.cols - 1) / 2), W.tokColor(j), 0.04 + 0.16 * Math.sqrt(wgt), d + j * Math.min(60, 300 / T), 640); }
+          later(d + 940, () => { O.shown[i] = O.shown[i].map(() => 1); O.redraw(); });
         }
         ms = T * rowMs + 800; later(ms, () => { A.hlRow = -1; A.redraw(); O.hlRow = -1; O.redraw(); });
         break;
@@ -410,7 +416,7 @@
         g.add(W.line([[X(-3), Y(0), 0], [X(3), Y(0), 0]], '#3A4670', { op: 0.8 })); g.add(W.line([[X(0), Y(-0.6), 0], [X(0), Y(3), 0]], '#3A4670', { op: 0.8 }));
         const pts = []; for (let z = -3; z <= 3.001; z += 0.1) pts.push([X(z), Y(E.ACT.gelu(z)), 0]); g.add(W.line(pts, '#A3E635', { op: 1 }));
         sym(g, 'GELU(z)', [X(F ? -0.8 : -1.6), Y(F ? 3.4 : 2.6), 0], 0.5, '#A3E635'); sym(g, 'z', [X(3.3), Y(0.3), 0], 0.4, '#AAB4D0');
-        const rowMs = Math.min(1100, 5200 / c.T);
+        const rowMs = Math.max(860, Math.min(1100, 5200 / c.T));
         ms = animMorph(Z, PRE, HID, { rowMs, dur: 800, rangeTo: W.maxAbs(HID), onRow: i => {
           PRE[i].forEach(z => { const zc = Math.max(-3, Math.min(3, z)); const m = new T3.Mesh(SPH, dotMat(z >= 0 ? '#F97316' : '#3B82F6')); m.scale.setScalar(0.08); g.add(m); tween(0, 800, tt => { const kk = W.ease(tt); m.position.set(X(zc), Y(E.ACT.gelu(zc) * kk), 0.05); }, () => later(400, () => g.remove(m))); });
         } });
