@@ -646,7 +646,7 @@
       h += it(K.logit) + it(K.prob);
       return h;
     },
-    steps: CH.map(ch => ({ txt: STEPS[ch.id].txt, tex: STEPS[ch.id].tex, ana: STEPS[ch.id].ana })),
+    steps: CH.map(ch => ({ nome: ch.name, reg: ch.blk ? 'Dentro do bloco' : '', txt: STEPS[ch.id].txt, tex: STEPS[ch.id].tex, ana: STEPS[ch.id].ana })),
     build(g, k, fresh, c) {
       stop(); gen++; saidas = null; aviso(false);
       let ms = 0;

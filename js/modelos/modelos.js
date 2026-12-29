@@ -140,7 +140,7 @@
     get color() { return mod().cor; }, no2d: true, anda: true, passagem: true, title: c => { const M = parte('mapa'), s = estacoes(M)[c.k - 1]; return s ? s.nome : `${mod().nome}: o mapa inteiro`; },
     view: c => (c.k ? { th: -0.22, ph: 1.36 } : VG()),
     rail: c => '<div class="rk">O CAMINHO</div>' + it(0, c.k, 'Visão geral') + lista(estacoes(parte('mapa')), c.k, 1),
-    steps() { const M = parte('mapa'); return [{ txt: M.txt, tex: M.tex, ana: M.ana, act: W.HISTORIAS[W.modelo] ? { label: 'Começar pela história ▸', curto: 'História ▸', fn: () => W.abreSecao('historia') } : null }].concat(estacoes(M).map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null, act: s.cap ? { label: 'Entrar nesta camada ▸', curto: 'Entrar ▸', fn: () => entra(s) } : null }))); },
+    steps() { const M = parte('mapa'); return [{ nome: 'Visão geral', txt: M.txt, tex: M.tex, ana: M.ana, act: W.HISTORIAS[W.modelo] ? { label: 'Começar pela história ▸', curto: 'História ▸', fn: () => W.abreSecao('historia') } : null }].concat(estacoes(M).map(s => ({ nome: s.nome, reg: s.reg, txt: s.txt, tex: s.tex, ana: s.ana || null, pede: s.pede || null, act: s.cap ? { label: 'Entrar nesta camada ▸', curto: 'Entrar ▸', fn: () => entra(s) } : null }))); },
     chips(ch, c) { const s = estacoes(parte('mapa'))[c.k - 1]; chips(ch, 'mapa', !!(s && s.pistas), 'seguir '); }, // o mapa mostra todas as cabeças; o botão escolhe a que fica em destaque e a que abre em Camadas
     faq: c => { const s = estacoes(parte('mapa'))[c.k - 1]; return (s && s.faq) || mod().faq[0].id; },
     leave() { paraPulsos(); $('#ntodos').hidden = true; },
@@ -267,7 +267,7 @@
     title: c => { const L = parte('camadas'), s = L[c.k]; return s.nome; }, view: () => C.flatView(), beforeRender: () => C.nova(), leave() { C.esquece(); $('#ntodos').hidden = true; }, onExplain: () => C.refit(400),
     enter(c) { c.k = W.H.D.k = Math.min(c.k, parte('camadas').length - 1); },
     rail: c => '<div class="rk">A CONTA, CAMADA POR CAMADA</div>' + lista(parte('camadas'), c.k), chips(ch) { if (par.nomes) { par.nomes.forEach(([n, cor], i) => chip(ch, n, () => { par.i = i; W.H.rerender(); }, i === par.i, cor)); sep(ch); } chips(ch, 'camadas', true); }, faq: c => parte('camadas')[c.k].faq || null,
-    steps: () => parte('camadas').map(s => ({ txt: s.txt, tex: s.tex, ana: s.ana || null })),
+    steps: () => parte('camadas').map(s => ({ nome: s.nome, reg: s.reg, txt: s.txt, tex: s.tex, ana: s.ana || null })),
     build(g, k) { C.nova(); const id = W.modelo + k; if (par.id !== id) { par.id = id; par.i = 0; } const O = oficina(g); parte('camadas')[k].f(O); par.nomes = O.pares || null; C.aviso(O.falta); if (W.H.D) W.H.D.animMs = O.ms; C.measure(g); },
     afterRender() { const D = W.H.D; if (!D) return; if (D.entered) W.fly(C.flatView(), 800); D.entered = true; },
   });
@@ -278,7 +278,7 @@
   function direcoes(L, grupo) { return memo(mod(), 'pca:' + grupo, () => { const V = L.filter(s => (s.grupo || 0) === grupo).flatMap(s => s.pts.flatMap(p => (p.de ? [p.v, p.de] : [p.v])).concat((s.nuvem || []).map(p => p.v))), p = E.pca(V, 3), m = V[0].map((_, d) => V.reduce((a, v) => a + v[d], 0) / V.length), cs = p.components; return { d: V[0].length, ex: p.explained.slice(0, 3).reduce((a, b) => a + b, 0), P: v => { const u = v.map((x, d) => x - m[d]); return range(3).map(k => (cs[k] ? E.dot(u, cs[k]) : 0)); } }; }); }
   W.dive('m_espaco', {
     get color() { return mod().cor; }, no2d: true, title: c => `Espaço · ${parte('espaco')[c.k].nome}`, view: () => ({ th: -0.5, ph: 1.2 }), rail: c => '<div class="rk">O ESPAÇO DOS VETORES</div>' + lista(parte('espaco'), c.k),
-    steps: () => parte('espaco').map(s => ({ txt: s.txt, tex: s.tex || '', ana: s.ana || null })), chips: ch => chips(ch, 'espaco'), faq: c => parte('espaco')[c.k].faq || null,
+    steps: () => parte('espaco').map(s => ({ nome: s.nome, reg: s.reg, txt: s.txt, tex: s.tex || '', ana: s.ana || null })), chips: ch => chips(ch, 'espaco'), faq: c => parte('espaco')[c.k].faq || null,
     build(g, k, fresh) {
       const L = parte('espaco'), s = L[k], D = direcoes(L, s.grupo || 0), z = P.retrato() ? 1.35 : 1, b = new T3.Group(); b.position.y = 5; g.add(b); W.H.axes3(b, 5.6);
       const todos = s.pts.flatMap(p => (p.de ? [p.v, p.de] : [p.v])).concat((s.nuvem || []).map(p => p.v)), e = 5.2 / Math.max(1e-9, ...todos.map(v => Math.hypot(...D.P(v)))), at = v => D.P(v).map(x => x * e);
@@ -295,7 +295,7 @@
   // m.treino(c) devolve [{ nome, txt, tex, ana, view, chips, pecas(net, i) }]. O filme guarda os pesos; uma segunda rede (sombra) os recebe de volta.
   W.dive('m_treino', {
     get color() { return mod().cor; }, no2d: true, title: c => `Treino · ${parte('treino')[c.k].nome}`, view: c => parte('treino')[c.k].view || { th: -0.24, ph: 1.24 }, grid: false,
-    rail: c => '<div class="rk">COMO APRENDEU</div>' + lista(parte('treino'), c.k), steps: () => parte('treino').map(s => ({ txt: s.txt, tex: s.tex || '', ana: s.ana || null })), faq: c => parte('treino')[c.k].faq || null,
+    rail: c => '<div class="rk">COMO APRENDEU</div>' + lista(parte('treino'), c.k), steps: () => parte('treino').map(s => ({ nome: s.nome, reg: s.reg, txt: s.txt, tex: s.tex || '', ana: s.ana || null })), faq: c => parte('treino')[c.k].faq || null,
     enter() { const m = mod(); if (!m.sombra) m.sombra = m.cria(); W.treino.abre({ film: m.net.filme, losses: (m.curva = m.curva || suave(m.net.perdas)) }); }, leave() { W.treino.fecha(); },
     build(g, k) {
       const m = mod(), s = parte('treino')[k], z = P.retrato() ? 1.3 : 1, dyn = new T3.Group(); g.add(dyn); let ult = -1, larg = 0; const antes = W.pickables.slice();
