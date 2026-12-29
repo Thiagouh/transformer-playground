@@ -25,6 +25,15 @@ const CABECAS = { bert: [2, 2], original: [2, 2, 2], mixtral: [2], vit: [2, 2], 
       await p.evaluate(k => { W.H.stepTo(k); W.tempo.avanca(W.tempo.fim() + 1); }, s.i + 1);
       await p.waitForFunction(() => { const e = W.pickables.find(o => /^entrar na camada/.test(o.userData.tip || '')); if (!e || !W.root) return false; const v = e.getWorldPosition(new W.T3.Vector3()), c = v.clone().add(new W.T3.Vector3(0, e.scale.y, 0)).project(W.camera); v.project(W.camera); return Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9 && (c.y - v.y) * innerHeight / 2 > 12; }, null, { timeout: 12000, polling: 200 }).catch(() => assert.fail(`${id}: em ${s.id}, o “entrar” não aparece ou está pequeno demais`));
     }
+    // atenção cruzada: de perto, a linha que traz a leitura do outro lado chega a K e V sem passar por cima de nenhum Q
+    const cruz = await p.evaluate(() => { const c = W.partes().P.findIndex(s => s.pistas && /^x1?-qkv$/.test(s.id)); return c < 0 ? 0 : c + 1; });
+    if (cruz) {
+      await p.evaluate(k => { W.H.stepTo(k); W.tempo.avanca(W.tempo.fim() + 1); }, cruz); await p.waitForTimeout(2500);
+      const c = await p.evaluate(() => { const tela = (x, y, z) => { const v = new W.T3.Vector3(x, y, z).project(W.camera); return [v.x, v.y]; }, T = []; W.root.traverse(o => { if (o.userData.ponte && o.isMesh) T.push(o); }); if (!T.length) return null;
+        const Q = T[0].userData.ponte.map(q => { const P = [[-1, q.y0], [1, q.y0], [-1, q.y1], [1, q.y1]].map(([l, y]) => tela(q.x + l * q.w / 2, y, q.z)); return [Math.min(...P.map(v => v[0])), Math.max(...P.map(v => v[0])), Math.min(...P.map(v => v[1])), Math.max(...P.map(v => v[1]))]; }); let n = 0;
+        T.forEach(t => { const a = t.geometry.attributes.position, v = new W.T3.Vector3(); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(t.matrixWorld); const [x, y] = tela(v.x, v.y, v.z); if (Q.some(q => x > q[0] && x < q[1] && y > q[2] && y < q[3])) n++; } }); return { n, tubos: T.length, cab: Q.length }; });
+      assert.ok(c, `${id}: sem a ponte até K e V`); assert.equal(c.tubos, 1 + 2 * c.cab, `${id}: a ponte não entra em K e V de cada cabeça`); assert.equal(c.n, 0, `${id}: a ponte passa por cima do Q`);
+    }
     await p.evaluate(k => W.H.stepTo(k), k);
     // escolher a segunda cabeça na pista leva a ela em Camadas
     await p.evaluate(() => W.pickables.find(o => o.userData.placa && /^cabeça 2/.test(o.userData.tip || '')).userData.onClick()); assert.equal(await p.evaluate(() => W.mctx().S.h), 1); assert.equal(await p.evaluate(() => W.curStep()), k);
