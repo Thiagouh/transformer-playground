@@ -55,7 +55,7 @@ São referência, e as regras deste arquivo, do `DESIGN.md` e de `docs/politica-
 
 ## Onde mexer
 
-A tabela de arquivos está no [`README.md`](README.md). Regra sem desenho (o que conta como frase, quem tem a vez) vai em `logic.js`, com teste. Rede nova do Avançado vai em `nets.js`, com teste; o desenho dela, em `avancado.js`. Ela só treina quando o tema abre, em pedaços de 30 ms (`job`), e para se a pessoa sai.
+A tabela de arquivos está em [`docs/desenvolvimento.md`](docs/desenvolvimento.md). O `README.md` é para quem usa o site: nada de código lá. Regra sem desenho (o que conta como frase, quem tem a vez) vai em `logic.js`, com teste. Rede nova do Avançado vai em `nets.js`, com teste; o desenho dela, em `avancado.js`. Ela só treina quando o tema abre, em pedaços de 30 ms (`job`), e para se a pessoa sai.
 
 Cena 3D de um tipo de Transformer vai em `tipos3d.js`, com `cena(nome, rede, …)`: ela treina a rede em pedaços na chegada. Luz, chão e materiais ficam em `palco.js` (regras 16 a 20 da política 3D). Animação de conta usa `W.anim`, nunca `performance.now()` próprio, e anuncia as etapas com `W.fase` e `W.conta`. No mapa do GPT, a ordem e a frase de cada parada ficam em `etapas` (`map.js`); quem não é uma etapa de `dives.js` usa a linha do tempo por `W.linha`. Número clicável abre `W.inspect(W.R.…)`; receita nova precisa de `at` (a tabela onde o número mora) e `src` (de onde vem cada ingrediente).
 

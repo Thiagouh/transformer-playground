@@ -1,145 +1,96 @@
+<div align="center">
+
 # Transformer 3D
 
-Um Transformer pequeno (decoder-only, no estilo GPT-2) **treinado no próprio navegador** e explorado por dentro, em 3D e em 2D. Todo número mostrado é calculado de verdade.
+**Entre num Transformer e veja cada conta acontecer.**
 
-Feito para o curso presencial **Machine Learning na Prática**.
+[**▶ Abrir o site**](https://thiagouh.github.io/transformer-playground/)
 
-## Como abrir
+[O que dá para fazer](#o-que-dá-para-fazer) • [Por onde começar](#por-onde-começar) • [Os 12 modelos](#os-12-modelos) • [Como navegar](#como-navegar) • [Perguntas rápidas](#perguntas-rápidas)
 
-Não precisa de build nem de servidor: abra `index.html` no navegador.
+<a href="https://thiagouh.github.io/transformer-playground/"><img src="docs/imagens/inicio.jpg" alt="Tela inicial: o modelo completa a frase “o gato bebeu” com “leite”, ao lado do mapa 3D" width="820"></a>
 
-Se o navegador bloquear arquivos locais, sirva a pasta:
+</div>
 
-```bash
-python3 -m http.server 8000
-# depois abra http://localhost:8000
-```
+ChatGPT, Claude e Gemini são Transformers. Este site deixa você andar por dentro de um, em 3D e em português: pequeno o bastante para caber na tela, real o bastante para ser **treinado na hora, no seu navegador**. Os números das contas saem do modelo que acabou de treinar.
 
-three.js e MathJax vêm de CDN, com cópia local de reserva (`three.min.js`, `mathjax/`), então também funciona offline.
+É grátis, não pede cadastro e não precisa instalar nada. Foi feito para o curso presencial **Machine Learning na Prática** e serve para qualquer pessoa curiosa sobre como essas IAs funcionam.
 
-## Doze tipos de Transformer
+## O que dá para fazer
 
-O botão com o nome do modelo, no alto, troca o site inteiro. Cada tipo tem a sua rede, treinada na hora, e as mesmas sete seções (Mapa, Camadas, Espaço, Treino, Laboratório, Avançado e Dúvidas) com conteúdo próprio:
+- **Escrever uma frase** e ver o modelo escolher a próxima palavra, passo a passo.
+- **Andar pelo mapa 3D** e entrar em cada etapa para ver a conta.
+- **Clicar num número** e descobrir de onde ele veio.
+- **Rever o treino** e ver o erro cair enquanto o modelo aprende.
+- **Mexer no laboratório:** desligar partes, mudar a temperatura, sortear palavras.
+- **Comparar dois modelos** lado a lado, só com o que muda aceso.
 
-| tipo | tarefa da rede daqui | o que só ele mostra |
-|---|---|---|
-| GPT | escreve a próxima palavra | é o site principal, descrito abaixo |
-| BERT | descobre a palavra tapada | atenção para os dois lados |
-| Transformer de 2017 | traduz português para inglês | encoder, decoder e atenção cruzada |
-| Mixtral | completa frases e somas | roteador e 8 especialistas |
-| ViT | reconhece 4 bichos em cenas de 32×32 | imagem em pedaços, [CLS] |
-| Swin | reconhece 4 veículos em cenas de 32×32 | janelas deslocadas e fusão de pedaços |
-| DETR | acha objetos e desenha caixas | consultas, casamento húngaro, GIoU |
-| SAM | recorta a figura que você tocar | imagem lida uma vez, atenção na ida e na volta, duas máscaras com nota |
-| DiT | desenha um bicho a partir de ruído | limpar em 20 voltas, o pedido regulando cada bloco (adaLN-Zero) |
-| Whisper | ouve uma frase curta e escreve, em português ou inglês | espectrograma, convolução, etiquetas de tarefa |
-| CLIP | junta imagem e legenda | duas torres, contraste, temperatura |
-| LLaVA | responde perguntas sobre uma imagem | a ponte entre a torre do CLIP e o modelo de texto |
-
-São redes minúsculas (de 4 a 43 mil pesos), com a estrutura do artigo. A voz do Whisper daqui é sintética, feita por fórmula: ele não entende gravações. O tema “Do mini ao real” de cada uma compara as duas.
-
-Fora o GPT, cada um também tem uma história, e alguns pares têm comparação:
-
-- **História:** cinco passos curtos e um convite para explorar. Começa por um jogo de palpite, e a resposta do modelo só aparece no fim.
-- **Lado a lado** (no menu ⋯ e no botão do modelo)**:** GPT × BERT, ViT × Swin, GPT × Mixtral e 2017 × GPT, peça por peça. O que é igual fica apagado; o que muda fica aceso e abre a parada em cada modelo.
-
-Duas bancadas novas no Laboratório: **A lente** (ViT) mostra a aposta depois de cada camada, e **Equilibrar a fila** (Mixtral) treina o modelo de novo com a perda do Switch Transformer e compara as filas.
-
-## Link para uma tela
-
-O endereço acompanha a tela: `#vit-mapa-b1-at` abre a atenção do primeiro bloco do ViT, `#mixtral-lab-carga` abre a bancada da fila, `#gpt-historia-3` abre o terceiro passo da história do GPT, `#comparar-vit-swin` abre a comparação. No menu ⋯ há um botão para copiar. A frase e a imagem escolhidas não vão no link.
-
-## O que tem no GPT
-
-- **Tela inicial:** a proposta do site e um teste rápido de previsão enquanto o modelo treina.
-- **Começo:** a história em 9 passos, em 2D.
-- **Mapa:** o caminho completo, estação por estação, em 3D.
-- **Páginas de camada (“entrar”):** cada camada em 2D, interativa, com interruptor para desligá-la e ver o que muda na previsão.
-- **Espaço dos vetores:** o efeito de cada camada como setas.
-- **Camadas:** a pilha de pesos vista de longe.
-- **Treino:** uma linha do tempo com a curva de erro comanda quatro cenas: o jogo de adivinhar, a montanha do erro (calculada com o modelo; dá para soltar uma bola nela), os pesos crescendo e as palavras se agrupando.
-- **Por dentro de um número:** a tabela onde ele mora, a posição dele numa régua, os pares que o formaram e, clicando, cada ingrediente até os pesos aprendidos. Um peso mostra a própria história no treino e o erro se ele fosse outro.
-- **No paper** (primeiro grupo do Avançado)**:** o modelo principal como numa publicação científica. Figura 1 (arquitetura, com fórmula, formato e parâmetros de cada peça), Figura 2 (atenção, com as matrizes de verdade) e Tabela 1 (o que é igual ou diferente do GPT-2 e do Transformer de 2017).
-- **Avançado:** mais 20 temas em quatro grupos (outros Transformers, peças modernas, treino a fundo, uso e escala). As redes pequenas treinam no navegador quando o tema é aberto. Cinco tipos têm cena 3D própria: GPT, BERT, tradutor, imagens e especialistas. O que entrou, o que ficou de fora e as fontes: [`docs/pesquisa-lacunas.md`](docs/pesquisa-lacunas.md).
-- **Laboratório:** sete bancadas para mexer no modelo:
-  tokens (BPE treinado passo a passo), todas as cabeças com botão de desligar, lente de logits (o palpite depois de cada etapa),
-  sorteio (temperatura, top-k, top-p), cache de K e V, previsto × certo ao longo do treino, e escala (daqui ao GPT-3).
-- **Dúvidas comuns:** Q, K e V, cabeças, √dₖ, máscara, residual etc.
-
-O botão **modelo** troca entre três tamanhos, todos treinados na hora:
-
-| modelo | números por palavra | palavras | frases de treino |
-|---|---|---|---|
-| mini | 4 | 30 | 16 |
-| médio (o padrão) | 8 | 549 | 4 mil |
-| grande | 12 | 549 | 4 mil |
-
-O mini fica com 30 palavras de propósito: com 4 números por palavra ele não aprende as 549, nem treinando muito mais. As palavras, por tema, aparecem em **ver as palavras que ele conhece**.
-
-## Arquivos
-
-| arquivo | o que faz |
+| | |
 |---|---|
-| `engine.js` | forward do Transformer, com o registro de cada etapa |
-| `autograd.js` | autodiferenciação e otimizador (AdamW) para o treino |
-| `vocab.js` | as palavras por grupo e os moldes que montam as frases de treino |
-| `palavras.js` | painel das palavras que o modelo conhece |
-| `model.js` | tamanhos de modelo, vocabulário em uso, frases de treino |
-| `logic.js` | regras da interface sem desenho, com teste (frase válida, quem tem a vez, linhas do mapa) |
-| `core.js` | cena 3D, câmera, navegação entre cenas |
-| `guarda.js` | guarda no aparelho o modelo já treinado (IndexedDB), para a próxima visita abrir direto |
-| `palco.js` | luz, céu, chão, plataformas, quina dos blocos e brilhos; modo leve para aparelho lento |
-| `frame.js` | enquadramento automático e rótulos 3D sem sobreposição (ver `docs/politica-3d.md`) |
-| `map.js` | o mapa 3D |
-| `dives.js`, `layers.js` | cenas 3D de cada etapa |
-| `dentro.js` | “por dentro” de um número: receitas e cena |
-| `extra.js` | prólogo |
-| `treino.js` | o filme do treino |
-| `lv.js` | páginas 2D de cada camada |
-| `lab.js` | o Laboratório, e a página que o Avançado também usa |
-| `nets.js` | redes extras treinadas sob demanda (tradutor, BERT, imagens, assistente…), sem desenho e com teste |
-| `avancado.js` | os 20 temas do Avançado, a cena 3D do tradutor e a base das cenas por tipo (`cena`) |
-| `tipos3d.js` | GPT, BERT, imagens e especialistas em 3D |
-| `figuras.js`, `cenas.js` | figuras e lugares das imagens que os modelos de visão leem ([licença](docs/licencas.md)) |
-| `redes.js` | as redes de BERT, 2017, Mixtral, ViT, Swin, DETR e CLIP, sem desenho e com teste |
-| `redes_novas.js` | as redes de SAM, DiT, Whisper e LLaVA, a voz sintética e a imagem comprimida, com o mesmo teste |
-| `modelos.js` | troca de modelo, tela de treino e as sete seções genéricas |
-| `pecas3d.js` | peças 3D dos mapas: matriz, atenção, imagem, barras, placar (`W.P3`) |
-| `mod_*.js` | o conteúdo de cada modelo: paradas do mapa, contas, bancadas, temas e dúvidas |
-| `paper.js` | o grupo “No paper”: Figura 1, Figura 2 e Tabela 1. As peças da folha ficam em `W.paper`, para outras figuras |
-| `story.js` | o modo “começo”, do GPT, e quem mostra as histórias dos outros |
-| `historias.js` | os passos da história de cada um dos outros modelos |
-| `comparar.js` | dois modelos lado a lado |
-| `links.js` | o endereço de cada tela |
-| `faq.js` | dúvidas comuns |
-| `boot.js` | tela inicial e treino |
+| ![Mapa 3D parado na atenção, com uma coluna para cada par de palavras](docs/imagens/mapa-atencao.jpg) | ![Laboratório com as chances de cada próxima palavra e os controles do sorteio](docs/imagens/laboratorio.jpg) |
+| **Mapa:** quanto cada palavra olha para as outras | **Laboratório:** a roleta que escolhe a próxima palavra |
+| ![História do SAM, com um elefante e um pato e a pergunta sobre o que será recortado](docs/imagens/historia-sam.jpg) | ![Mapa do ViT mostrando para quais pedaços da imagem o modelo olha](docs/imagens/mapa-vit.jpg) |
+| **História:** você dá um palpite antes de ver a resposta | **Imagens:** para onde o modelo olha numa figura |
 
-Para mudar a aparência, leia antes `DESIGN.md`. Para trabalhar com o Claude, `CLAUDE.md`.
+## Por onde começar
 
-## Testes
+| Se você… | comece por |
+|---|---|
+| nunca viu o assunto | [a história do GPT](https://thiagouh.github.io/transformer-playground/#gpt-historia-1), em 9 passos e sem pré-requisito |
+| quer ver o caminho completo | [o mapa 3D](https://thiagouh.github.io/transformer-playground/#gpt-mapa) |
+| já estudou e quer as contas | [a atenção, camada por camada](https://thiagouh.github.io/transformer-playground/#gpt-camada-bloco-1-atencao) |
+| travou em Q, K e V | [as dúvidas comuns](https://thiagouh.github.io/transformer-playground/#gpt-duvidas-qkv) |
+| prefere aprender mexendo | [o laboratório](https://thiagouh.github.io/transformer-playground/#gpt-lab-sorteio) |
 
-```bash
-node tests/run.js
-node tests/redes.js   # as redes dos outros onze modelos
-node tests/historias.js   # histórias, links e comparação, num navegador (aceita nomes, links e --celular)
-```
+> [!TIP]
+> Vai usar em aula? O endereço acompanha a tela. No menu **⋯**, use **Copiar o link desta tela** para a turma abrir o mesmo ponto.
 
-São as contas dos modelos e a lógica da interface. Para as telas há um teste visual, que abre o site num navegador, procura textos cortados ou sobrepostos, rótulos 3D fora da tela e fórmulas com erro, e guarda uma imagem de cada tela:
+## Os 12 modelos
 
-```bash
-npm i -D playwright && npx playwright install chromium   # só na primeira vez
-node tests/visual.js                                     # tudo, no modelo médio
-node tests/visual.js --so avancado --estados          # Avançado, também com os controles nos extremos
-node tests/visual.js --tela 390x844 --celular --so lab   # só o Laboratório, no celular
-node tests/visual.js --so vit.mapa,swin.lab              # seções de outros modelos
-```
+O botão com o nome do modelo, no alto da tela, troca o site inteiro. Cada um tem o próprio mapa, história e laboratório.
 
-## De onde vêm as ideias
+| Trabalha com | Modelo | O que ele faz aqui |
+|---|---|---|
+| Texto | [GPT](https://thiagouh.github.io/transformer-playground/#gpt-mapa) | escreve a próxima palavra |
+| | [BERT](https://thiagouh.github.io/transformer-playground/#bert-mapa) | descobre a palavra tapada |
+| | [Transformer de 2017](https://thiagouh.github.io/transformer-playground/#original-mapa) | traduz português para inglês |
+| | [Mixtral](https://thiagouh.github.io/transformer-playground/#mixtral-mapa) | divide o trabalho entre especialistas |
+| Imagem | [ViT](https://thiagouh.github.io/transformer-playground/#vit-mapa) | reconhece bichos |
+| | [Swin](https://thiagouh.github.io/transformer-playground/#swin-mapa) | reconhece veículos, olhando por janelas |
+| | [DETR](https://thiagouh.github.io/transformer-playground/#detr-mapa) | acha objetos e desenha caixas |
+| | [SAM](https://thiagouh.github.io/transformer-playground/#sam-mapa) | recorta a figura que você tocar |
+| | [DiT](https://thiagouh.github.io/transformer-playground/#dit-mapa) | desenha um bicho a partir de ruído |
+| Som | [Whisper](https://thiagouh.github.io/transformer-playground/#whisper-mapa) | ouve uma frase curta e escreve |
+| Imagem e texto | [CLIP](https://thiagouh.github.io/transformer-playground/#clip-mapa) | junta imagem e legenda |
+| | [LLaVA](https://thiagouh.github.io/transformer-playground/#llava-mapa) | responde perguntas sobre uma imagem |
 
-- [LLM Visualization](https://bbycroft.net/llm) (Brendan Bycroft): andar por dentro e comparar tamanhos em escala.
-- [Transformer Explainer](https://poloclub.github.io/transformer-explainer/) (Polo Club): do geral ao detalhe, com temperatura, top-k e top-p ao vivo.
-- [BertViz](https://github.com/jessevig/bertviz): todas as cabeças de todos os blocos lado a lado.
-- [LM Transparency Tool](https://arxiv.org/abs/2404.07004): o palpite depois de cada etapa e quem ela promoveu.
-- [AnimatedLLM](https://arxiv.org/abs/2601.04213): previsão contra resposta certa durante o treino.
-- [LLM-MRI](https://github.com/VPanjeta/LLM-MRI): tokenização BPE e desligar partes do modelo.
-- 3Blue1Brown e nn_vis: as contas animadas e a pilha vista em 3D.
+> [!NOTE]
+> São miniaturas com as mesmas ideias dos modelos famosos, não os modelos originais. Elas conhecem poucas palavras e imagens, e às vezes erram. O Whisper daqui só entende a voz sintética do próprio site.
+
+## Como navegar
+
+| | Girar ou olhar em volta | Andar | Aproximar |
+|---|---|---|---|
+| **Celular** | arraste um dedo | arraste dois dedos | pinça |
+| **Mouse** | arraste | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou setas | roda |
+| **Touchpad** | clique e arraste | deslize dois dedos | pinça |
+
+Clique ou toque numa parada para abrir. A lista completa de atalhos está no menu **⋯**.
+
+## Perguntas rápidas
+
+**Quanto tempo leva para abrir?** Cada modelo treina na primeira visita: de alguns segundos a cerca de um minuto, conforme o aparelho. Depois ele fica guardado no navegador e abre bem mais rápido.
+
+**O que eu escrevo vai para algum lugar?** Não. O modelo roda no seu aparelho, e as suas frases não saem dele.
+
+**Funciona no celular?** Sim, mas a tela grande de um computador mostra melhor o 3D. O site foi testado no Chrome; se algo falhar em outro navegador, tente nele.
+
+**Preciso saber programar ou matemática?** Não para a história e o mapa. As fórmulas aparecem ao lado, para quem quiser ir mais fundo.
+
+**Achei um erro ou tenho uma ideia.** [Conte aqui](https://github.com/Thiagouh/transformer-playground/issues).
+
+## Inspirações
+
+[LLM Visualization](https://bbycroft.net/llm), [Transformer Explainer](https://poloclub.github.io/transformer-explainer/), [BertViz](https://github.com/jessevig/bertviz), [LM Transparency Tool](https://arxiv.org/abs/2404.07004), [AnimatedLLM](https://arxiv.org/abs/2601.04213), [LLM-MRI](https://github.com/VPanjeta/LLM-MRI), nn_vis e os vídeos do 3Blue1Brown.
+
+<sub>Quer rodar no seu computador ou ver como o site é feito? Veja o [guia técnico](docs/desenvolvimento.md).</sub>
