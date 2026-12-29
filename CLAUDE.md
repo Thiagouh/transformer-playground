@@ -71,6 +71,8 @@ Todo passo de `espaco()` diz com `onde` de que camadas saem aqueles vetores (`'p
 
 Modelo novo: `fam` tem de existir em `FAM` (`modelos.js`), que decide a coluna do menu; `ORDEM` e `SINAL` também pedem o nome. A voz do Whisper é `R.fala` (fórmula, sem gravação): mudou o som, rode `tests/redes.js contas whisper`. No DiT, a imagem comprimida é uma conta fixa (PCA), não um VAE; a tela diz isso.
 
+Atenção no mapa é em paralelo (pedido do Thiago, 2026-12-29): os blocos ficam em série e a parada se abre em `pistas`, uma por cabeça, com o número real de cabeças da rede. `pecas` é o que todas recebem; as paradas seguidas com a mesma `zona` ficam no mesmo trecho aberto, e a parada de soma mostra as cabeças coladas (`P.coladas`). Nunca mostre só a cabeça escolhida: o botão “seguir cabeça” põe uma em destaque e decide qual abre em Camadas. De longe, as tabelas são uma caixa pintada (`chapa`, em `pecas3d.js`): blocos de verdade só na parada aberta.
+
 No mapa, cada `mapa()` devolve `tropas` (quem anda junto pelo caminho, uma por faixa) e a parada pode ter `nota`. O “entrar ▸” aparece sozinho em toda parada com `cap`.
 
 No celular (`W.celular`, em pé ou deitado) as contas das Camadas mostram só um pedaço de cada tabela: crie a matriz com `O.mv` e corte com `O.corta`; o toque que abre a tabela inteira vem junto. Os botões de cima ficam numa fileira só, e a dúvida e o botão principal moram na linha do título (`cabecalho` em `dives.js`). O modelo treinado fica guardado no aparelho (`guarda.js`), com uma digital tirada do primeiro passo do treino: mudou a rede, ela muda sozinha.
@@ -105,6 +107,7 @@ node tests/voltar.js                                                 # voltar le
 node tests/historias.js                                              # histórias, link direto e comparação (aceita nomes, links e --celular)
 node tests/mapa.js                                                   # setas, pontos e cliques no mapa levam a câmera (aceita --celular e nomes)
 node tests/lugar.js                                                  # Mapa, Camadas e Espaço no mesmo lugar, e o quadrinho (aceita --celular e nomes, para dividir)
+node tests/pistas.js                                                 # uma pista por cabeça na atenção do mapa, e o clique que escolhe a cabeça (aceita --celular e nomes)
 node tests/enquadrar.js                                              # o botão ⌖ devolve o quadro depois de mover a câmera (aceita --celular e nomes)
 node tests/tempo.js                                                  # linha do tempo da conta: pausar, voltar e adiantar dão o quadro certo (aceita nomes)
 node tests/fps.js vit --so camadas                                    # quadros por segundo com a animação tocando; compare com --antes (não rode outro teste junto)

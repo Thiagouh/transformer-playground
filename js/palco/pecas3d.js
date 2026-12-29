@@ -26,6 +26,14 @@
     if (L.some(b => b.tip || b.click)) { const de = hit => L[Math.floor(hit.faceIndex * 3 / NV)]; m.userData.tip = hit => { const b = de(hit); return typeof b.tip === 'function' ? b.tip() : b.tip || ''; }; if (L.some(b => b.click)) m.userData.onClick = (_, hit) => { const b = de(hit); if (b.click) b.click(); }; W.pickables.push(m); }
     return m;
   }
+  // De longe, uma tabela é uma caixa só com os números pintados na frente: mesma cara, 12 triângulos no lugar de milhares. cor(i, j) = coluna i, número j (de baixo para cima)
+  function chapa(g, T, d, cx, c, y0, luz, cor) {
+    const px = Math.max(6, Math.min(20, Math.round(256 / Math.max(T, d)))), cv = document.createElement('canvas'), x = cv.getContext('2d'), w = T * cx, h = d * c, e = Math.min(cx, 0.4); cv.width = T * px; cv.height = d * px; x.fillStyle = '#070B16'; x.fillRect(0, 0, cv.width, cv.height);
+    const fx = Math.max(1, Math.round(px * 0.14)), fy = Math.max(1, Math.round(px * 0.12)); for (let i = 0; i < T; i++) for (let j = 0; j < d; j++) { x.fillStyle = cor(i, j).getStyle(); x.fillRect(i * px, (d - 1 - j) * px, px - fx, px - fy); }
+    const map = new T3.CanvasTexture(cv), geo = new T3.BoxGeometry(w - cx * 0.14, h - c * 0.12, e), uv = geo.attributes.uv; map.colorSpace = T3.SRGBColorSpace; map.anisotropy = 4;
+    for (let v = 0; v < 16; v++) { if (v < 8) uv.setX(v, (v < 4 ? T - 0.55 : 0.45) / T); else uv.setY(v, (v < 12 ? d - 0.45 : 0.55) / d); } // lados e topo continuam a cor da borda
+    const m = new T3.Mesh(geo, new T3.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#FFFFFF', emissiveIntensity: 0.3 * luz, roughness: 0.42 })); m.material.color.setScalar(luz); m.position.set(0, y0 + h / 2, 0); g.add(m); return m;
+  }
   // caixa invisível: conta no enquadramento, não aparece
   function reserva(g, x, y, z, w, h) { const b = W.box([x, y, z], [w, h, 0.05], '#000', { op: 0 }); b.material.visible = false; g.add(b); }
   // rótulo em pé (lido de baixo para cima), embaixo de uma coluna estreita
@@ -36,8 +44,9 @@
 
   /* ---------- matriz em pé: uma coluna por vetor (palavra, pedaço, consulta), um bloco por número ---------- */
   function mat(M, o = {}) {
-    const T = M.length, d = M[0].length, c = o.c || Math.max(0.1, Math.min(0.3, 3.4 / d)), cx = o.cx || Math.max(c, Math.min(0.62, 5 / T)), R = o.R || W.maxAbs(M), nm = o.nomes, um = o.um || 'número', cab = nm && T <= 18 ? Math.min(2.2, Math.max(...nm.map(s => larg(s, Math.min(0.32, cx * 0.8))))) : 0;
+    const T = M.length, d = M[0].length, c = o.c || Math.max(0.1, Math.min(0.3, 3.4 / d)), cx = o.cx || Math.max(c, Math.min(0.62, 5 / T)), R = o.R || W.maxAbs(M), nm = o.nomes, um = o.um || 'número', cab = nm && !o.mudo && T <= 18 ? Math.min(2.2, Math.max(...nm.map(s => larg(s, Math.min(0.32, cx * 0.8))))) : 0;
     return comTitulo({ w: T * cx, h: d * c + cab, f(g, D) {
+      if (!D.det) { chapa(g, T, d, cx, c, cab, D.luz == null ? 1 : D.luz, (i, j) => W.valColor(M[i][j], R)); return; }
       const y0 = cab, L = []; M.forEach((v, i) => { const on = o.sel == null || o.sel === i || !D.det; v.forEach((u, j) => { const cor = W.valColor(u, R); L.push({ x: (i - (T - 1) / 2) * cx, y: y0 + (j + 0.5) * c, z: 0, w: cx * 0.86, h: c * 0.88, d: Math.min(cx, 0.4), t: 0.82 * (T > 1 ? i / (T - 1) : 0) + 0.04 * j / d, c: on ? cor : cor.lerp(W.DARK, 0.12), tip: () => `${nm ? `“${nm[i]}” · ` : ''}${um} ${j + 1} = ${W.fmt(u, 3)}`, click: o.click ? () => o.click(i) : null }); }); });
       D.onda = blocos(g, L, { luz: D.luz, onda: D.det && D.fresh }); if (o.sel != null && D.det) moldura(g, (o.sel - (T - 1) / 2) * cx, y0 + d * c / 2, cx, d * c, 0.24, '#FDE68A');
       if (nm && D.det && cab) nm.forEach((s, i) => emPe(g, s, (i - (T - 1) / 2) * cx, y0 - 0.08, 0.1, Math.min(0.32, cx * 0.8), o.sel === i ? '#FDE68A' : (o.cores ? o.cores(i) : '#C9D3F5')));
@@ -47,16 +56,17 @@
 
   /* ---------- atenção: linha = quem pergunta, coluna = para quem olha; quanto maior o peso, mais o bloco salta ---------- */
   function att(A, o = {}) {
-    const n = A.length, k = A[0].length, c = o.c || Math.min(0.56, 3.8 / Math.max(n, k)), s = Math.min(0.32, c * 0.8), q = o.q, kn = o.k, eq = q ? Math.max(...q.map(x => larg(x, s))) + 0.1 : 0, sob = 0.12 + 0.55 * Math.max(...A[n - 1]), ek = kn ? Math.max(...kn.map(x => larg(x, s))) + sob : 0, cor = new T3.Color(o.corA || '#F472B6'), esc = new T3.Color('#1A2340');
+    const n = A.length, k = A[0].length, c = o.c || Math.min(0.56, 3.8 / Math.max(n, k)), s = Math.min(0.32, c * 0.8), q = o.q, kn = o.k, eq = q && !o.mudo ? Math.max(...q.map(x => larg(x, s))) + 0.1 : 0, sob = 0.12 + 0.55 * Math.max(...A[n - 1]), ek = kn && !o.mudo ? Math.max(...kn.map(x => larg(x, s))) + sob : 0, cor = new T3.Color(o.corA || '#F472B6'), esc = new T3.Color('#1A2340');
     return comTitulo({ w: k * c + eq, h: n * c + ek, f(g, D) {
+      if (!D.det && n * k > 100) { const q = new T3.Group(); q.position.x = eq / 2; g.add(q); chapa(q, k, n, c, c, ek, D.luz == null ? 1 : D.luz, (j, i) => (o.m && o.m(n - 1 - i, j) ? new T3.Color('#0B0F1E') : esc.clone().lerp(cor, Math.pow(A[n - 1 - i][j], 0.6)))); return; }
       const x0 = -(k * c) / 2 + eq / 2, y0 = ek, L = []; A.forEach((r, i) => r.forEach((a, j) => { const on = o.sel == null || o.sel === i || !D.det, dp = 0.06 + 1.1 * a, proib = o.m && o.m(i, j), cc = proib ? new T3.Color('#0B0F1E') : esc.clone().lerp(cor, Math.pow(a, 0.6)); L.push({ x: x0 + (j + 0.5) * c, y: y0 + (n - i - 0.5) * c, z: dp / 2, w: c * 0.9, h: c * 0.9, d: dp, t: 0.82 * (n > 1 ? i / (n - 1) : 0) + 0.04 * j / k, c: on ? cc : cc.lerp(W.DARK, 0.12), tip: () => `${q ? `“${q[i]}”` : `linha ${i + 1}`} → ${kn ? `“${kn[j]}”` : `coluna ${j + 1}`}: ${proib ? 'proibido olhar' : W.svg.pct(a)}`, click: o.click ? () => o.click(i) : null }); }));
       D.onda = blocos(g, L, { luz: D.luz, onda: D.det && D.fresh }); if (o.sel != null && D.det) moldura(g, x0 + k * c / 2, y0 + (n - o.sel - 0.5) * c, k * c, c, 0.1, '#FDE68A');
-      if (D.det && q) q.forEach((t, i) => { const l = txt(g, t, [x0 - 0.12, y0 + (n - i - 0.5) * c, 0.05], { size: s, color: o.sel === i ? '#FDE68A' : '#C9D3F5' }); l.center.set(1, 0.5); });
-      if (D.det && kn) kn.forEach((t, j) => emPe(g, t, x0 + (j + 0.5) * c, y0 - sob, 0.05, s, '#C9D3F5'));
+      if (D.det && q && !o.mudo) q.forEach((t, i) => { const l = txt(g, t, [x0 - 0.12, y0 + (n - i - 0.5) * c, 0.05], { size: s, color: o.sel === i ? '#FDE68A' : '#C9D3F5' }); l.center.set(1, 0.5); });
+      if (D.det && kn && !o.mudo) kn.forEach((t, j) => emPe(g, t, x0 + (j + 0.5) * c, y0 - sob, 0.05, s, '#C9D3F5'));
       const g2 = new T3.Group(); g2.position.x = x0 + k * c / 2; g.add(g2); titulo(g2, D, o.nome, y0 + n * c, o.cor || '#F472B6');
-    }, tipo: 'att', n, colhe: (g, t0) => { // a linha acompanhada puxa de cada coluna o quanto olhou para ela; sem ninguém acompanhado, vale a do olhar mais forte
+    }, tipo: 'att', n, colhe: (g, t0, calada) => { // a linha acompanhada puxa de cada coluna o quanto olhou para ela; sem ninguém acompanhado, vale a do olhar mais forte
       const lin = o.sel != null ? o.sel : A.reduce((b, r, i) => (Math.max(...r) > Math.max(...A[b]) ? i : b), 0), A1 = A[lin], x0 = -(k * c) / 2 + eq / 2, y = ek + (n - lin - 0.5) * c, L = A1.map((a, j) => [a, j]).filter(([a, j]) => a > 0.03 && !(o.m && o.m(lin, j))).sort((a, b) => b[0] - a[0]).slice(0, 8), diz = L.slice(0, 3).map(([a, j]) => `${W.svg.pct(a)} ${kn ? `de “${kn[j]}”` : `da coluna ${j + 1}`}`).join(' + ');
-      W.fase(t0, `${q ? `“${q[lin]}”` : `linha ${lin + 1}`} recolhe das outras; brilho é peso`, true); W.anim(1, () => {}, () => W.conta(diz), t0); W.anim(1, () => {}, () => W.conta(''), t0 + 2100);
+      if (!calada) { W.fase(t0, `${q ? `“${q[lin]}”` : `linha ${lin + 1}`} recolhe das outras; brilho é peso`, true); W.anim(1, () => {}, () => W.conta(diz), t0); W.anim(1, () => {}, () => W.conta(''), t0 + 2100); }
       L.forEach(([a, j], i) => { const x = x0 + (j + 0.5) * c, z = 0.35 + 1.1 * a, h = W.halo(i ? '#F9A8D4' : '#FDE68A', 0.35 + 1.5 * Math.sqrt(a), 0.95); h.visible = false; g.add(h); W.anim(1500, u => { h.visible = u > 0 && u < 1; const s1 = W.ease(Math.min(1, u / 0.35)), s2 = W.ease(Math.max(0, (u - 0.35) / 0.65)); h.position.set(x + (x0 - 0.3 - x) * s2, y - 0.9 * c * n * 0.12 * (1 - s1), z + Math.sin(Math.PI * s2) * 0.6); }, () => { h.visible = false; }, t0 + i * 90); });
       return t0 + 2200;
     }, porta: i => [-(k * c) / 2 + eq / 2, ek + (n - i - 0.5) * c, 0.2] }, o);
@@ -130,7 +140,7 @@
   /* ---------- tropa: um pontinho por palavra ou pedaço, todos andando juntos na formação da frase ou da imagem; o acompanhado é amarelo ----------
      { n, cols, sel, antes }: antes = quantos vêm na frente, fora da grade ([CLS]) */
   function tropa(g, t, esc = 1) {
-    const e = Math.min(0.24, 1.9 / t.cols) * esc, m = new T3.InstancedMesh(new T3.SphereGeometry(1, 10, 8), new T3.MeshBasicMaterial(), t.n), M = new T3.Matrix4(), a = t.antes || 0, lin = Math.ceil((t.n - a) / t.cols), cor = new T3.Color();
+    const e = Math.min(0.24, 1.9 / t.cols) * esc, m = new T3.InstancedMesh(new T3.SphereGeometry(1, 8, 6), new T3.MeshBasicMaterial(), t.n), M = new T3.Matrix4(), a = t.antes || 0, lin = Math.ceil((t.n - a) / t.cols), cor = new T3.Color();
     range(t.n).forEach(i => { const j = i - a, on = i === t.sel, r = e * (on ? 0.62 : 0.36), l = j < 0 ? -1 : Math.floor(j / t.cols), c = j < 0 ? (t.cols - 1) / 2 : j % t.cols; M.makeScale(r, r, r).setPosition(((lin - 1) / 2 - l) * e, on ? 0.1 : 0, (c - (t.cols - 1) / 2) * e); m.setMatrixAt(i, M); m.setColorAt(i, cor.set(on ? '#FDE68A' : '#FFFFFF')); });
     m.userData.nofit = true; m.frustumCulled = false; const hl = W.halo('#BFD4FF', e * Math.max(3.4, Math.min(lin, t.cols) * 2), 0.34); m.add(hl); if (t.sel != null) { const j = t.sel - a, q = W.halo('#FDE68A', e * 3.4, 0.6); q.position.set(j < 0 ? ((lin - 1) / 2 + 1) * e : ((lin - 1) / 2 - Math.floor(j / t.cols)) * e, 0.1, j < 0 ? 0 : (j % t.cols - (t.cols - 1) / 2) * e); m.add(q); } g.add(m); return m;
   }
@@ -138,7 +148,7 @@
   /* ---------- tubos ---------- */
   const curva = (a, m, b) => range(25).map(q => { const t = q / 24; return a.map((_, x) => (1 - t) * (1 - t) * a[x] + 2 * t * (1 - t) * m[x] + t * t * b[x]); });
   function tubo(g, P, color, w, op, o = {}) {
-    const m = new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(P.map(p => new T3.Vector3(...p)), false, 'catmullrom', 0.1), o.seg || 28, w, 7), o.corre ? W.corrente(color, op, o.corre) : new T3.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); g.add(m);
+    const m = new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(P.map(p => new T3.Vector3(...p)), false, 'catmullrom', 0.1), o.seg || 28, w, o.lados || 7), o.corre ? W.corrente(color, op, o.corre) : new T3.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); g.add(m);
     if (o.delay != null) { const n = m.geometry.index.count; W.anim(o.ms || 700, t => m.geometry.setDrawRange(0, Math.max(0, Math.floor(n * W.ease(t) / 3) * 3)), null, o.delay); } return m;
   }
 
@@ -147,21 +157,44 @@
     const L = [[]]; let x = 0; pecas.forEach(p => { if (L[L.length - 1].length && x + p.w > max && !p.sinal) { L.push([]); x = 0; } L[L.length - 1].push(p); x += p.w + gap; });
     const ws = L.map(l => l.reduce((s, p) => s + p.w + gap, -gap)), hs = L.map(l => Math.max(...l.map(p => p.h)) + 1), w = Math.max(...ws), h = hs.reduce((a, b) => a + b, 0);
     return { w, h, f(g, D) {
-      const conta = !!(D.det && D.fresh && D.conta), C = []; let y = h, t = 0, ante = null;
+      const conta = !!(D.det && D.fresh && D.conta), C = []; let y = h, t = D.t0 || 0, ante = null;
       L.forEach((l, r) => { y -= hs[r]; let px = -ws[r] / 2; l.forEach((p, i) => {
         const q = new T3.Group(), E = Object.assign({}, D, { empilha: L.length > 1 && i === l.length - 1 && r < L.length - 1 }); q.position.set(px + p.w / 2, y + (hs[r] - 1 - p.h) / 2, 0); g.add(q); px += p.w + gap; p.f(q, E);
         if (!conta) { if (D.fresh) { q.scale.setScalar(0.01); W.anim(420, u => q.scale.setScalar(Math.max(0.01, W.ease(u))), null, 120 * i + 200 * r); } return; }
         // a conta em ordem: cada peça surge palavra por palavra (ou linha por linha), e o que surge vem do que já estava lá
         if (p.sinal) { q.scale.setScalar(0.01); W.anim(260, u => q.scale.setScalar(Math.max(0.01, W.ease(u))), null, t); t += 160; return; }
-        const ms = E.onda ? Math.min(1700, 520 + 110 * (p.n || 6)) : 480, liga = ante && p.porta && ante.p.n === p.n ? ante : null, t0 = t + (liga ? 300 : 0), nome = p.nome || 'a etapa';
-        W.fase(t, p.tipo !== 'att' && !C.length ? `entra: ${nome}` : p.tipo === 'att' ? `${nome}: linha é quem olha; alto é olhar forte` : `surge: ${nome}${p.tipo === 'mat' && p.n > 1 ? ', coluna por coluna' : ''}`);
+        const ms = E.onda ? Math.min(1700, 520 + 110 * (p.n || 6)) : 480, liga = ante && p.porta && ante.p.n === p.n && !D.pista ? ante : null, t0 = t + (liga ? 300 : 0), nome = p.nome || p.chama || 'a etapa';
+        if (!D.calada) W.fase(t, (D.pista || '') + (p.tipo !== 'att' && !C.length ? `entra: ${nome}` : p.tipo === 'att' ? `${nome}: linha é quem olha; alto é olhar forte` : `surge: ${nome}${p.tipo === 'mat' && p.n > 1 ? ', coluna por coluna' : ''}`));
         if (E.onda) { const u = E.onda.material.userData.uni.onda, resto = q.children.filter(o => o !== E.onda); u.value = 0; resto.forEach(o => { o.visible = false; }); W.anim(1, () => {}, () => resto.forEach(o => { o.visible = true; }), t0); W.anim(ms, k => { u.value = k * 1.12; }, () => { u.value = 9; }, t0); }
         else { q.scale.setScalar(0.01); W.anim(ms, k => q.scale.setScalar(Math.max(0.01, W.ease(k))), null, t0); }
         if (liga) range(p.n).forEach(k => faisca(g, liga.q, liga.p.porta(k), q, p.porta(k), p.cor || '#BFD4FF', t0 - 300 + ms * 0.8 * (p.n > 1 ? k / (p.n - 1) : 0), 480));
-        C.push(p); if (p.porta) ante = { p, q }; t = t0 + ms * 0.92; if (p.colhe) t = p.colhe(q, t + 120);
+        C.push(p); if (p.porta) ante = { p, q }; t = t0 + ms * 0.92; if (p.colhe) t = p.colhe(q, t + 120, D.calada);
       }); });
       if (conta && C.length) D.fim = t + 300;
     } };
+  }
+  /* ---------- pistas: as cabeças de uma atenção trabalhando ao mesmo tempo, uma pista por cabeça, em degraus (a de cima fica atrás, para nada se cobrir) ----------
+     antes: as peças que todas recebem · L: [{ nome, cor, pecas, on, dica, click }] · on = a cabeça acompanhada · o.vira: a fileira anda para a esquerda, então a entrada fica à direita. Devolve também onde cada pista passa (ys, zs, x0, x1), para o caminho do mapa se abrir nelas */
+  function pistas(antes, L, o = {}) {
+    const n = L.length, pe = o.pe, alt = Math.min(11, 5.4 + 1.6 * n), F = L.map(l => fileira(l.pecas)), sinalH = 0.78, hF = Math.max(...F.map(f => f.h)) - (L.some(l => l.pecas.some(p => p.nome)) ? 0 : 0.8), wF = Math.max(...F.map(f => f.w)), e = Math.min(1, (alt / n - sinalH) / hF), passo = hF * e + sinalH, wl = Math.max(wF * e, larg('cabeça 1', 0.5)) + 0.5, dz = Math.min(1.4, 3.6 / Math.max(1, n - 1));
+    const A = antes.length ? fileira(antes.filter(p => !p.sinal), pe ? 9 : 20) : null, vao = 2.2, w = !A ? wl : pe ? Math.max(wl, A.w) : A.w + vao + wl, hl = passo * n, h = !A ? hl : pe ? hl + A.h : Math.max(hl, A.h), lado = o.vira ? -1 : 1, xl = A && !pe ? lado * (w / 2 - wl / 2) : 0, y0 = A && !pe ? (h - hl) / 2 : 0, ys = L.map((_, i) => y0 + (n - 1 - i) * passo + sinalH), zs = L.map((_, i) => -(n - 1 - i) * dz);
+    return { w, h, ys, zs, x0: xl - wl / 2, x1: xl + wl / 2, f(g, D) {
+      const conta = !!(D.det && D.fresh && D.conta), ya = !A ? 0 : pe ? hl + 0.2 : (h - A.h) / 2, xa = !A || pe ? 0 : lado * (-w / 2 + A.w / 2), tz = Math.min(1.9, ...L.flatMap(l => l.pecas.filter(p => p.nome).map(p => Math.max(1, (p.w + 0.5) / larg(p.nome, 0.42))))); let t = 0, fim = 0;
+      if (A) { const q = new T3.Group(), E = Object.assign({}, D); q.position.set(xa, ya, pe ? zs[0] : 0); g.add(q); A.f(q, E); if (E.fim) fim = t = E.fim - 100; }
+      const voz = Math.max(0, L.findIndex(l => l.on)); if (conta) W.fase(t, `a mesma entrada vai para as ${n} cabeças`, true);
+      L.forEach((l, i) => {
+        const cor = l.cor, q = new T3.Group(), c = new T3.Group(), chao = W.placa(wl, 0.1, 1.3, cor, { forca: D.det ? (l.on ? 1 : 0.5) : 0.7, sombra: wl * 0.42, fundo: 0.3 }); q.position.set(xl, ys[i], zs[i]); g.add(q); chao.position.set(0, -0.06, 0.25); q.add(chao); if (l.dica) { chao.userData.tip = l.dica; if (l.click) chao.userData.onClick = l.click; W.pickables.push(chao); }
+        if (D.det) { const s = txt(q, l.nome, [-wl / 2 + larg(l.nome, 0.46) / 2, -0.42, 0.95], Object.assign({ size: 0.46, mono: false, weight: 700 }, l.on ? { color: '#070B16', bg: cor } : { color: cor })); s.userData.pri = 8; s.material.depthTest = false; s.renderOrder = 9; if (l.click) { s.userData.tip = l.dica; s.userData.onClick = l.click; W.pickables.push(s); } }
+        c.scale.setScalar(e); q.add(c); const E = Object.assign({}, D, { z: D.z * Math.max(1, Math.min(tz, 0.9 / e)), t0: conta ? t + 420 : 0, pista: `nas ${n} cabeças · `, calada: i !== voz }); F[i].f(c, E); if (E.fim) fim = Math.max(fim, E.fim);
+        // a entrada se abre: um fio para cada pista
+        if (A && !pe) { const de = [xa + lado * (A.w / 2 + 0.1), ya + A.h / 2 - 0.5, 0.1], para = [xl - lado * (wl / 2 + 0.05), ys[i] + hF * e / 2 - 0.2, zs[i]], m = (de[0] + para[0]) / 2; tubo(g, [de, [m, (de[1] + para[1]) / 2, zs[i] / 2], para], cor, 0.05, 0.85, conta ? { delay: t, ms: 420 } : {}); }
+      });
+      if (conta) D.fim = fim;
+    } };
+  }
+  // as cabeças coladas numa tabela só: a barra ao lado diz de que cabeça veio cada faixa de números
+  function coladas(M, cores, o = {}) {
+    const p = mat(M, o), d = M[0].length, dh = d / cores.length; return Object.assign({}, p, { w: p.w + 0.5, f(g, D) { const q = new T3.Group(); p.f(q, D); q.children.slice().forEach(m => { m.position.x += 0.25; g.add(m); }); const topo = p.porta(0)[1], pe = topo - d * (topo - p.pe(0)[1]) * 2 / d, u = (topo - pe) / d; cores.forEach((cor, i) => g.add(W.box([-p.w / 2 - 0.02, pe + (i + 0.5) * dh * u, 0.1], [0.2, dh * u * 0.94, 0.3], cor, { glow: 0.5, tip: `veio da cabeça ${i + 1}` }))); } });
   }
   // um brilho que sai de uma peça e vira a coluna da outra
   function faisca(g, qa, a, qb, b, cor, delay, dur) {
@@ -189,5 +222,5 @@
   // a onda do som: uma barra por trecho, com a altura do ponto mais forte
   function onda(y, o = {}) { const n = o.n || 90, L = o.w || 6.4, H = o.h || 2.6, p = Math.floor(y.length / n), A = range(n).map(i => { let m = 0; for (let j = i * p; j < (i + 1) * p; j++) m = Math.max(m, Math.abs(y[j])); return m; }), mx = Math.max(1e-6, ...A); return comTitulo({ w: L, h: H, f(g, D) { D.onda = blocos(g, A.map((v, i) => ({ x: (i - (n - 1) / 2) * L / n, y: H / 2, z: 0.1, w: L / n * 0.62, h: Math.max(0.04, v / mx * H), d: 0.22, t: 0.85 * i / n, c: new T3.Color(o.corA || '#38BDF8') })), { luz: D.luz, onda: D.det && D.fresh }); titulo(g, D, o.nome, H, o.cor); }, n }, o); }
 
-  W.P3 = { pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, tubo, curva, moldura, reserva, emPe, fileira, retrato, larg, corPx };
+  W.P3 = { pintada, recorte, relevo, onda, brasa, blocos, mat, att, img, urlDe, fichas, barras, placar, cartao, sinal, livre, tropa, tubo, curva, moldura, reserva, emPe, fileira, pistas, coladas, retrato, larg, corPx };
 })();
