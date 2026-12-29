@@ -176,6 +176,7 @@ Para mudar a aparência, leia antes [`DESIGN.md`](../DESIGN.md). Para trabalhar 
 node tests/run.js
 node tests/estrutura.js   # arquivos no lugar, na ordem e no guia
 node tests/duvidas.js     # cada dúvida leva à tela certa e volta para ela (aceita nomes)
+node tests/cliques.js     # nada desenhado por cima rouba o clique (aceita --celular e nomes)
 node tests/navegacao.js   # voltar e avançar do navegador, títulos e seções (aceita --celular)
 node tests/passos.js   # bolinhas da barra: lente, dica, dedo e teclado (aceita --celular)
 node tests/redes.js   # as redes dos outros onze modelos

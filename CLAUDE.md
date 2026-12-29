@@ -99,6 +99,7 @@ Erros que já aconteceram, para não repetir:
 - Número mostrado como um cubo sozinho com o valor em cima: não explica nada. Mostre a tabela dele, a posição numa régua e o que o formou.
 - `setTimeout` que toca algo depois: guarde a senha de `TPL.turn()` e confira antes de agir.
 - Bolinha que ainda voa quando o destaque já foi para a conta seguinte: o passo tem de durar mais que o voo. Se não couber, preencha a casa junto com o destaque, sem bolinha (`animMatmul`).
+- Enfeite desenhado por cima de algo clicável (máscara de “futuro”, arco, etiqueta de caixa): leva `pointer-events: none`, senão rouba o clique.
 - Atalho de teclado (Espaço, Enter, setas): não pode roubar a tecla de um botão focado.
 - Texto novo em SVG: teste com 1 e 8 palavras e no modelo grande, que tem 12 números por palavra.
 
@@ -111,6 +112,7 @@ node tests/run.js                                                    # contas e 
 node tests/estrutura.js                                              # arquivos no lugar, na ordem de carga e no guia
 node tests/navegacao.js                                              # voltar e avançar do navegador, título de cada página, seções no celular (aceita --celular)
 node tests/duvidas.js                                                # cada dúvida leva à tela certa e volta para ela (aceita nomes, para dividir)
+node tests/cliques.js                                                # nada desenhado por cima rouba o clique (aceita --celular e nomes, para dividir)
 node tests/passos.js                                                 # bolinhas da barra: lente, dica, dedo e teclado (aceita --celular)
 node tests/design.js                                                 # tokens, contraste e cores iguais às do 3D
 node tests/ritmo.js                                                  # movimento da interface: legível no primeiro quadro, curto, some com movimento reduzido
