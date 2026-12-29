@@ -105,6 +105,7 @@ Erros que já aconteceram, para não repetir:
 node tests/run.js                                                    # contas e lógica
 node tests/estrutura.js                                              # arquivos no lugar, na ordem de carga e no guia
 node tests/navegacao.js                                              # voltar e avançar do navegador, título de cada página, seções no celular (aceita --celular)
+node tests/passos.js                                                 # bolinhas da barra: lente, dica, dedo e teclado (aceita --celular)
 node tests/design.js                                                 # tokens, contraste e cores iguais às do 3D
 node tests/ritmo.js                                                  # movimento da interface: legível no primeiro quadro, curto, some com movimento reduzido
 node tests/redes.js                                                  # redes dos outros modelos (aceita nomes, para dividir)
