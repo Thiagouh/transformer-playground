@@ -197,13 +197,14 @@
   // voo livre: W/↑ para a frente (na direção em que se olha), S/↓ para trás, A/D para os lados, Espaço (ou E) sobe, Shift (ou Q) desce, R corre.
   // A velocidade sobe e desce suavemente e não depende do zoom, então dá para atravessar a cena inteira só com o teclado.
   const LOW = 0; // descer para aqui, logo acima da grade
+  const PASSO = 1.35, CORRE = 2.2; // velocidade do teclado: o Thiago pediu um pouco mais; correr multiplica o passo
   function walk(dt) {
     const flat = document.body.dataset.scene === 'dive' && W.isFlat(), on = flying(), run = keys.has('r');
     const want = new T3.Vector3();
     if (flat && keys.size) { // 2D: W A S D / ↑ ↓ andam pelo plano, E aproxima, Q afasta
       if (keys.has('w') || keys.has('arrowup')) want.y += 1; if (keys.has('s') || keys.has('arrowdown')) want.y -= 1;
       if (keys.has('d')) want.x += 1; if (keys.has('a')) want.x -= 1;
-      if (want.lengthSq() > 0) want.normalize().multiplyScalar(C.r * 0.75 * (run || keys.has('shift') ? 2.5 : 1));
+      if (want.lengthSq() > 0) want.normalize().multiplyScalar(C.r * 0.75 * PASSO * (run || keys.has('shift') ? 1.85 : 1));
       const z = (keys.has('q') ? 1 : 0) - (keys.has('e') ? 1 : 0); if (z) { C.r = Math.max(1.5, Math.min(300, C.r * Math.exp(z * dt * 1.4 * (run || keys.has('shift') ? 2 : 1)))); flight = null; C.touched = true; }
     }
     if (on && keys.size) {
@@ -212,7 +213,7 @@
       if (keys.has('w') || keys.has('arrowup')) want.add(fwd); if (keys.has('s') || keys.has('arrowdown')) want.sub(fwd);
       if (keys.has('d')) want.add(right); if (keys.has('a')) want.sub(right);
       want.y += (keys.has(' ') || keys.has('e') ? 1 : 0) - (keys.has('shift') || keys.has('q') ? 1 : 0);
-      if (want.lengthSq() > 0) want.normalize().multiplyScalar(Math.max(6, Math.min(40, C.r * 0.55)) * (run ? 3 : 1));
+      if (want.lengthSq() > 0) want.normalize().multiplyScalar(Math.max(6, Math.min(40, C.r * 0.55)) * PASSO * (run ? CORRE : 1));
     }
     vel.lerp(want, Math.min(1, dt * (want.lengthSq() ? 6 : 9)));
     if (vel.lengthSq() < 1e-4) { vel.set(0, 0, 0); return; }
