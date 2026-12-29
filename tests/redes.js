@@ -2,7 +2,7 @@
    node tests/redes.js            (tudo)
    node tests/redes.js vit swin   (só essas redes; "contas" = só as operações; dá para rodar em processos separados) */
 'use strict';
-const assert = require('node:assert/strict'), E = require('../engine.js'), AG = require('../autograd.js'), R = require('../redes_novas.js');
+const assert = require('node:assert/strict'), E = require('../js/contas/engine.js'), AG = require('../js/contas/autograd.js'), R = require('../js/contas/redes_novas.js');
 let pass = 0, fail = 0; const so = process.argv.slice(2);
 function test(name, fn) { try { const s = fn(); pass++; console.log('  ✓', name, s || ''); } catch (e) { fail++; console.log('  ✗', name, '\n     ', e.message); } }
 const rng = E.mulberry32(1), range = n => [...Array(n).keys()], ruido = (r, c) => AG.param(range(r).map(() => range(c).map(() => rng() * 2 - 1)));
@@ -34,8 +34,8 @@ if (!so.length || so.includes('contas')) {
     range(200).forEach(t => { const n = 1 + (t % 4), C = range(n).map(() => range(n + (t % 3)).map(() => rng() * 10 - 5)), p = R.hungaro(C); assert.equal(new Set(p).size, n); assert.ok(Math.abs(p.reduce((s, j, i) => s + C[i][j], 0) - melhor(C)) < 1e-9); });
   });
   test('IoU e GIoU de caixas conhecidas', () => { const a = [0.5, 0.5, 0.2, 0.2]; assert.ok(Math.abs(R.giou(a, a).giou - 1) < 1e-9); const m = R.giou(a, [0.6, 0.5, 0.2, 0.2]); assert.ok(Math.abs(m.iou - 1 / 3) < 1e-9 && Math.abs(m.giou - 1 / 3) < 1e-9); const l = R.giou([0.1, 0.5, 0.2, 0.2], [0.9, 0.5, 0.2, 0.2]); assert.equal(l.iou, 0); assert.ok(l.giou < 0); });
-  test('cenas: 32 × 32 pontos entre 0 e 1, figura inteira dentro da imagem, em todos os lugares', () => { const C = require('../cenas.js'), F = Object.keys(require('../figuras.js')); C.LUGARES.forEach(l => F.forEach(n => { const g = C.uma(n, [l], rng), b = g.foto.obj[0], [w, h] = C.medida(n, b.s); assert.ok(g.length === 32 && g.every(r => r.length === 32 && r.every(p => p.every(v => v >= -1e-6 && v <= 1.000001)))); assert.ok(b.x >= 0 && b.y >= 0 && b.x + w <= 1.0001 && b.y + h <= 1.0001, `${n} em ${l}`); assert.ok(C.tinta(g, 8).some(v => v > 0.3)); })); });
-  test('cenas: cortar em pedaços e embaralhar não perde nenhum ponto', () => { const C = require('../cenas.js'), g = C.uma('gato', ['praia'], rng), o = range(16).reverse(), A = C.pedacos(g, 8), B = C.pedacos(C.mistura(g, 8, o), 8); assert.equal(A.length, 16); assert.equal(A[0].length, 192); o.forEach((q, p) => assert.deepEqual(B[p], A[q])); });
+  test('cenas: 32 × 32 pontos entre 0 e 1, figura inteira dentro da imagem, em todos os lugares', () => { const C = require('../js/contas/cenas.js'), F = Object.keys(require('../js/contas/figuras.js')); C.LUGARES.forEach(l => F.forEach(n => { const g = C.uma(n, [l], rng), b = g.foto.obj[0], [w, h] = C.medida(n, b.s); assert.ok(g.length === 32 && g.every(r => r.length === 32 && r.every(p => p.every(v => v >= -1e-6 && v <= 1.000001)))); assert.ok(b.x >= 0 && b.y >= 0 && b.x + w <= 1.0001 && b.y + h <= 1.0001, `${n} em ${l}`); assert.ok(C.tinta(g, 8).some(v => v > 0.3)); })); });
+  test('cenas: cortar em pedaços e embaralhar não perde nenhum ponto', () => { const C = require('../js/contas/cenas.js'), g = C.uma('gato', ['praia'], rng), o = range(16).reverse(), A = C.pedacos(g, 8), B = C.pedacos(C.mistura(g, 8, o), 8); assert.equal(A.length, 16); assert.equal(A[0].length, 192); o.forEach((q, p) => assert.deepEqual(B[p], A[q])); });
   test('janelas: cada pedaço cai em uma só, e as deslocadas não misturam bordas opostas', () => { [0, 2].forEach(s => { const J = R.janelas(8, 4, s); assert.equal(J.length, 4); assert.deepEqual(J.flatMap(j => j.q).sort((a, b) => a - b), range(64)); if (s) J.forEach(j => j.q.forEach((a, i) => j.q.forEach((b, k) => { const longe = Math.abs((a % 8) - (b % 8)) > 3 || Math.abs((a >> 3) - (b >> 3)) > 3; assert.equal(!!j.m[i * 16 + k], longe); }))); }); });
 }
 console.log('Cada rede aprende a sua tarefa (o mesmo treino que roda no navegador)');

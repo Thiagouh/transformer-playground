@@ -2,14 +2,14 @@
    e clicar no chão, nas peças ou no nome de uma camada, na visão geral, leva até ela. Voltar devolve à visão geral.
    node tests/mapa.js [--celular] [nome…]      (precisa do playwright, como o visual.js) */
 'use strict';
-const fs = require('fs'), path = require('path'), assert = require('assert/strict'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, cel = process.argv.includes('--celular'), so = process.argv.slice(2).filter(a => a[0] !== '-');
-const fotos = path.join(__dirname, 'telas'); fs.mkdirSync(fotos, { recursive: true });
+const path = require('path'), assert = require('assert/strict'), { URL_SITE, chrome, serve, pronto, pastaDeFotos } = require('./navegador.js');
+const cel = process.argv.includes('--celular'), so = process.argv.slice(2).filter(a => a[0] !== '-');
+const fotos = pastaDeFotos();
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await chrome();
   const p = await (await b.newContext({ viewport: cel ? { width: 390, height: 844 } : { width: 1440, height: 800 }, isMobile: cel, hasTouch: cel })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.stack.slice(0, 400)));
-  await p.route('http://app.test/**', r => { const f = path.join(root, new URL(r.request().url()).pathname.replace(/^\/$/, '/index.html')); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
-  await p.goto('http://app.test/'); await p.waitForFunction(() => !document.querySelector('#wstart').disabled, null, { timeout: 100000, polling: 100 });
+  await serve(p);
+  await p.goto(URL_SITE); await pronto(p);
   await p.click('#wmap'); await p.waitForTimeout(3500); await p.evaluate(() => W.mapState.go(-1)); await p.waitForTimeout(2200); // o mapa do GPT abre e já anda até a primeira etapa
   const passo = () => p.evaluate(() => (W.curName === 'mapa' ? W.mapState.cur + 1 : W.curStep())), foto = n => p.screenshot({ path: path.join(fotos, `mapa_${n}${cel ? '_cel' : ''}.jpg`), type: 'jpeg' });
   // a câmera parou e olha para a parada atual?

@@ -1,32 +1,7 @@
-/* Transformer 3D — inicialização: treina o modelo de verdade no navegador e abre o mapa. */
+/* Transformer 3D — inicialização: treina o modelo de verdade no navegador, mostra a tela inicial e a ficha do modelo. */
 (function () {
   'use strict';
-  const { E, M, AG, $ } = W;
-  $('#info').onclick = () => W.toggleExplain();
-  $('#full').onclick = () => W.toggleFull();
-  $('#home').onclick = () => showWelcome();
-  // cada botão abre a seção do modelo escolhido: a do GPT ou a do outro tipo de Transformer (modelos.js)
-  W.secao = s => { if (W.outro()) { W.abreSecao(s); return; } if (s === 'mapa') { if (W.curName === 'mapa') return; W.hist = []; W.open('mapa'); } else if (W.curName !== s) W.push(s); else if (!['lab', 'avancado'].includes(s)) W.open(s); }; // já estava nela: recomeça, sem empilhar a mesma seção no voltar
-  document.querySelectorAll('#topnav [data-nav]').forEach(b => { if (b.dataset.nav !== 'faq') b.onclick = () => W.secao(b.dataset.nav); });
-  try { W.S.flat = localStorage.getItem('t3-flat') === '1'; } catch (e) { /* sem armazenamento */ }
-  const set2d = () => { $('#b2d').textContent = W.S.flat ? '2D' : '3D'; $('#b2d').classList.toggle('on', !!W.S.flat); $('#b2d').title = W.S.flat ? 'Etapas em 2D (clique para 3D)' : 'Etapas em 3D (clique para 2D)'; };
-  $('#b2d').onclick = () => { W.S.flat = !W.S.flat; try { localStorage.setItem('t3-flat', W.S.flat ? '1' : '0'); } catch (e) { /* ok */ } set2d(); document.body.classList.toggle('flat', W.isFlat()); };
-  set2d();
-  $('#bintro').onclick = () => { if (W.outro() && W.HISTORIAS[W.modelo]) { W.abreSecao('historia'); return; } if (W.outro()) W.usaModelo('gpt', false); W.hist = []; W.open('intro'); };
-  $('#bcomp').onclick = () => W.compara(W.parDe(W.modelo || 'gpt'));
-  // menu ⋯ da barra de cima
-  const menu = $('#moremenu'), more = $('#bmore');
-  const setMenu = open => { menu.hidden = !open; more.setAttribute('aria-expanded', open ? 'true' : 'false'); more.classList.toggle('on', open); };
-  more.onclick = e => { e.stopPropagation(); setMenu(menu.hidden); };
-  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== more) setMenu(false); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); more.focus(); e.stopPropagation(); } else if (e.key === 'Escape' && !$('#mpanel').hidden) { closePanel(); e.stopPropagation(); } }, true);
-  menu.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { setMenu(false); $('#' + b.dataset.go).click(); }; });
-  ['#bintro', '#bcomp', '#full', '#bmodel', '#bvoc', '#bretreina'].forEach(id => $(id).addEventListener('click', () => setMenu(false)));
-  // aba ativa: o modo em que a pessoa está
-  const NAV = { mapa: 'mapa', camadas: 'camadas', espaco: 'espaco', treino: 'treino', lab: 'lab', avancado: 'avancado', tradutor3d: 'avancado', gpt3d: 'avancado', bert3d: 'avancado', vit3d: 'avancado', moe3d: 'avancado', faq: 'faq', m_mapa: 'mapa', m_camadas: 'camadas', m_espaco: 'espaco', m_treino: 'treino', m_lab: 'lab', m_avancado: 'avancado' };
-  W.updateNav = () => { const n = W.curName === 'm_espera' ? W.espera.nome : W.curName, from = [...W.hist].reverse().find(h => NAV[h.name]), key = NAV[n] || (from ? NAV[from.name] : null);
-    document.querySelectorAll('#topnav [data-nav]').forEach(b => { b.classList.toggle('on', b.dataset.nav === key); if (b.dataset.nav === key) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    menu.querySelectorAll('.mrow.narrow [data-go]').forEach(b => b.classList.toggle('on', $('#' + b.dataset.go).classList.contains('on'))); };
+  const { E, M, AG, $ } = W, more = $('#bmore'); // a barra de cima fica em barra.js
   $('#speed').onchange = e => { W.S.speed = +e.target.value; };
   $('#sent').addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;

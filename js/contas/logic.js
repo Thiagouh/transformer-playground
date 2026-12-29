@@ -102,5 +102,26 @@
     return { here, fundo, lo, borda, desvio, perto, gain: Math.max(0, here - lo), flat: amp < 0.12, marca: !borda && !perto && amp >= 0.02 };
   }
 
-  return { espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
+  /* ---------- páginas ----------
+     Uma página é um modelo numa seção (#vit-mapa, #gpt-lab, #comparar). Mudar de parada, aba, passo ou dúvida continua na mesma página:
+     só a troca de página entra no histórico do navegador e muda o título da aba. */
+  const SECOES = { historia: 'História', mapa: 'Mapa', camadas: 'Camadas', camada: 'Camada', cena: 'Etapa', espaco: 'Espaço', treino: 'Treino', lab: 'Laboratório', avancado: 'Avançado', duvidas: 'Dúvidas', comparar: 'Comparar' };
+  const CENAS3D = new Set(['tradutor3d', 'gpt3d', 'bert3d', 'vit3d', 'moe3d']); // cenas que pertencem ao Avançado
+
+  // nome da cena → seção da barra; null quando a cena é uma etapa aberta a partir de outra seção
+  function secaoDe(cena) {
+    const n = String(cena || '').replace(/^m_/, ''); if (n === 'intro') return 'historia'; if (n === 'faq') return 'duvidas'; if (CENAS3D.has(n)) return 'avancado';
+    return n in SECOES && n !== 'camada' && n !== 'cena' ? n : null;
+  }
+  // endereço → página. Numa cena 3D os dois últimos números são o bloco e o passo: o nome dela faz parte da página
+  function pagina(h) {
+    const P = String(h || '').split('-'); if (P[0] === 'comparar') return 'comparar'; return P[1] === 'cena' ? P.slice(0, -2).join('-') : P.slice(0, 2).join('-');
+  }
+  // endereço → título da aba do navegador
+  function titulo(h, nomeDe) {
+    const [m, s] = String(h || '').split('-'), site = 'Transformer 3D'; if (!m) return site; if (m === 'comparar') return `Comparar modelos · ${site}`;
+    return `${SECOES[s] || SECOES.mapa} · ${nomeDe(m)} · ${site}`;
+  }
+
+  return { SECOES, secaoDe, pagina, titulo, espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
 });

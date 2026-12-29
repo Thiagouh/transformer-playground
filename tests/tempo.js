@@ -2,10 +2,10 @@
    teclado e leitor de tela alcançam tudo, e quem pede menos movimento recebe a conta pronta e ainda pode percorrê-la.
    node tests/tempo.js [nome…]      (precisa do playwright, como o visual.js) */
 'use strict';
-const path = require('path'), assert = require('assert'), { chromium } = require('playwright');
+const path = require('path'), assert = require('assert'), { chrome } = require('./navegador.js');
 const url = 'file://' + path.join(__dirname, '..', 'index.html'), so = process.argv.slice(2), MODELOS = ['gpt', 'bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'sam', 'dit', 'whisper', 'clip', 'llava'].filter(x => !so.length || so.includes(x));
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), erros = []; let n = 0; const ok = t => { n++; console.log('  ✓ ' + t); };
+  const b = await chrome(), erros = []; let n = 0; const ok = t => { n++; console.log('  ✓ ' + t); };
   const abre = async o => { const p = await (await b.newContext({ viewport: { width: 1280, height: 720 }, ...o })).newPage(); p.on('pageerror', e => erros.push(e.message)); await p.goto(url, { waitUntil: 'commit' }); await p.waitForFunction(() => window.W && W.S && W.S.model && !document.querySelector('#wstart').disabled, null, { timeout: 100000 }); await p.click('#wmap'); return p; };
   const troca = async (p, id) => { if (id !== 'gpt') { await p.evaluate(i => W.usaModelo(i), id); await p.waitForFunction(() => W.curName === 'm_mapa', null, { timeout: 200000, polling: 100 }); } };
   // tudo que a cena mostra, resumido: posição, tamanho, brilho e números de cada peça, e o desenho das tabelas, que são pintadas em textura; o vaivém das tropas tem relógio próprio e fica de fora

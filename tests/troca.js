@@ -3,21 +3,21 @@
    node tests/troca.js              (tudo)
    node tests/troca.js cedo vit     (partes: cedo, cenas, ou nomes de modelos; dá para rodar em processos separados)      (precisa do playwright, como o visual.js) */
 'use strict';
-const fs = require('fs'), path = require('path'), assert = require('assert/strict'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, so = process.argv.slice(2), TODOS = ['bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'sam', 'dit', 'whisper', 'clip', 'llava'];
-const fotos = path.join(__dirname, 'telas'); fs.mkdirSync(fotos, { recursive: true });
+const path = require('path'), assert = require('assert/strict'), { URL_SITE, OUTROS, chrome, serve, pronto, pastaDeFotos } = require('./navegador.js');
+const so = process.argv.slice(2), TODOS = OUTROS;
+const fotos = pastaDeFotos();
 async function abrir(b) {
   const p = await (await b.newContext({ viewport: { width: 1440, height: 800 } })).newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.stack.slice(0, 400)));
-  await p.route('http://app.test/**', r => { const f = path.join(root, new URL(r.request().url()).pathname.replace(/^\/$/, '/index.html')); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
-  await p.goto('http://app.test/'); return p;
+  await serve(p);
+  await p.goto(URL_SITE); return p;
 }
-const cena = (p, nome) => p.waitForFunction(n => W.curName === n, nome, { timeout: 100000, polling: 100 }), gptPronto = p => p.waitForFunction(() => !document.querySelector('#wstart').disabled, null, { timeout: 100000, polling: 100 });
+const cena = (p, nome) => p.waitForFunction(n => W.curName === n, nome, { timeout: 100000, polling: 100 }), gptPronto = p => pronto(p);
 const escolhe = async (p, id) => { await p.click('#bqual'); await p.click(`#qlista [data-id=${id}]`); };
 // quantas plataformas do mapa têm peças em cima, e quantas existem
 const plataformas = p => p.evaluate(() => { const n = W.MODELOS[W.modelo].mapa, L = []; W.root.traverse(o => { if (o.type === 'Group' && o.children.some(c => c.userData.placa && c.userData.placa.d === 4.2)) L.push(o.children.some(c => c.type === 'Group' && c.scale.x > 0.99 && c.children.length)); }); return { com: L.filter(Boolean).length, total: L.length, tem: !!n }; });
 let n = 0; const ok = m => { n++; console.log('  ✓ ' + m); };
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await chrome();
   if (!so.length || so.includes('cedo')) {
     const p = await abrir(b); await p.waitForTimeout(500); assert.ok(await p.evaluate(() => !W.S.model), 'o GPT treinou rápido demais para este teste');
     await p.click('#wtipos [data-id=vit]'); await gptPronto(p); await cena(p, 'm_mapa'); await p.waitForTimeout(2500);

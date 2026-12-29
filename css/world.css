@@ -93,7 +93,7 @@ body[data-scene=dive] #sent:focus{max-width:min(60vw,700px);opacity:1}
 .enterbtn{width:100%;margin-top:var(--e-10);border:0;border-radius:var(--c-12);padding:var(--e-12);font:700 var(--t-corpo) var(--f-texto);color:var(--tinta);cursor:pointer;background:var(--acao)}
 .enterbtn:hover{filter:brightness(1.1)}
 #card .formula{font-size:var(--t-corpo)}
-@media (max-width:760px){#narr{bottom:84px}#narr p{font-size:var(--t-corpo)}.tc{top:62px;max-width:94vw}#space{display:none}.dtitle{display:none}}
+@media (max-width:760px){#narr{bottom:84px}#narr p{font-size:var(--t-corpo)}.tc{top:62px;max-width:94vw}.dtitle{display:none}}
 
 /* ---- v3: analogias, legenda, regiões ---- */
 .ana{border-left:3px solid var(--dica);background:color-mix(in srgb,var(--dica) 6%,transparent);border-radius:0 var(--c-8) var(--c-8) 0;padding:var(--e-8) var(--e-12);font-size:var(--t-ui);line-height:var(--l-corpo);color:var(--dica);margin:var(--e-4) 0 var(--e-2)}
@@ -108,7 +108,6 @@ body[data-scene=dive] #sent:focus{max-width:min(60vw,700px);opacity:1}
 .lg span{color:var(--legenda)}
 .tr{gap:var(--e-8)}
 .tr .pillbtn{padding:var(--e-6) var(--e-12);font-size:var(--t-ui)}
-@media (max-width:1200px){#btrain,#bintro,#blayers{display:none}}
 
 .quiz{display:flex;flex-direction:column;gap:var(--e-6);width:100%;margin-top:var(--e-4);border-top:1px solid var(--linha);padding-top:var(--e-8)}
 .qq{font-weight:700;font-size:var(--t-ui);color:var(--norma)}
@@ -448,20 +447,18 @@ body[data-scene=dive] #topbar #sent{min-width:160px;max-width:min(26vw,420px);op
 .seg button.on{background:color-mix(in srgb,var(--acao) 13%,transparent);color:var(--titulo);box-shadow:0 0 0 1px color-mix(in srgb,var(--acao) 40%,transparent) inset}
 #topbar .ic{width:34px;height:34px;font-size:16px}
 .menuwrap{position:relative}
-.moremenu{position:absolute;right:0;top:44px;width:310px;background:var(--vidro);border:1px solid var(--borda);border-radius:var(--c-12);padding:var(--e-10);box-shadow:var(--sombra);display:flex;flex-direction:column;gap:var(--e-6);z-index:40}
+.moremenu{position:absolute;right:0;top:44px;width:310px;background:var(--painel);border:1px solid var(--borda);border-radius:var(--c-12);padding:var(--e-10);box-shadow:var(--sombra);display:flex;flex-direction:column;gap:var(--e-6);z-index:40}
 .moremenu[hidden]{display:none}
 .mrow{display:flex;align-items:center;gap:var(--e-8);justify-content:space-between;padding:var(--e-4) var(--e-6);font-size:var(--t-ui);color:var(--texto-2)}
 .mrow span{flex:1}
 .mrow .pillbtn{padding:var(--e-6) var(--e-12);font-size:var(--t-ui)}
-.mrow.narrow{display:none}
 .mitem{text-align:left;background:none;border:0;color:var(--titulo);font-size:var(--t-ui);padding:var(--e-8) var(--e-8);border-radius:var(--c-8);cursor:pointer}
 .mitem:hover{background:var(--veu)}
 .mkeys{border-top:1px solid var(--borda-2);margin-top:var(--e-4);padding:var(--e-10) var(--e-8) var(--e-4);font-size:var(--t-legenda);line-height:var(--l-corpo);color:var(--apoio)}
 .mkeys b{display:block;color:var(--texto);font-weight:600;margin-bottom:var(--e-2)}
-@media (max-width:1200px){#btrain,#blayers{display:inline-block}}
 @media (max-width:1100px){#topbar .dtitle{display:none}.seg button{padding:var(--e-6) var(--e-8);font-size:var(--t-ui)}}
-@media (max-width:900px){#space,#btrain{display:none!important}.mrow.narrow{display:flex}#topbar #sent{min-width:120px}}
-@media (max-width:640px){#topbar{grid-template-columns:auto 1fr auto;gap:var(--e-8);padding:0 var(--e-8)}.brand{font-size:var(--t-corpo)}.sentbox span{display:none}#bfaq,#badv{display:none}}
+@media (max-width:900px){#topbar #sent{min-width:120px}}
+@media (max-width:640px){#topbar{grid-template-columns:auto 1fr auto;gap:var(--e-8);padding:0 var(--e-8)}.brand{font-size:var(--t-corpo)}.sentbox span{display:none}}
 body[data-scene=story] .sentbox,body[data-scene=faq] .sentbox,body[data-scene=layer] .sentbox{display:none!important}
 .tc{top:64px}
 
@@ -529,7 +526,6 @@ html.mobile #topbar #sent,html.mobile #sent{font-size:var(--t-corpo)} /* evita o
   .brand{font-size:var(--t-ui)}
   .seg{padding:var(--e-2)}.seg button{padding:var(--e-6) var(--e-8);font-size:var(--t-legenda);min-height:34px}
   .moremenu{top:52px}
-  .mrow.narrow{flex-wrap:wrap}
   /* barra de baixo: ocupa a largura e o nome da etapa não quebra em várias linhas */
   .bc{left:8px;right:8px;transform:none;align-items:center}
   .bc .nav{max-width:100%}
@@ -678,9 +674,6 @@ body[data-scene=lab] .map-only,body[data-scene=lab] .dive-only,body[data-scene=l
 #labfoot{display:flex;gap:var(--e-8) var(--e-20);justify-content:center;flex-wrap:wrap;font-size:var(--t-ui);line-height:var(--l-corpo);color:var(--apoio);text-align:center}
 #labfoot a{color:var(--lc);white-space:nowrap}
 @media (min-width:761px){#labsvg{max-height:max(300px,calc(100dvh - 285px))}}
-@media (max-width:1200px){#blab{display:inline-block}}
-@media (max-width:1000px){#blab{display:none!important}}
-@media (max-width:1000px) and (min-width:901px){.mrow.narrow{display:flex}}
 @media (max-width:760px){#labmain{padding:var(--e-6) var(--e-10) var(--e-32)}#labtabs{align-self:stretch}#labq{font-size:var(--t-corpo)}.labsl{width:100%}.labsl input{flex:1;width:auto}.labsl span{min-width:92px}}
 #labctl:empty{display:none}
 .ic{flex:none}
@@ -745,9 +738,6 @@ h1,h2{text-wrap:balance}
 }
 @media (max-width:900px){
   #rail{display:none!important}               /* os pontinhos embaixo já navegam; a cena ganha a largura toda */
-  .mrow.narrow{flex-wrap:wrap;gap:var(--e-6);border-bottom:1px solid var(--borda-2);padding-bottom:var(--e-10);margin-bottom:var(--e-2)}
-  .mrow.narrow span{flex-basis:100%}
-  .mrow.narrow .pillbtn.on{background:color-mix(in srgb,var(--acao) 13%,transparent);border-color:color-mix(in srgb,var(--acao) 40%,transparent)}
 }
 @media (min-width:641px) and (max-width:1100px){#insetbox{bottom:150px}#card{max-height:calc(100dvh - 430px);min-height:220px}}
 
@@ -849,14 +839,12 @@ h1,h2{text-wrap:balance}
 }
 /* #narr e #card com mais texto abaixo da borda: a borda de baixo some num degradê (frame.js põe .more) */
 #narr.more,#card.more{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 34px),#0000);mask-image:linear-gradient(180deg,#000 calc(100% - 34px),#0000)}
-/* celular deitado: Avançado e Dúvidas saem da barra (continuam no menu ⋯ "Ir para") para a frase não ficar cortada em "o ga" */
-@media (max-height:500px) and (orientation:landscape) and (max-width:900px){#topnav #badv,#topnav #bfaq{display:none}}
 
 /* ---------- escolha do tipo de Transformer ---------- */
 #bqual{--c:var(--acao);display:flex;align-items:center;gap:var(--e-6);min-height:32px;padding:var(--e-4) var(--e-10) var(--e-4) var(--e-12);border-radius:var(--c-8);border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 14%,var(--campo));color:var(--titulo);font:700 var(--t-ui) var(--f-texto);white-space:nowrap;cursor:pointer;flex:none}
 #bqual:hover{background:color-mix(in srgb,var(--c) 26%,var(--campo))}
 #bqual i{font-style:normal;font-size:var(--t-legenda);color:var(--texto-2)}
-#qpanel{display:block;top:66px;left:var(--margem);width:min(760px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow:auto;padding:var(--e-16) var(--e-20) var(--e-20);background:var(--vidro);border:1px solid var(--linha);border-radius:var(--c-16);z-index:40;box-shadow:var(--sombra)}
+#qpanel{display:block;top:66px;left:var(--margem);width:min(760px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow:auto;padding:var(--e-16) var(--e-20) var(--e-20);background:var(--painel);border:1px solid var(--linha);border-radius:var(--c-16);z-index:40;box-shadow:var(--sombra)}
 #qpanel h2{font:700 var(--t-sub) var(--f-titulo);margin:0 var(--e-40) var(--e-12) 0;color:var(--titulo)}
 #qlista,#wtipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e-12);grid-template-rows:auto 1fr}
 .qg:nth-child(-n+2){grid-row:span 2}
@@ -985,7 +973,6 @@ body:not(.noexplain) #dtitle{display:none!important}
 @media (max-width:900px),(max-height:500px){.flead{font-size:var(--t-corpo)}}
 @media (min-width:641px) and (max-width:900px) and (min-height:501px){
   .sentbox span{display:none}                 /* a caixa mostra a frase, não a palavra "frase" */
-  body:not([data-modelo]) #badv,body[data-modelo=gpt] #badv{display:none}   /* continua no menu ⋯, em "Ir para" */
 }
 @media (max-height:500px) and (orientation:landscape){
   #card h2{font-size:var(--t-sub);margin:0 0 var(--e-4)}
@@ -1024,3 +1011,17 @@ body[data-name=comparar] .sentbox{display:none} /* aqui não há frase: a compar
 #qcomp{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--e-4) var(--e-10);width:100%;margin-top:var(--e-16);min-height:44px;padding:var(--e-10) var(--e-12);border-radius:var(--c-12);border:1px solid var(--borda);background:var(--campo);color:var(--titulo);font:700 var(--t-ui) var(--f-texto);text-align:left;cursor:pointer}
 #qcomp span{font-weight:400;color:var(--texto-2)}
 #qcomp:hover{background:color-mix(in srgb,var(--acao) 12%,var(--campo))}
+
+/* ---------- seções: lado a lado em tela larga; até 1100 px, ou no celular deitado, uma lista aberta pelo botão que diz onde a pessoa está ---------- */
+.secwrap{position:relative;min-width:0;flex:none}
+#topnav small,#bsec{display:none}
+@media (max-width:1100px),(max-height:500px) and (orientation:landscape){
+  #bsec{display:flex;align-items:center;gap:var(--e-6);min-height:36px;padding:var(--e-4) var(--e-12);border-radius:var(--c-8);border:1px solid var(--linha);background:var(--vidro-campo);color:var(--titulo);font:600 var(--t-ui) var(--f-texto);white-space:nowrap;cursor:pointer}
+  #bsec b{font-weight:600}#bsec i{font-style:normal;font-size:var(--t-legenda);color:var(--texto-2)}
+  #bsec:hover,#bsec[aria-expanded=true]{border-color:var(--acao)}
+  #topnav{display:none;position:absolute;right:0;top:44px;z-index:40;width:310px;max-height:calc(100dvh - 60px);overflow:auto;overscroll-behavior:contain;flex-direction:column;padding:var(--e-8);background:var(--painel);border-color:var(--borda);box-shadow:var(--sombra)}
+  #topnav.aberta{display:flex}
+  #topnav button{flex:none;min-height:44px;padding:var(--e-6) var(--e-12);text-align:left;white-space:normal;font:600 var(--t-ui)/var(--l-ui) var(--f-texto);color:var(--titulo)}
+  #topnav small{display:block;font:400 var(--t-legenda)/var(--l-ui) var(--f-texto);color:var(--texto-2)}
+}
+@media (max-width:640px){#topnav{position:fixed;left:8px;right:8px;top:52px;width:auto}}

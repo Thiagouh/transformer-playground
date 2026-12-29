@@ -1,14 +1,14 @@
 /* Voltar leva ao lugar de onde a pessoa veio, com cliques de verdade: mapa (na mesma estação), outra seção (na mesma aba), história e tela inicial.
    node tests/voltar.js [--celular]      (precisa do playwright, como o visual.js) */
 'use strict';
-const fs = require('fs'), path = require('path'), assert = require('assert/strict'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, cel = process.argv.includes('--celular');
-const fotos = path.join(__dirname, 'telas'); fs.mkdirSync(fotos, { recursive: true });
+const path = require('path'), assert = require('assert/strict'), { URL_SITE, OUTROS, chrome, serve, pronto, pastaDeFotos } = require('./navegador.js');
+const cel = process.argv.includes('--celular');
+const fotos = pastaDeFotos();
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await chrome();
   const p = await (await b.newContext({ viewport: cel ? { width: 390, height: 844 } : { width: 1440, height: 800 }, isMobile: cel, hasTouch: cel })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.stack.slice(0, 400)));
-  await p.route('http://app.test/**', r => { const f = path.join(root, new URL(r.request().url()).pathname.replace(/^\/$/, '/index.html')); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
-  await p.goto('http://app.test/'); await p.waitForFunction(() => !document.querySelector('#wstart').disabled, null, { timeout: 100000, polling: 100 });
+  await serve(p);
+  await p.goto(URL_SITE); await pronto(p);
   const cena = n => p.waitForFunction(n => W.curName === n, n, { timeout: 100000, polling: 50 }), nav = s => p.evaluate(s => document.querySelector(`#topnav [data-nav=${s}]`).click(), s); // no celular a seção abre pelo menu, que clica neste mesmo botão
   const aba = () => p.evaluate(() => W.curOpts.tab), rotulo = id => p.getAttribute(id, 'aria-label'), foto = n => p.screenshot({ path: path.join(fotos, `voltar_${n}${cel ? '_cel' : ''}.jpg`), type: 'jpeg' });
   let n = 0; const ok = m => { assert.deepEqual(errs, []); n++; console.log('  ✓ ' + m); };
@@ -24,7 +24,7 @@ const fotos = path.join(__dirname, 'telas'); fs.mkdirSync(fotos, { recursive: tr
   await nav('treino'); await cena('treino'); await nav('treino'); await p.click('#back'); await cena('mapa'); await nav('faq'); await nav('faq'); await p.click('#fback'); await cena('mapa'); ok('clicar duas vezes na mesma seção não prende o voltar');
   await nav('faq'); await p.locator('#fqlist [data-id=encdec]').click(); await p.locator('.fgo').click(); await cena('avancado'); await p.click('#labback'); await cena('faq'); assert.equal(await p.evaluate(() => W.curOpts.q), 'encdec'); ok('Dúvidas → Avançado → a mesma dúvida');
   await p.evaluate(() => { W.hist = []; W.open('intro', { step: 8 }); }); const passo = await p.evaluate(() => W.curStep()); await p.locator('.sexplore [data-go=lab]').click(); await cena('lab'); await p.click('#labback'); await cena('intro'); assert.equal(await p.evaluate(() => W.curStep()), passo); ok('história → Laboratório → o mesmo passo');
-  for (const id of ['bert', 'original', 'mixtral', 'vit', 'swin', 'detr', 'sam', 'dit', 'whisper', 'clip', 'llava']) {
+  for (const id of OUTROS) {
     await p.click('#bqual'); await p.click(`#qlista [data-id=${id}]`); await cena('m_mapa'); await p.waitForTimeout(500); assert.ok(await p.isHidden('#back')); await p.evaluate(() => W.H.stepTo(3));
     for (const s of ['lab', 'avancado']) { await nav(s); await cena('m_' + s); await p.locator('#labtabs button').last().click(); assert.equal(await rotulo('#labback'), 'Voltar ao mapa'); await p.waitForTimeout(200); await foto(`${id}_${s}`); await p.click('#labback'); await cena('m_mapa'); assert.equal(await p.evaluate(() => W.curStep()), 3); }
     await nav('treino'); await cena('m_treino'); await nav('lab'); await cena('m_lab'); await p.click('#labback'); await cena('m_treino'); await p.click('#back'); await cena('m_mapa'); ok(`${id}: mapa → Laboratório e Avançado → mesma parada; Treino → Laboratório → Treino`);

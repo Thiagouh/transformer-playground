@@ -1,6 +1,6 @@
 # Licenças de terceiros
 
-## Fluent Emoji (`figuras.js`)
+## Fluent Emoji (`js/contas/figuras.js`)
 
 Imagens de [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji), pasta `assets/*/3D`, reduzidas.
 
@@ -27,7 +27,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE
 
 
-## three.js (`three.min.js`)
+## three.js (`vendor/three.min.js`)
 
 [mrdoob/three.js](https://github.com/mrdoob/three.js).
 
@@ -54,9 +54,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## MathJax 3.2.2 (`mathjax/`)
+## MathJax 3.2.2 (`vendor/mathjax/`)
 
-[mathjax/MathJax](https://github.com/mathjax/MathJax), Apache License 2.0. Texto completo: [`mathjax/LICENSE`](../mathjax/LICENSE).
+[mathjax/MathJax](https://github.com/mathjax/MathJax), Apache License 2.0. Texto completo: [`vendor/mathjax/LICENSE`](../vendor/mathjax/LICENSE).
 
 ## Skills (`.claude/skills/`)
 

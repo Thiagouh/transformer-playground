@@ -21,7 +21,7 @@ Não copiamos do Fluent: a letra de 10 px (o nosso mínimo é 12), Segoe UI, os 
 
 ## Tokens
 
-**Ficam só em [`tokens.css`](tokens.css).** O `world.css` usa `var(--…)`; valor solto é reprovado por `node tests/design.js`. Precisa de um valor que não existe? Use o vizinho. Se nenhum servir, acrescente o token aqui e lá, com o motivo.
+**Ficam só em [`tokens.css`](css/tokens.css).** O `world.css` usa `var(--…)`; valor solto é reprovado por `node tests/design.js`. Precisa de um valor que não existe? Use o vizinho. Se nenhum servir, acrescente o token aqui e lá, com o motivo.
 
 | grupo | tokens |
 |---|---|
@@ -74,6 +74,8 @@ Só no grupo “No paper” (`paper.js`): folha clara `#F4F6FB`, tinta `#1B1F2E`
 | componente | regra |
 |---|---|
 | Barra de cima | marca, frase, modos, `i` e `⋯`. A frase ocupa o que sobra; nunca passa por cima dos modos |
+| Seções | lado a lado acima de 1100 px. Até aí, ou no celular deitado, um botão com o nome da seção atual (“Laboratório ▾”) abre a lista das sete, cada uma com uma linha do que tem lá. Nenhuma seção fica escondida no `⋯`. Lista e menu abertos têm fundo cheio (`--painel`): o que está atrás não aparece por baixo do texto |
+| Título da aba | “Seção · Modelo · Transformer 3D”, para achar a aba, o favorito e a entrada do histórico |
 | Barra de baixo | voltar, tocar, avançar, bolinhas, `⌖` (enquadrar), velocidade. Igual no mapa e nas cenas |
 | Cartão da estação (`#card`) | título, texto, analogia, fórmula e “Entrar nesta etapa”, que fica sempre visível |
 | Quadro de texto (`#narr`) | o passo atual de uma cena |

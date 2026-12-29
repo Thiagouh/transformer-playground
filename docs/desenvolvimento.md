@@ -15,7 +15,7 @@ python3 -m http.server 8000
 # depois abra http://localhost:8000
 ```
 
-three.js e MathJax vêm de CDN, com cópia local de reserva (`three.min.js`, `mathjax/`), então também funciona offline.
+three.js e MathJax vêm de CDN, com cópia local de reserva (em `vendor/`), então também funciona offline.
 
 O site público sai do GitHub Pages, direto da raiz da `main`. O arquivo `.nojekyll` faz o Pages servir os arquivos como estão.
 
@@ -51,6 +51,8 @@ Duas bancadas novas no Laboratório: **A lente** (ViT) mostra a aposta depois de
 
 O endereço acompanha a tela: `#vit-mapa-b1-at` abre a atenção do primeiro bloco do ViT, `#mixtral-lab-carga` abre a bancada da fila, `#gpt-historia-3` abre o terceiro passo da história do GPT, `#comparar-vit-swin` abre a comparação. No menu ⋯ há um botão para copiar. A frase e a imagem escolhidas não vão no link.
 
+Uma **página** é um modelo numa seção. Trocar de página cria uma entrada no histórico e muda o título da aba, então voltar e avançar do navegador (e o gesto de voltar do celular) percorrem o site até a tela inicial. Andar por paradas, abas e passos só atualiza o endereço. A regra está em `pagina`, `secaoDe` e `titulo` (`logic.js`); quem aplica é `links.js`.
+
 ## O que tem no GPT
 
 - **Tela inicial:** a proposta do site e um teste rápido de previsão enquanto o modelo treina.
@@ -80,18 +82,54 @@ O mini fica com 30 palavras de propósito: com 4 números por palavra ele não a
 
 ## Arquivos
 
+```text
+index.html      a página, com os scripts na ordem de carga
+css/            tokens.css (escalas e cores) e world.css (componentes)
+js/contas/      redes, treino e regras, sem desenho
+js/palco/       base 3D: cena, câmera, luz, peças
+js/gpt/         telas do GPT
+js/modelos/     os outros onze modelos, histórias e comparação
+js/site/        entrada, barra de cima, endereços, modelo guardado
+vendor/         three.js e MathJax, cópia de reserva
+tests/          testes; navegador.js é a base comum dos testes de tela
+docs/           guias e licenças
+```
+
+São scripts comuns, sem módulos: assim o site abre com dois cliques no `index.html`, sem servidor (o navegador bloqueia módulos em `file://`). Cada arquivo se registra em `W`, e **a ordem no `index.html` importa**. `node tests/estrutura.js` confere a ordem, os caminhos e esta lista.
+
+### `js/contas/`
+
+As contas: redes, treino e regras. Não desenham nada e rodam no Node, por isso têm teste.
+
 | arquivo | o que faz |
 |---|---|
+| `logic.js` | regras da interface sem desenho, com teste (frase válida, quem tem a vez, linhas do mapa) |
 | `engine.js` | forward do Transformer, com o registro de cada etapa |
 | `autograd.js` | autodiferenciação e otimizador (AdamW) para o treino |
 | `vocab.js` | as palavras por grupo e os moldes que montam as frases de treino |
-| `palavras.js` | painel das palavras que o modelo conhece |
 | `model.js` | tamanhos de modelo, vocabulário em uso, frases de treino |
-| `logic.js` | regras da interface sem desenho, com teste (frase válida, quem tem a vez, linhas do mapa) |
+| `nets.js` | redes extras treinadas sob demanda (tradutor, BERT, imagens, assistente…), sem desenho e com teste |
+| `redes.js` | as redes de BERT, 2017, Mixtral, ViT, Swin, DETR e CLIP, sem desenho e com teste |
+| `redes_novas.js` | as redes de SAM, DiT, Whisper e LLaVA, a voz sintética e a imagem comprimida, com o mesmo teste |
+| `figuras.js`, `cenas.js` | figuras e lugares das imagens que os modelos de visão leem ([licença](licencas.md)) |
+
+### `js/palco/`
+
+A base 3D que todos os modelos usam.
+
+| arquivo | o que faz |
+|---|---|
 | `core.js` | cena 3D, câmera, navegação entre cenas |
-| `guarda.js` | guarda no aparelho o modelo já treinado (IndexedDB), para a próxima visita abrir direto |
 | `palco.js` | luz, céu, chão, plataformas, quina dos blocos e brilhos; modo leve para aparelho lento |
 | `frame.js` | enquadramento automático e rótulos 3D sem sobreposição (ver `politica-3d.md`) |
+| `pecas3d.js` | peças 3D dos mapas: matriz, atenção, imagem, barras, placar (`W.P3`) |
+
+### `js/gpt/`
+
+As telas do GPT e as peças que nasceram nelas.
+
+| arquivo | o que faz |
+|---|---|
 | `map.js` | o mapa 3D |
 | `dives.js`, `layers.js` | cenas 3D de cada etapa |
 | `dentro.js` | “por dentro” de um número: receitas e cena |
@@ -99,22 +137,34 @@ O mini fica com 30 palavras de propósito: com 4 números por palavra ele não a
 | `treino.js` | o filme do treino |
 | `lv.js` | páginas 2D de cada camada |
 | `lab.js` | o Laboratório, e a página que o Avançado também usa |
-| `nets.js` | redes extras treinadas sob demanda (tradutor, BERT, imagens, assistente…), sem desenho e com teste |
 | `avancado.js` | os 20 temas do Avançado, a cena 3D do tradutor e a base das cenas por tipo (`cena`) |
 | `tipos3d.js` | GPT, BERT, imagens e especialistas em 3D |
-| `figuras.js`, `cenas.js` | figuras e lugares das imagens que os modelos de visão leem ([licença](licencas.md)) |
-| `redes.js` | as redes de BERT, 2017, Mixtral, ViT, Swin, DETR e CLIP, sem desenho e com teste |
-| `redes_novas.js` | as redes de SAM, DiT, Whisper e LLaVA, a voz sintética e a imagem comprimida, com o mesmo teste |
-| `modelos.js` | troca de modelo, tela de treino e as sete seções genéricas |
-| `pecas3d.js` | peças 3D dos mapas: matriz, atenção, imagem, barras, placar (`W.P3`) |
-| `mod_*.js` | o conteúdo de cada modelo: paradas do mapa, contas, bancadas, temas e dúvidas |
 | `paper.js` | o grupo “No paper”: Figura 1, Figura 2 e Tabela 1. As peças da folha ficam em `W.paper`, para outras figuras |
 | `story.js` | o modo “começo”, do GPT, e quem mostra as histórias dos outros |
+| `faq.js` | dúvidas comuns |
+| `palavras.js` | painel das palavras que o modelo conhece |
+
+### `js/modelos/`
+
+Os outros onze modelos.
+
+| arquivo | o que faz |
+|---|---|
+| `modelos.js` | troca de modelo, tela de treino e as sete seções genéricas |
+| `mod_*.js` | o conteúdo de cada modelo: paradas do mapa, contas, bancadas, temas e dúvidas |
 | `historias.js` | os passos da história de cada um dos outros modelos |
 | `comparar.js` | dois modelos lado a lado |
+
+### `js/site/`
+
+O que liga tudo: entrada, barra, endereços.
+
+| arquivo | o que faz |
+|---|---|
+| `boot.js` | tela inicial, treino e ficha do modelo |
+| `barra.js` | a barra de cima: seções, menu ⋯, 2D ou 3D, explicações |
 | `links.js` | o endereço de cada tela |
-| `faq.js` | dúvidas comuns |
-| `boot.js` | tela inicial e treino |
+| `guarda.js` | guarda no aparelho o modelo já treinado (IndexedDB), para a próxima visita abrir direto |
 
 Para mudar a aparência, leia antes [`DESIGN.md`](../DESIGN.md). Para trabalhar com o Claude, [`CLAUDE.md`](../CLAUDE.md).
 
@@ -122,6 +172,8 @@ Para mudar a aparência, leia antes [`DESIGN.md`](../DESIGN.md). Para trabalhar 
 
 ```bash
 node tests/run.js
+node tests/estrutura.js   # arquivos no lugar, na ordem e no guia
+node tests/navegacao.js   # voltar e avançar do navegador, títulos e seções (aceita --celular)
 node tests/redes.js   # as redes dos outros onze modelos
 node tests/historias.js   # histórias, links e comparação, num navegador (aceita nomes, links e --celular)
 ```

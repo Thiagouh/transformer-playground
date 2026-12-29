@@ -55,7 +55,7 @@ São referência, e as regras deste arquivo, do `DESIGN.md` e de `docs/politica-
 
 ## Onde mexer
 
-A tabela de arquivos está em [`docs/desenvolvimento.md`](docs/desenvolvimento.md). O `README.md` é para quem usa o site: nada de código lá. Regra sem desenho (o que conta como frase, quem tem a vez) vai em `logic.js`, com teste. Rede nova do Avançado vai em `nets.js`, com teste; o desenho dela, em `avancado.js`. Ela só treina quando o tema abre, em pedaços de 30 ms (`job`), e para se a pessoa sai.
+As pastas e a tabela de arquivos estão em [`docs/desenvolvimento.md`](docs/desenvolvimento.md): `js/contas` (sem desenho), `js/palco` (base 3D), `js/gpt`, `js/modelos` e `js/site`. Na raiz só fica o `index.html`. Arquivo novo entra na pasta do seu papel, no `index.html` e na tabela; `node tests/estrutura.js` cobra os três. Teste de tela novo usa `tests/navegador.js`. Seção nova: `SECOES` em `logic.js` e um botão no `#topnav`; a versão de tela estreita vem junto. O `README.md` é para quem usa o site: nada de código lá. Regra sem desenho (o que conta como frase, quem tem a vez) vai em `logic.js`, com teste. Rede nova do Avançado vai em `nets.js`, com teste; o desenho dela, em `avancado.js`. Ela só treina quando o tema abre, em pedaços de 30 ms (`job`), e para se a pessoa sai.
 
 Cena 3D de um tipo de Transformer vai em `tipos3d.js`, com `cena(nome, rede, …)`: ela treina a rede em pedaços na chegada. Luz, chão e materiais ficam em `palco.js` (regras 16 a 20 da política 3D). Animação de conta usa `W.anim`, nunca `performance.now()` próprio, e anuncia as etapas com `W.fase` e `W.conta`. No mapa do GPT, a ordem e a frase de cada parada ficam em `etapas` (`map.js`); quem não é uma etapa de `dives.js` usa a linha do tempo por `W.linha`. Número clicável abre `W.inspect(W.R.…)`; receita nova precisa de `at` (a tabela onde o número mora) e `src` (de onde vem cada ingrediente).
 
@@ -63,7 +63,7 @@ Os outros onze modelos: a rede vai em `redes.js` ou, para SAM, DiT, Whisper e LL
 
 História de um modelo: `W.HISTORIAS.<id>` em `historias.js`, com até seis passos; o último vem de `fim(…)`. Desenhe na folha de 1100 (computador) ou 520 (celular), com até umas 400 de altura, e use só números de `W.mctx()`. O texto não pode supor a entrada: a pessoa troca a foto ou a frase no primeiro passo. O modelo precisa da chave `outra(S)`. Não ponha um svg dentro do svg para recortar imagem: ele estraga a medida da folha (use `recorte`).
 
-Par novo na comparação: uma entrada em `PARES` (`comparar.js`), com o endereço da parada em cada modelo. Endereços vêm do `id` da parada, da aba e da dúvida (`links.js`): mudar um `id` quebra links já enviados para a turma.
+Par novo na comparação: uma entrada em `PARES` (`comparar.js`), com o endereço da parada em cada modelo. Endereços vêm do `id` da parada, da aba e da dúvida (`links.js`): mudar um `id` quebra links já enviados para a turma. Trocar de modelo ou de seção entra no histórico do navegador; parada, aba e passo, não (`pagina`, em `logic.js`).
 
 As imagens dos modelos de visão são cenas montadas: figura (`figuras.js`, Fluent Emoji, licença MIT) sobre um lugar pintado por fórmula (`cenas.js`). A rede lê 32 × 32 pontos; `P.img` e `B.img` desenham a mesma receita com mais pontos quando o array tem `.foto`. Mudou uma figura ou um lugar, rode `tests/redes.js vit swin detr sam dit clip llava`: o acerto muda.
 
@@ -93,6 +93,8 @@ Erros que já aconteceram, para não repetir:
 
 ```bash
 node tests/run.js                                                    # contas e lógica
+node tests/estrutura.js                                              # arquivos no lugar, na ordem de carga e no guia
+node tests/navegacao.js                                              # voltar e avançar do navegador, título de cada página, seções no celular (aceita --celular)
 node tests/design.js                                                 # tokens, contraste e cores iguais às do 3D
 node tests/ritmo.js                                                  # movimento da interface: legível no primeiro quadro, curto, some com movimento reduzido
 node tests/redes.js                                                  # redes dos outros modelos (aceita nomes, para dividir)
@@ -115,5 +117,5 @@ Olhe também as imagens em `tests/telas/`: o teste não sabe se a cena está vaz
 
 ## Publicar
 
-- Só no artifact “Transformer 3D”, que é privado e continua privado. Vão `index.html`, `tokens.css`, `world.css` e os `.js` do site (`figuras.js` e `cenas.js` também). `three.min.js`, `mathjax/`, `tests/` e `docs/` ficam só no repositório.
+- Só no artifact “Transformer 3D”, que é privado e continua privado. Vão `index.html`, `css/` e `js/`, com as mesmas pastas. `vendor/`, `tests/` e `docs/` ficam só no repositório.
 - No GitHub: branch nova e PR. O Thiago passou o merge para o Claude em 2026-12-22: junte depois de os testes passarem e de olhar as imagens.
