@@ -9,8 +9,8 @@
   const melhores = p => range(4).sort((a, b) => p[b] - p[a]).map(i => [CL[i], p[i]]), nuvem = net => { if (net.nv) return net.nv; const q = E.mulberry32(8), L = range(64).map(i => { const r = net.ve(R.fotoVit(i % 4, q)); return { k: i % 4, v: [r.bl[0].out, r.bl[1].out, r.h].map(t => R.linha(t, 0)) }; }); return (net.nv = L); };
 
   W.novoModelo('vit', {
-    nome: 'ViT', ano: 2020, fam: 'imagem', cor: COR, faz: 'lê a imagem como uma frase', treinando: 'Aprendendo a reconhecer quatro bichos', cabecas: 2, S: { k: 0, s: 5, g: gera(0, 5), sel: 0, h: 0, fora: [] },
-    cria: () => R.vit(), dados: (net, S) => net.ve(S.g), outra: S => outra(S, (S.k + 1 + S.s % 3) % 4),
+    nome: 'ViT', ano: 2020, fam: 'imagem', cor: COR, faz: 'lê a imagem como uma frase', treinando: 'Aprendendo a reconhecer quatro bichos', cabecas: 2, S: { k: 0, s: 5, g: gera(0, 5), sel: 0, h: 0, fora: [], ord: [6, 13, 2, 9, 15, 0, 11, 4, 8, 3, 14, 5, 1, 10, 7, 12] },
+    retalho: c => ({ px: c.S.g, np: 4, de: n => NM.indexOf(n) - 1 }), cria: () => R.vit(), dados: (net, S) => net.ve(S.g), outra: S => outra(S, (S.k + 1 + S.s % 3) % 4),
     chips(ch, c, secao) { CL.forEach((n, k) => chip(ch, n, () => outra(c.S, k), c.S.k === k, CC[k])); chip(ch, 'outra imagem', () => outra(c.S)); if (secao === 'mapa' && c.S.sel) chip(ch, 'seguir o [CLS]', () => W.muda({ sel: 0 }), false, AMA); },
 
     mapa(c) {
@@ -46,7 +46,7 @@
       const EX = range(4).map(k => gera(k, 40 + k));
       return [{ nome: 'Aprendendo a reconhecer', sub: 'imagens fora do treino', txt: 'Quatro imagens e o palpite para cada uma. Verde é acerto, vermelho é erro.', tex: '\\text{erro} = -\\ln P(\\text{classe certa})', pecas: net => EX.map((g, k) => { const p = net.ve(g).probs, j = R.argmax(p); return P.cartao(g, [[CL[k], CC[k]], [j === k ? `certo · ${pct(p[k])}` : `✗ ${CL[j]}`, j === k ? OK : RUIM]]); }) },
         { nome: 'Onde ele olha', sub: 'do [CLS] até os pedaços', faq: 'vit-olha', txt: 'O rosa mostra de quais pedaços o [CLS] tirou a informação, seguindo a atenção pelos dois blocos. No começo é quase tudo igual.', pecas: net => EX.map((g, k) => P.cartao(g, [[CL[k], CC[k]]], { corte: 8, calor: net.trilha(net.ve(g)) })) },
-        { nome: 'Os pesos mudando', sub: 'filtros e posições', txt: 'À esquerda, 16 das 192 linhas da tabela que transforma um pedaço em vetor. À direita, os vetores de posição.', tex: 'w \\leftarrow w - \\eta\\,\\frac{\\partial\\,\\text{erro}}{\\partial w}', pecas: net => [P.mat(R.arr(net.We).slice(0, 16), { nome: 'W_E', um: 'peso', R: 0.4 }), P.mat(R.arr(net.P), { nome: 'posições', nomes: NM, um: 'peso', R: 0.8 })] }];
+        { nome: 'Os pesos mudando', sub: 'filtros e posições', txt: 'W_E tem 192 linhas e transforma um pedaço em vetor; aparecem 16. A outra tabela guarda os vetores de posição.', tex: 'w \\leftarrow w - \\eta\\,\\frac{\\partial\\,\\text{erro}}{\\partial w}', pecas: net => [P.mat(R.arr(net.We).slice(0, 16), { nome: 'W_E', um: 'peso', R: 0.4 }), P.mat(R.arr(net.P), { nome: 'posições', nomes: NM, um: 'peso', R: 0.8 })] }];
     },
 
     lab: {

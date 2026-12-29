@@ -27,10 +27,10 @@
       const it = P.itens[P.alvo]; if (!it) { dica.hidden = true; return; }
       const [reg, nome, txt, viz] = dica.children, n = P.itens.length, k = P.alvo, f = frase(it.texto());
       reg.textContent = [it.reg, `${k + 1} de ${n}`, k === P.cur ? 'você está aqui' : ''].filter(Boolean).join(' · ');
-      nome.textContent = it.nome || `Passo ${k + 1}`; nome.style.color = it.cor;
-      txt.textContent = it.nome && f.startsWith(it.nome) ? frase(it.texto().slice(f.length)) : f;
+      W.poeTexto(nome, it.nome || `Passo ${k + 1}`); nome.style.color = it.cor;
+      W.poeTexto(txt, it.nome && f.startsWith(it.nome) ? frase(it.texto().slice(f.length)) : f);
       const [a, d] = viz.children, va = P.itens[k - 1], vd = P.itens[k + 1]; viz.hidden = !it.nome;
-      a.textContent = va && va.nome ? '‹ ' + va.nome : ''; d.textContent = vd && vd.nome ? vd.nome + ' ›' : '';
+      W.poeTexto(a, va && va.nome ? '‹ ' + va.nome : ''); W.poeTexto(d, vd && vd.nome ? vd.nome + ' ›' : '');
       dica.hidden = false;
       const r = host.getBoundingClientRect(), w = dica.offsetWidth, c = r.left + host.clientLeft + (W.calm() ? P.meio[k] : P.x);
       dica.style.left = Math.max(8, Math.min(innerWidth - w - 8, c - w / 2)) + 'px'; dica.style.bottom = innerHeight - (aberta() ? host : host.closest('.nav') || host).getBoundingClientRect().top + 8 + 'px';

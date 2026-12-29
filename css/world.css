@@ -7,6 +7,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--fundo);color:var
 #world{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 .mono,pre,.formula,#sent{font-family:var(--f-num)}
 button{font:inherit;color:inherit}
+sub{font-size:.72em;line-height:0;vertical-align:-.28em}
 
 .hud{position:fixed;z-index:3;display:flex;align-items:center;gap:var(--e-10)}
 .tl{top:16px;left:var(--margem)}
@@ -639,7 +640,7 @@ html.mobile #topbar #sent,html.mobile #sent{font-size:var(--t-corpo)} /* evita o
 #badge{left:auto;right:var(--margem);text-align:right}
 #dnote{left:var(--margem)}#dnote[hidden]{display:none}
 .hud.br.hint{display:none}
-@media (min-width:1700px){.hud.br.hint{display:block;bottom:40px;max-width:calc(50vw - 330px);text-align:right;font-size:var(--t-legenda);color:var(--legenda)}}
+@media (min-width:1700px){.hud.br.hint{display:block;bottom:56px;max-width:calc(50vw - 330px);text-align:right;font-size:var(--t-legenda);color:var(--legenda)}}
 @media (max-width:1100px){#legend,#badge,#dnote{display:none}}
 #insetbox{width:min(300px,30vw);height:min(236px,33vh)}
 @media (min-width:1700px){#insetbox{width:360px;height:300px}}

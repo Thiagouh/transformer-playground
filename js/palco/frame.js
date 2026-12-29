@@ -123,7 +123,7 @@
       const k = flat ? h / (cam.top - cam.bottom) : h / (2 * Math.tan(cam.fov * Math.PI / 360) * d); v.project(cam);
       const W2 = s3.x * k, H2 = s3.y * k, x = (v.x + 1) / 2 * w - u.c0.x * W2, y = (1 - v.y) / 2 * h - (1 - u.c0.y) * H2;
       if (x > w || y > h || x + W2 < 0 || y + H2 < 0) return;
-      live.push({ o, x: x + W2 * 0.04, y: y + H2 * 0.17, w: W2 * 0.92, h: H2 * 0.66, p: (u.pri || 0) * 1000 + H2 - (u.dx || u.dy ? 1 : 0) });
+      live.push({ o, x: x + W2 * 0.04, y: y + H2 * (u.cheio ? 0.02 : 0.17), w: W2 * 0.92, h: H2 * (u.cheio ? 0.96 : 0.66), p: (u.pri || 0) * 1000 + H2 - (u.dx || u.dy ? 1 : 0) });
     });
     live.sort((a, b) => b.p - a.p); const used = [];
     live.forEach(l => {

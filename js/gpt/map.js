@@ -224,11 +224,13 @@
     // Probabilidades
     const p = tr.probs[last], best = order[0];
     x += 4; const pr = add({ name: 'Próximo token', color: COL.prob, text: `O softmax transforma os logits em probabilidades que somam 1. Escolhendo a mais provável (greedy), o modelo prevê “${V[best]}”. Clique no rótulo para acrescentá-lo à frase e rodar tudo de novo.`, formula: 'p = softmax(z) = e^z / Σ e^z', dims: `1×${nV}`, lab: 'geracao', wide: true });
+    // só as 12 mais prováveis: com 30 numa fila, quase todas eram placas sem altura, e a segunda sumia atrás da primeira
+    const tp = tops.filter(k => order.indexOf(k) < 12), vao = tp.length > 12 ? 0.62 : 1.05, bp = k => (tp.indexOf(k) - (tp.length - 1) / 2) * vao;
     const ssum = z.reduce((a, v) => a + Math.exp(v - z[best]), 0);
-    tops.forEach(k => { const v = p[k], hgt = Math.max(0.03, v * 5); addCube(pr, `Pb:0:${k}`, [0, hgt / 2 - 0.9, bz(k)], v, 1, () => `p(“${V[k]}”) = e^z / Σ e^z = e^(${fmt(z[k], 2)}) / Σ = ${fmt(Math.exp(z[k] - z[best]) / ssum, 4)} = ${fmt(v * 100, 1)}%`, { color: k === best ? new T3.Color('#FDF2F8') : DARK.clone().lerp(new T3.Color(COL.prob), 0.3 + 0.7 * Math.sqrt(v)), scale: [0.8, hgt / 0.62, 0.8] }); flow(pr, lg, `Z:0:${k}`, `Pb:0:${k}`, 0.5); });
-    order.slice(1, 4).forEach(k => { const l2 = label(`${V[k]} ${fmt(p[k] * 100, 0)}%`, { size: 0.3, mono: true, color: '#F9A8D4' }); l2.position.set(0, p[k] * 5 - 0.4, bz(k)); pr.group.add(l2); pr.labels.push(l2); l2.userData.resposta = true; });
-    const win = label(`+ ${V[best]}  ${fmt(p[best] * 100, 0)}%`, { size: 0.8, mono: true, color: '#0B1020', bg: '#F472B6', weight: 700 }); win.position.set(0, p[best] * 5 - 0.2, bz(best)); Object.assign(win.userData, { tip: `acrescentar “${V[best]}” à frase`, onClick: () => appendToken(V[best]), pri: 2, resposta: true }); W.pickables.push(win); pr.group.add(win); pr.labels.push(win); pr.win = win;
-    platform(pr, 3, COL.prob); title(pr, 'Próximo token', pouco ? `as ${tops.length} mais prováveis, de ${nV} palavras` : 'softmax sobre o vocabulário', COL.prob, 4.6);
+    tp.forEach(k => { const v = p[k], hgt = Math.max(0.03, v * 5); addCube(pr, `Pb:0:${k}`, [0, hgt / 2 - 0.9, bp(k)], v, 1, () => `p(“${V[k]}”) = e^z / Σ e^z = e^(${fmt(z[k], 2)}) / Σ = ${fmt(Math.exp(z[k] - z[best]) / ssum, 4)} = ${fmt(v * 100, 1)}%`, { color: k === best ? new T3.Color('#FDF2F8') : DARK.clone().lerp(new T3.Color(COL.prob), 0.3 + 0.7 * Math.sqrt(v)), scale: [0.8, hgt / 0.62, 0.8] }); flow(pr, lg, `Z:0:${k}`, `Pb:0:${k}`, 0.5); });
+    order.slice(1, 4).forEach(k => { const l2 = label(`${V[k]} ${fmt(p[k] * 100, 0)}%`, { size: 0.5, mono: true, color: '#F9A8D4', bg: 'rgba(11,17,36,.86)', depthTest: false }); l2.position.set(0, p[k] * 5 - 0.45, bp(k)); l2.userData.pri = 1; pr.group.add(l2); pr.labels.push(l2); l2.userData.resposta = true; });
+    const win = label(`+ ${V[best]}  ${fmt(p[best] * 100, 0)}%`, { size: 0.8, mono: true, color: '#0B1020', bg: '#F472B6', weight: 700 }); win.position.set(0, p[best] * 5 - 0.2, bp(best)); Object.assign(win.userData, { tip: `acrescentar “${V[best]}” à frase`, onClick: () => appendToken(V[best]), pri: 2, resposta: true }); W.pickables.push(win); pr.group.add(win); pr.labels.push(win); pr.win = win;
+    platform(pr, 3, COL.prob); title(pr, 'Próximo token', pouco ? `as ${tp.length} mais prováveis, de ${nV} palavras` : 'softmax sobre o vocabulário', COL.prob, 4.6);
 
     // estradas residuais (caminho laranja por cima de cada sub-camada)
     S.stations.forEach(st => { if (!st.highway) return; const [a, b] = st.highway, yh = 4.1, g = new T3.Group();
@@ -513,10 +515,10 @@
   const pontos = () => W.passos('#dots', S.stations.map((st, k) => ({ nome: st.name, reg: REG[regionOf(st, k)], cor: st.color, sep: k > 0 && regionOf(st, k) !== regionOf(S.stations[k - 1], k - 1), texto: () => st.text })), S.cur, k => goBy(k, k === S.cur + 1));
   function renderHud() {
     const st = S.stations[S.cur]; W.updateBack();
-    $('#stname').textContent = S.cur === -1 ? (W.narrowPortrait ? 'Toque em ▶ ou numa estação' : 'Visão geral · aperte ▶ ou clique numa estação') : st.name;
+    W.poeTexto($('#stname'), S.cur === -1 ? (W.narrowPortrait ? 'Toque em ▶ ou numa estação' : 'Visão geral · aperte ▶ ou clique numa estação') : st.name);
     $('#streg').textContent = S.cur === -1 ? '' : REG[regionOf(st, S.cur)];
     $('#stnum').textContent = S.cur === -1 ? '' : `${S.cur + 1}/${S.stations.length}`;
-    const nx = S.stations[S.cur + 1]; $('#stnext').textContent = nx ? `próxima → ${nx.name}` : 'fim: a palavra foi escolhida';
+    const nx = S.stations[S.cur + 1]; W.poeTexto($('#stnext'), nx ? `próxima → ${nx.name}` : 'fim: a palavra foi escolhida');
     updateInset();
     W.playIcon($('#play'), S.playing, 'Percorrer o mapa');
     pontos();
@@ -525,8 +527,8 @@
     if (!W.S.explain || S.cur < 0) { card.hidden = true; S.lido = null; return; }
     card.hidden = false;
     $('#ck').textContent = st.block != null ? `Bloco ${st.block + 1}` : (S.cur < 5 ? 'Entrada' : 'Saída');
-    $('#ct').textContent = st.name; $('#ct').style.color = st.color;
-    $('#cx').textContent = st.text; W.tex($('#cf'), st.tex || ''); $('#cd').textContent = st.dims;
+    W.poeTexto($('#ct'), st.name); $('#ct').style.color = st.color;
+    W.poeTexto($('#cx'), st.text); W.tex($('#cf'), st.tex || ''); $('#cd').textContent = st.dims;
     { const fq = /Q, K, V|Atenção|Mistura|W_O/.test(st.name) ? 'qkv' : /Residual/.test(st.name) ? 'residual' : null; $('#cfaq').innerHTML = fq && W.faqPill ? W.faqPill(fq) : ''; }
     $('#cpar').innerHTML = `<b>${st.params ? st.params.toLocaleString('pt-BR') : 0}</b> parâmetros nesta etapa${st.params ? '' : ' (só faz contas com o que já existe)'} · acumulado <b>${st.acc.toLocaleString('pt-BR')}</b> de ${S.totalParams.toLocaleString('pt-BR')}<i style="width:${100 * st.acc / S.totalParams}%"></i>`;
     $('#cpar').title = 'Parâmetros = números aprendidos no treino. Eles não dependem do tamanho da frase: a frase muda só o tamanho das ativações (T × d).';

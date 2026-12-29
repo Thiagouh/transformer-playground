@@ -10,7 +10,9 @@
   /* ---------- utilidades ---------- */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   function el(tag, a = {}, p) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
-  function tx(p, s, x, y, o = {}) { const t = el('text', { x, y, 'text-anchor': o.anchor || 'middle', 'dominant-baseline': 'middle', fill: o.fill || '#C9D3F5', 'font-size': o.size || 13, 'font-weight': o.weight || 500, 'font-family': o.mono ? 'JetBrains Mono, monospace' : 'Inter, sans-serif' }, p); t.textContent = s; if (o.op != null) t.setAttribute('opacity', o.op); return t; }
+  // índice de verdade em “W_Q”: menor e mais baixo
+  function escreve(t, s) { const L = W.L.indices(s); if (L.length < 2) { t.textContent = s; return; } let d = 0; L.forEach(([q, baixo]) => { const e = el('tspan', {}, t); if (baixo) e.setAttribute('font-size', '70%'); if (d || baixo) e.setAttribute('dy', baixo ? '0.32em' : '-0.22em'); d = baixo; e.textContent = q; }); }
+  function tx(p, s, x, y, o = {}) { const t = el('text', { x, y, 'text-anchor': o.anchor || 'middle', 'dominant-baseline': 'middle', fill: o.fill || '#C9D3F5', 'font-size': o.size || 13, 'font-weight': o.weight || 500, 'font-family': o.mono ? 'JetBrains Mono, monospace' : 'Inter, sans-serif' }, p); escreve(t, s); if (o.op != null) t.setAttribute('opacity', o.op); return t; }
   function arrowDefs(svg) { const d = el('defs', {}, svg); ['#5A6488', '#22D3EE', '#F472B6', '#FB923C', '#A3E635', '#C4B5FD', '#FACC15', '#60A5FA'].forEach(c => { const m = el('marker', { id: 'la' + c.slice(1), viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto' }, d); el('path', { d: 'M0 0 L10 5 L0 10 z', fill: c }, m); }); }
   const arr = (p, x0, y0, x1, y1, c = '#5A6488', w = 2) => el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: c, 'stroke-width': w, 'marker-end': `url(#la${c.slice(1)})` }, p);
   const curve = (p, x0, y0, x1, y1, c = '#5A6488', w = 2) => el('path', { d: `M ${x0} ${y0} C ${(x0 + x1) / 2} ${y0}, ${(x0 + x1) / 2} ${y1}, ${x1} ${y1}`, stroke: c, 'stroke-width': w, fill: 'none', 'marker-end': `url(#la${c.slice(1)})` }, p);
@@ -509,7 +511,7 @@
         svg.setAttribute('viewBox', `${crop.l} 0 ${crop.r - crop.l} ${Math.max(240, Math.ceil(crop.b))}`); svg.style.minWidth = '';
       } else { svg.setAttribute('viewBox', `0 0 ${SW} ${Math.max(240, Math.ceil(bb.y + bb.height + 18))}`); svg.style.minWidth = ''; }
     } catch (e) { /* ok */ }
-    $('#lvtext').textContent = (k.hint || k.texts[0])(c);
+    W.poeTexto($('#lvtext'), (k.hint || k.texts[0])(c));
     const tx2 = $('#lvtex'); tx2.hidden = false; W.tex(tx2, k.tex(c));
     syncSteps(); if (k.tlabels && !k.temp) $('#lvtlab').textContent = '';
   }
@@ -547,8 +549,8 @@
     const k = K[O.kind], c = ctx();
     $('#lvpage').style.setProperty('--lc', k.col);
     $('#lvkick').textContent = (O.st != null && W.mapState && W.mapState.stations[O.st]) ? `estação ${O.st + 1} de ${W.mapState.stations.length}` : 'camada';
-    $('#lvtitle').textContent = k.title(c);
-    $('#lvq').textContent = k.q; $('#lvwhy').textContent = k.why;
+    W.poeTexto($('#lvtitle'), k.title(c));
+    W.poeTexto($('#lvq'), k.q); W.poeTexto($('#lvwhy'), k.why);
     $('#lvtoks').innerHTML = '<span>palavra:</span>' + c.words.map((w, j) => `<button class="${j === tok ? 'on' : ''}" aria-pressed="${j === tok}" data-j="${j}">${esc(w)}</button>`).join('');
     $('#lvtoks').querySelectorAll('button').forEach(b => { b.onclick = () => { tok = +b.dataset.j; drawStage(); syncChips(); }; });
     $('#lvheadsel').innerHTML = k.heads ? '<span>cabeça:</span>' + c.L.heads.map((_, h) => `<button class="${h === headSel ? 'on' : ''}" aria-pressed="${h === headSel}" aria-label="cabeça ${h + 1}" data-h="${h}">${h + 1}</button>`).join('') : '';
