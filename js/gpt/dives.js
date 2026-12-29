@@ -77,6 +77,8 @@
       },
       onExplain() { if (D && def.onExplain) def.onExplain(); requestAnimationFrame(() => W.refit(500)); },
       refit: ms => frame(ms),
+      // pedido da pessoa (⌖): voa sempre. O refit não serve: ele pula as Camadas (selfFrame) e compara com o último voo, não com onde a câmera está agora
+      recenter() { if (!D) return; if (def.selfFrame) W.fly(def.view(ctxFull()), 600); else { D.framed = false; frame(600); } },
     };
   }
   function stepsOf() { return typeof D.def.steps === 'function' ? D.def.steps(ctxFull()) : D.def.steps; }

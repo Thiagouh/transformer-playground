@@ -102,6 +102,7 @@ node tests/troca.js                                                  # troca de 
 node tests/voltar.js                                                 # voltar leva ao lugar de onde a pessoa veio (aceita --celular)
 node tests/historias.js                                              # histórias, link direto e comparação (aceita nomes, links e --celular)
 node tests/mapa.js                                                   # setas, pontos e cliques no mapa levam a câmera (aceita --celular e nomes)
+node tests/enquadrar.js                                              # o botão ⌖ devolve o quadro depois de mover a câmera (aceita --celular e nomes)
 node tests/tempo.js                                                  # linha do tempo da conta: pausar, voltar e adiantar dão o quadro certo (aceita nomes)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera
 node tests/celular.js                                                # toques no celular, tabela inteira, modelo guardado

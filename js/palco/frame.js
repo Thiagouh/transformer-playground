@@ -85,7 +85,10 @@
   W.refit = (ms = 500) => { if (W.cur && W.cur.refit && !W.C.touched) W.cur.refit(ms); };
   W.recenter = () => { W.C.touched = false; if (W.cur && W.cur.recenter) W.cur.recenter(); else W.refit(600); };
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => W.refit(300), 200); });
-  document.querySelectorAll('.recenter').forEach(b => { b.onclick = () => W.recenter(); });
+  document.querySelectorAll('.recenter').forEach(b => { b.onclick = () => {
+    W.recenter(); // com a cena já enquadrada nada anda na tela: o anel confirma que o clique valeu
+    b.animate([{ boxShadow: '0 0 0 0 var(--acao)' }, { boxShadow: '0 0 0 8px transparent' }], { duration: W.calm() ? 1 : 240, easing: 'ease-out' });
+  }; });
 
   /* ---------- nota de rodapé da cena (projeção usada, escala): texto da página, não um objeto 3D ---------- */
   W.note = t => { const e = $('#dnote'); e.textContent = t || ''; e.hidden = !t; };
