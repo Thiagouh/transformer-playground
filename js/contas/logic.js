@@ -147,5 +147,15 @@
     return { par, passos, esp, chega, cap: caps };
   }
 
-  return { elos, SECOES, secaoDe, pagina, titulo, espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, wrapText, paramCount };
+  /* A lente da barra de passos. d: distância até o ponteiro (com sinal); lado: quanto sobra da barra daquele lado.
+     Devolve o deslocamento e o aumento. Quem está perto se afasta, o resto se junta um pouco, a ponta não sai do lugar e a ordem nunca muda. */
+  function lente(d, lado, larg, zoom) {
+    if (lado <= 0) return { d: 0, s: 1 };
+    const a = Math.min(Math.abs(d), lado), wT = larg * Math.tanh(lado / larg); let c = (lado - zoom * wT) / (lado - wT), m = zoom;
+    if (!(c >= 0.5)) { c = 0.5; m = (lado + wT) / (2 * wT); } // perto da ponta há menos espaço: aumenta menos
+    const h = c * a + (m - c) * larg * Math.tanh(a / larg);
+    return { d: Math.sign(d) * (h - a), s: c + (m - c) / Math.cosh(a / larg) ** 2 };
+  }
+
+  return { elos, SECOES, secaoDe, pagina, titulo, espalha, vale, wheelKind, pickRows, place, filmSteps, turn, sentence, domino, dominoFit, lente, wrapText, paramCount };
 });

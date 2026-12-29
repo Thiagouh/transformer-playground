@@ -18,8 +18,8 @@ Site didático de um Transformer treinado no navegador. HTML, CSS e JS puros: **
 | Revisar foco, teclado, rótulos, contraste, formulários | `web-design-guidelines` |
 | Dúvida pontual de paleta, tipografia ou padrão de UX | `ui-ux-pro-max`, só consulta: quem decide é o `DESIGN.md` |
 | Botão, painel, menu, detalhe de acabamento | `emil-design-eng` |
-| Criar ou revisar animação e movimento de câmera | `review-animations` |
-| Algo pode ser clicado no meio de uma animação ou do treino | `interrupt-ui` |
+| Criar ou revisar animação e movimento de câmera | `improve-animations` (`review`), que já vem no repositório |
+| Algo pode ser clicado no meio de uma animação ou do treino | `improve-animations` (`interrupt`) |
 | Tela nova, ou mudança em como a frase e o modelo aparecem | `break-ui` |
 | Fonte, fórmula ou número que chega depois e empurra o resto | `fix-layout-shift` |
 | Passada final antes de publicar | `impeccable` (polish) |
@@ -31,13 +31,13 @@ Versões usadas até aqui (leia o `SKILL.md` no commit; preserve as licenças; n
 - `impeccable`: github.com/pbakaus/impeccable @ `e27f603ee6259fd7a7bc1429b9006a1bb3f16bca`, `.claude/skills/impeccable`
 - `web-design-guidelines`: github.com/vercel-labs/agent-skills @ `18e8440f8e9eebe072fe1617bf19af957e942a97`, `skills/web-design-guidelines`
 - `ui-ux-pro-max`: github.com/nextlevelbuilder/ui-ux-pro-max-skill @ `babcba7506f82f64221d38b2899698dcd046bced`, `.claude/skills/ui-ux-pro-max`
-- as cinco do Emil: github.com/emilkowalski/skills @ `82d613b20ae1ef6e8c1951232d8f8edabf784f95`, `skills/`
+- `emil-design-eng`, `break-ui` e `fix-layout-shift` (as outras duas do Emil, `review-animations` e `interrupt-ui`, viraram modos de `improve-animations`): github.com/emilkowalski/skills @ `82d613b20ae1ef6e8c1951232d8f8edabf784f95`, `skills/`
 
 O detector do `impeccable` acusa borda lateral colorida, texto em degradê, brilho e as fontes Inter e Space Grotesk. **São a identidade do site: ignore.**
 
 ## Skills que já vêm no repositório
 
-Dez, em `.claude/skills/` (pedido do Thiago, 2026-12-26). Aparecem nas sessões que abrem este repositório; leia só a que a tarefa pede. Origem, commits e hashes: `.claude/skills/FONTES.json`.
+Catorze, em `.claude/skills/` (pedidos do Thiago, 2026-12-26 e 2026-12-29). Aparecem nas sessões que abrem este repositório; leia só a que a tarefa pede. Origem, commits e hashes: `.claude/skills/FONTES.json`.
 
 | skill | quando |
 |---|---|
@@ -49,9 +49,15 @@ Dez, em `.claude/skills/` (pedido do Thiago, 2026-12-26). Aparecem nas sessões 
 | `project-design-systems` | Tokens, `DESIGN.md`, consistência entre telas |
 | `visual-engineering-toolkit` | Avaliar se uma biblioteca vale a pena |
 | `chart-animation`, `animated-infographic` | Número que conta, barra que cresce, revelação em sequência |
+| `cognitive-walkthrough` | Percorrer uma tarefa como aluno que nunca viu o site e achar onde ele trava |
+| `make-interfaces-feel-better` | Acabamento: passar o mouse, clicar, foco, texto que pula, ícone, número que muda |
+| `improve-animations` | Animação que já existe: revisar (`review`), pulo ao interromper (`interrupt`), quadro perdido (`performance`) |
+| `learn-taste` | Transformar as correções do Thiago em regras no `DESIGN.md` |
 | `javascript-animation` | Filme em canvas 2D, para divulgação; não para as telas do site |
 
 São referência, e as regras deste arquivo, do `DESIGN.md` e de `docs/politica-3d.md` vencem. Muitos exemplos usam GSAP, React, Remotion ou Three.js por CDN: aproveite a técnica com o que o site já tem, sem instalar nada. Leia um script delas antes de rodar. Os pacotes `iart-*` citam uma pasta `scripts/` que não veio; a mesma está em `animation-principles/scripts/`. `javascript-animation` cita a skill `soundtrack`, que não faz parte do conjunto.
+
+Limites das quatro de 2026-12-29: `improve-animations` foi feita para aplicativo de uso diário e manda cortar movimento em gráficos; aqui a animação que explica uma conta é o conteúdo, então use `remove` só em enfeite. Ela e a `make-interfaces-feel-better` trazem valores próprios de duração e escala: valem os do `DESIGN.md`. `learn-taste` só roda sozinha se o Thiago digitar `/learn-taste`; quando ele pedir com outras palavras, leia o `SKILL.md` e siga. Ela propõe as regras e espera o sim dele.
 
 ## Onde mexer
 
@@ -73,7 +79,7 @@ Modelo novo: `fam` tem de existir em `FAM` (`modelos.js`), que decide a coluna d
 
 Atenção no mapa é em paralelo (pedido do Thiago, 2026-12-29): os blocos ficam em série e a parada se abre em `pistas`, uma por cabeça, com o número real de cabeças da rede. `pecas` é o que todas recebem; as paradas seguidas com a mesma `zona` ficam no mesmo trecho aberto, e a parada de soma mostra as cabeças coladas (`P.coladas`). Uma linha só por cabeça, na cor dela do começo ao fim, reta entre paradas da mesma zona e sem cruzar outra; o nó branco marca onde se separam e onde se juntam. Dentro da pista, o brilho da atenção usa a cor da cabeça (`D.corA`), e quem olha vai na própria pista, não no meio delas. A parada tem de caber de perto, com o “entrar” legível: tabela com muitas colunas fica estreita (`fina`), não comprida. Nunca mostre só a cabeça escolhida: o botão “seguir cabeça” põe uma em destaque e decide qual abre em Camadas. De longe, as tabelas são uma caixa pintada (`chapa`, em `pecas3d.js`): blocos de verdade só na parada aberta.
 
-No mapa, cada `mapa()` devolve `tropas` (quem anda junto pelo caminho, uma por faixa) e a parada pode ter `nota`. O “entrar ▸” aparece sozinho em toda parada com `cap`.
+No mapa, cada `mapa()` devolve `tropas` (quem anda junto pelo caminho, uma por faixa) e a parada pode ter `nota`. O “entrar ▸” aparece sozinho em toda parada com `cap`. Texto não manda usar um botão que está longe: ponha a ação no próprio painel, com `pede: { label, fn }`.
 
 No celular (`W.celular`, em pé ou deitado) as contas das Camadas mostram só um pedaço de cada tabela: crie a matriz com `O.mv` e corte com `O.corta`; o toque que abre a tabela inteira vem junto. Os botões de cima ficam numa fileira só, e a dúvida e o botão principal moram na linha do título (`cabecalho` em `dives.js`). O modelo treinado fica guardado no aparelho (`guarda.js`), com uma digital tirada do primeiro passo do treino: mudou a rede, ela muda sozinha.
 
@@ -88,6 +94,7 @@ Erros que já aconteceram, para não repetir:
 - Erro do modelo medido só na vitrine (`M.corpus()`): no médio e no grande ela é uma parte mínima do treino, e o fundo do vale sai do lugar. Para curva de erro, use `W.L.espalha(M.treino(), 512)`, em fatias. E o ponto fica onde o treino o deixou: nunca empurre para o fundo.
 - Número mostrado como um cubo sozinho com o valor em cima: não explica nada. Mostre a tabela dele, a posição numa régua e o que o formou.
 - `setTimeout` que toca algo depois: guarde a senha de `TPL.turn()` e confira antes de agir.
+- Bolinha que ainda voa quando o destaque já foi para a conta seguinte: o passo tem de durar mais que o voo. Se não couber, preencha a casa junto com o destaque, sem bolinha (`animMatmul`).
 - Atalho de teclado (Espaço, Enter, setas): não pode roubar a tecla de um botão focado.
 - Texto novo em SVG: teste com 1 e 8 palavras e no modelo grande, que tem 12 números por palavra.
 
@@ -99,6 +106,7 @@ Erros que já aconteceram, para não repetir:
 node tests/run.js                                                    # contas e lógica
 node tests/estrutura.js                                              # arquivos no lugar, na ordem de carga e no guia
 node tests/navegacao.js                                              # voltar e avançar do navegador, título de cada página, seções no celular (aceita --celular)
+node tests/passos.js                                                 # bolinhas da barra: lente, dica, dedo e teclado (aceita --celular)
 node tests/design.js                                                 # tokens, contraste e cores iguais às do 3D
 node tests/ritmo.js                                                  # movimento da interface: legível no primeiro quadro, curto, some com movimento reduzido
 node tests/redes.js                                                  # redes dos outros modelos (aceita nomes, para dividir)
@@ -110,6 +118,7 @@ node tests/lugar.js                                                  # Mapa, Cam
 node tests/pistas.js                                                 # uma pista por cabeça na atenção do mapa, e o clique que escolhe a cabeça (aceita --celular e nomes)
 node tests/enquadrar.js                                              # o botão ⌖ devolve o quadro depois de mover a câmera (aceita --celular e nomes)
 node tests/tempo.js                                                  # linha do tempo da conta: pausar, voltar e adiantar dão o quadro certo (aceita nomes)
+node tests/bolinhas.js                                               # nas multiplicações, destaque, bolinhas e casa preenchida no mesmo passo (aceita --celular e nomes)
 node tests/fps.js vit --so camadas                                    # quadros por segundo com a animação tocando; compare com --antes (não rode outro teste junto)
 node tests/gestos.js                                                 # mouse, touchpad e toque na câmera
 node tests/celular.js                                                # toques no celular, tabela inteira, modelo guardado
