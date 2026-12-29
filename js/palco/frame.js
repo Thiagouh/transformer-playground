@@ -127,9 +127,9 @@
     const upd = e => { e.classList.toggle('more', e.scrollHeight - e.clientHeight - e.scrollTop > 6); };
     ['#narr', '#card'].forEach(s => {
       const e = document.querySelector(s); if (!e) return;
-      const u = () => upd(e);
+      const u = () => upd(e); // a linha do tempo tem altura fixa e muda dezenas de vezes por segundo: não vale medir o quadro por causa dela
       e.addEventListener('scroll', u, { passive: true }); addEventListener('resize', u);
-      new MutationObserver(() => requestAnimationFrame(u)).observe(e, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+      new MutationObserver(L => { if (L.some(m => !m.target.closest || !m.target.closest('#tempo'))) requestAnimationFrame(u); }).observe(e, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
       if (window.ResizeObserver) new ResizeObserver(u).observe(e);
     });
   })();

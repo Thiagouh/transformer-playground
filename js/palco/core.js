@@ -40,6 +40,7 @@
     renderer = { setPixelRatio: nop, setSize: nop, render: nop, setScissorTest: nop, setViewport: nop, setScissor: nop };
   }
   W.renderer = renderer;
+  if (renderer.debug) renderer.debug.checkShaderErrors = false; // perguntar à placa se cada shader deu certo faz o navegador parar e esperar por ela
   // o navegador pode tomar a placa de vídeo de volta (muitas abas, celular em segundo plano): avisa e se recupera sozinho
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); document.body.classList.add('gllost'); });
   canvas.addEventListener('webglcontextrestored', () => document.body.classList.remove('gllost'));
@@ -270,6 +271,9 @@
     m.set = at => { for (let i = 0; i < n; i++) P.set(at(i), i * 3); geo.attributes.position.needsUpdate = true; return m; }; return m; };
   const bolinha = () => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(16, 16, 15, 0, 7); x.fill(); return new T3.CanvasTexture(c); };
   W.line = (pts, color, o = {}) => { const geo = new T3.BufferGeometry().setFromPoints(pts.map(p => new T3.Vector3(...p))); const mat = o.dash ? new T3.LineDashedMaterial({ color, dashSize: o.dash, gapSize: o.dash * 0.7, transparent: true, opacity: o.op ?? 0.9 }) : new T3.LineBasicMaterial({ color, transparent: true, opacity: o.op ?? 0.9 }); const l = new T3.Line(geo, mat); if (o.dash) l.computeLineDistances(); return l; };
+  // muitas ligações retas numa peça só: [[de, até, cor, opacidade]]. Uma linha por ligação seriam centenas de desenhos por quadro
+  W.feixe = L => { const P = new Float32Array(L.length * 6), K = new Float32Array(L.length * 8), c = new T3.Color(); L.forEach(([a, b, cor, op], i) => { P.set([...a, ...b], i * 6); c.set(cor); K.set([c.r, c.g, c.b, op, c.r, c.g, c.b, op], i * 8); });
+    const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(P, 3)); geo.setAttribute('color', new T3.BufferAttribute(K, 4)); return new T3.LineSegments(geo, new T3.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); };
   W.box = (p, s, color, o = {}) => { const mat = W.chanfro(new T3.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: o.glow ?? 0.25, roughness: 0.42, transparent: true, opacity: o.op ?? 1 })); const m = new T3.Mesh(BOXG, mat); m.position.set(...p); m.scale.set(...s); if (o.tip) { m.userData.tip = o.tip; W.pickables.push(m); } if (o.onClick) { m.userData.onClick = o.onClick; W.pickables.push(m); } return m; };
   const BOXG = new T3.BoxGeometry(1, 1, 1);
   W.bar = (x, z, h, color, o = {}) => { const hh = Math.max(0.02, Math.abs(h)), base = o.base || 0; return W.box([x, base + (h >= 0 ? hh / 2 : -hh / 2), z], [o.w || 0.5, hh, o.d || 0.5], color, o); };
@@ -391,8 +395,12 @@
   /* ---------- memória ---------- */
   // Tirar um objeto da cena não libera a placa de vídeo: geometria, material e textura precisam de dispose().
   // Descartar algo que ainda é usado em outro lugar não quebra nada: o three.js reenvia no próximo desenho.
+  // O programa da placa de vídeo (o shader já compilado) fica: descartar o último material que o usa faria a próxima tela compilar tudo de novo, e isso travava
+  // cada troca de passo e cada quadro do filme do treino. Basta um material de cada programa sem dispose(); são poucas dezenas, por mais que se navegue.
+  let vivos = new Set(); canvas.addEventListener('webglcontextrestored', () => { vivos = new Set(); });
+  const solta = m => { const p = W.no3d ? null : renderer.properties.get(m).programs, novos = p ? [...p.keys()].filter(k => !vivos.has(k)) : []; if (novos.length) novos.forEach(k => vivos.add(k)); else m.dispose(); };
   W.clear = g => {
-    g.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
+    g.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); solta(m); }); });
     g.clear();
   };
 
@@ -400,7 +408,7 @@
   W.cur = null;
   W.open = (name, opts = {}) => {
     if (W.cur && W.cur.leave) W.cur.leave();
-    W.clearAnims(); W.clear(W.root); W.pickables = []; $('#tip').hidden = true; if ($('#faqref')) $('#faqref').hidden = true;
+    W.clearAnims(); pinturas.clear(); W.clear(W.root); W.pickables = []; $('#tip').hidden = true; if ($('#faqref')) $('#faqref').hidden = true;
     const sc = W.scenes[name]; W.cur = sc; W.curName = name; W.curOpts = opts; W.curStep = null;
     document.body.dataset.scene = sc.kind || 'dive'; document.body.dataset.name = W.curName || '';
     sc.enter(opts);
@@ -423,6 +431,21 @@
   };
   W.toggleExplain = () => { W.S.explain = !W.S.explain; $('#info').setAttribute('aria-pressed', W.S.explain); document.body.classList.toggle('noexplain', !W.S.explain); $('#info').classList.toggle('on', W.S.explain); if (W.cur && W.cur.onExplain) W.cur.onExplain(); };
 
+  /* ---------- pinturas em textura ---------- */
+  // Quem pinta um canvas pede aqui e pinta uma vez só por quadro, com tudo que mudou desde o último, por mais números que tenham chegado juntos.
+  const pinturas = new Set(); W.antesDoQuadro = f => { pinturas.add(f); };
+  const pintaTudo = () => { if (!pinturas.size) return; const L = [...pinturas]; pinturas.clear(); L.forEach(f => f()); };
+  // Envia para a placa de vídeo só os retângulos [x, y, largura, altura] do canvas que mudaram. Devolve false quando o melhor é enviar tudo.
+  const retalho = document.createElement('canvas'), rg = retalho.getContext('2d');
+  W.remenda = (tex, R) => {
+    if (W.no3d) return false; const p = renderer.properties.get(tex), cv = tex.image, area = R.reduce((s, r) => s + r[2] * r[3], 0); if (!p.__webglTexture || p.__version !== tex.version || area > cv.width * cv.height * 0.5) return false;
+    const gl = renderer.getContext(); if (gl.isContextLost()) return false;
+    renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D, p.__webglTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    R.forEach(([x, y, w, h]) => { retalho.width = w; retalho.height = h; rg.drawImage(cv, -x, -y); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, cv.height - y - h, gl.RGBA, gl.UNSIGNED_BYTE, retalho); });
+    gl.generateMipmap(gl.TEXTURE_2D); return true;
+  };
+
   /* ---------- laço ---------- */
   let last = performance.now(), pulo = false; W.treinou = -1e9; W.treinando = () => performance.now() - W.treinou < 250; // quem treina uma rede marca aqui a hora de cada pedaço
   const PAGE2D = new Set(['story', 'layer', 'faq', 'lab']); // páginas que cobrem a tela: não gasta GPU desenhando atrás delas
@@ -432,7 +455,7 @@
     walk(dt); if (solto) { if (flight || Math.hypot(solto.x, solto.y) < 0.02) solto = null; else { turnBy(solto.x * dt * 1000, solto.y * dt * 1000); const f = Math.exp(-dt * 7); solto.x *= f; solto.y *= f; } } if (flight) flight(now); if (!tempo.pausado) tempo.avanca(tempo.t + Math.min(400, passou) * W.S.speed); W.frameHooks.forEach(f => f(now, dt)); applyCam();
     if (PAGE2D.has(document.body.dataset.scene)) return;
     if (W.treinando() && (pulo = !pulo)) return; // durante o treino, metade dos quadros: sobra processador para ele acabar antes
-    const cam = W.activeCam(); cam.updateMatrixWorld(); if (W.antesDeDesenhar) W.antesDeDesenhar(cam, dt); renderer.render(scene, cam);
+    const cam = W.activeCam(); cam.updateMatrixWorld(); pintaTudo(); if (W.antesDeDesenhar) W.antesDeDesenhar(cam, dt); renderer.render(scene, cam);
     if (!IN.active) return;
     const r = $('#insetbox').getBoundingClientRect(); if (r.width <= 10) return;
     const x = r.left, y = innerHeight - r.bottom; if (!W.calm()) IN.yaw += dt * 0.25;
