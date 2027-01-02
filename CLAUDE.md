@@ -122,6 +122,11 @@ Pedido do Thiago (2026-12-29): não supor como se ensina. Ao criar ou refazer um
 
 Bases: andaime implícito do PhET ([Podolefsky, Moore e Perkins](https://arxiv.org/abs/1306.6544)); estudo com 313 alunos, só 47% acertaram o que é o produto escalar, e o erro comum foi vê-lo como um vetor entre os dois ([tutorial com projeção](https://www.ejmste.com/download/a-tutorial-worksheet-to-help-students-develop-the-ability-to-interpret-the-dot-product-as-a-4607.pdf)); e a skill `explorable-explanations` (github.com/third774/dotfiles @ `225d90b617f63792f0001837ce437ed87ba9801d`, `opencode/skills/`), lida como referência: o repositório não tem licença, então não a copie para cá, e ignore a parte de Tailwind e CDN.
 
+10. **Toda analogia diz onde falha** (Glynn, *Teaching With Analogies*, passo 5; revisão de 2027-01-02). No código ela é `ana: { diz, falha }`, e a tela mostra as duas partes, com o rótulo “onde a comparação falha” (`W.poeAna`, em `core.js`). Texto solto ainda funciona, mas `node tests/analogias.js` reprova os modelos já revisados (`REVISADOS`). O limite diz o que a pessoa levaria errado da comparação, de preferência com o que o artigo mostra.
+11. **Número colorido tem legenda onde aparece.** Nas histórias, toda fila de quadradinhos (`tira`, em `historias.js`, e as colunas da história do GPT) marca `data-num`, e a história mostra a legenda de cor embaixo do texto.
+
+**Revisão de um modelo, passo a passo** (método de 2027-01-02, piloto no SAM): 0) confira antes se o ambiente abre o 3D: a nuvem não tem navegador com WebGL, então sirva a branch por um endereço fora do claude.ai (raw.githack, por commit) e abra no Chrome do Thiago; 1) escreva o que cada tela deve ensinar e as dúvidas de quem trava; 2) olhe as telas e anote o que confunde; 3) passe cada analogia pelo passo 5 de Glynn; 4) confira a tabela `real`, as fórmulas e as Dúvidas contra o artigo e o código oficial; 5) corrija, rode os testes da parte mudada e publique um PR por modelo.
+
 ## Conferir
 
 **Revisão mínima, mas funcional** (pedido do Thiago, 2026-12-25): rode `run`, `design` e só o teste da parte que mudou, e olhe umas poucas telas no computador e no celular. Nada de varrer todas as telas em todos os tamanhos a cada mudança.
@@ -129,6 +134,7 @@ Bases: andaime implícito do PhET ([Podolefsky, Moore e Perkins](https://arxiv.o
 ```bash
 node tests/run.js                                                    # contas e lógica
 node tests/estrutura.js                                              # arquivos no lugar, na ordem de carga e no guia
+node tests/analogias.js                                              # toda analogia dos modelos revisados diz onde falha
 node tests/navegacao.js                                              # voltar e avançar do navegador, título de cada página, seções no celular (aceita --celular)
 node tests/duvidas.js                                                # cada dúvida leva à tela certa e volta para ela (aceita nomes, para dividir)
 node tests/qkv.js                                                    # os cinco passos de Q, K e V: contas, k arrastado, fatias e setas alcançáveis (aceita --celular)

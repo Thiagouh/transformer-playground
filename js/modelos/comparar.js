@@ -30,7 +30,7 @@
       ['Quem olha para quem', 'só para trás', 'só para trás', '', 'causal', 'causal', 'gpt-mapa-bloco-1-atencao', 'mixtral-mapa-b-at'],
       ['Normalização', 'LayerNorm', 'RMSNorm', 'As duas vêm antes de cada camada. A RMSNorm não tira a média, só acerta o tamanho: uma conta a menos.', null, null, 'gpt-mapa-bloco-1-norm-1', 'mixtral-mapa-b-qkv'],
       ['Rede densa', 'uma, para todas', 'oito, e só duas ligadas', 'É a peça que dá nome ao modelo. Um roteador escolhe dois especialistas por palavra; os outros seis nem são calculados.', 'uma', 'oito', 'gpt-mapa-bloco-1-mlp-expansao', 'mixtral-mapa-esp'],
-      ['Ativação', 'GELU', 'SwiGLU', 'Na SwiGLU, um segundo caminho decide quanto de cada número passa, como uma comporta.', null, null, 'gpt-mapa-bloco-1-mlp-expansao', 'mixtral-avancado-swiglu'],
+      ['Ativação', 'GELU', 'SwiGLU', 'Na SwiGLU, um caminho passa pela curva Swish e vira a comporta, que decide quanto de cada número do outro caminho passa.', null, null, 'gpt-mapa-bloco-1-mlp-expansao', 'mixtral-avancado-swiglu'],
       ['Saída', 'a próxima palavra', 'a próxima palavra', '', null, null, 'gpt-mapa-proximo-token', 'mixtral-mapa-saida']] },
     'original-gpt': { m: ['original', 'gpt'], q: 'O GPT é um pedaço do Transformer de 2017. O que ficou e o que saiu?', foot: 'Os dois mini-modelos deste site. O GPT segue o GPT-2.', refs: [['Transformer, 2017', 'https://arxiv.org/abs/1706.03762'], ['GPT, 2018', 'https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf']], L: [
       ['Torres', 'encoder e decoder', 'só o decoder', 'Para traduzir, uma torre lê e a outra escreve. Para continuar um texto, ler e escrever são a mesma coisa: basta uma.', 'duas', 'umatorre', 'original-mapa', 'gpt-mapa'],

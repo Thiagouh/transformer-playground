@@ -199,7 +199,7 @@
 
   function simple(html, ana, goScene, tex, tab) { // tab: tema do Avançado
     const d = document.createElement('div'); d.className = 'fbody';
-    d.innerHTML = html + (tex ? '<div class="ftex"></div>' : '') + (ana ? `<div class="fana"><b>ANALOGIA</b> ${esc(ana)}</div>` : '') + (goScene ? `<button class="fgo" data-go="${goScene}">${tab ? 'ver no Avançado' : 'ver isso no modelo'} ▸</button>` : '');
+    d.innerHTML = html + (tex ? '<div class="ftex"></div>' : '') + (ana ? (A => `<div class="fana"><b>ANALOGIA</b> ${esc(A.diz)}${A.falha ? `<span class="anafalha"><b>ONDE A COMPARAÇÃO FALHA</b> ${esc(A.falha)}</span>` : ''}</div>`)(W.anaDe(ana)) : '') + (goScene ? `<button class="fgo" data-go="${goScene}">${tab ? 'ver no Avançado' : 'ver isso no modelo'} ▸</button>` : '');
     if (tex) W.tex(d.querySelector('.ftex'), tex);
     const g = d.querySelector('.fgo'); if (g) g.onclick = () => W.push(g.dataset.go, tab ? { tab } : { layer: 0 });
     return d;

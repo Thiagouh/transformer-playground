@@ -177,6 +177,7 @@ Para mudar a aparência, leia antes [`DESIGN.md`](../DESIGN.md). Para trabalhar 
 ```bash
 node tests/run.js
 node tests/estrutura.js   # arquivos no lugar, na ordem e no guia
+node tests/analogias.js   # os modelos revisados dizem onde cada analogia falha; mostra quantas faltam nos outros
 node tests/duvidas.js     # cada dúvida leva à tela certa e volta para ela (aceita nomes)
 node tests/qkv.js         # os cinco passos de Q, K e V: contas, k arrastado, fatias e setas alcançáveis (aceita --celular)
 node tests/cliques.js     # nada desenhado por cima rouba o clique (aceita --celular e nomes)

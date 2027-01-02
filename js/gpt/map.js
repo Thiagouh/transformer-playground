@@ -532,7 +532,7 @@
     { const fq = /Q, K, V|Atenção|Mistura|W_O/.test(st.name) ? 'qkv' : /Residual/.test(st.name) ? 'residual' : null; $('#cfaq').innerHTML = fq && W.faqPill ? W.faqPill(fq) : ''; }
     $('#cpar').innerHTML = `<b>${st.params ? st.params.toLocaleString('pt-BR') : 0}</b> parâmetros nesta etapa${st.params ? '' : ' (só faz contas com o que já existe)'} · acumulado <b>${st.acc.toLocaleString('pt-BR')}</b> de ${S.totalParams.toLocaleString('pt-BR')}<i style="width:${100 * st.acc / S.totalParams}%"></i>`;
     $('#cpar').title = 'Parâmetros = números aprendidos no treino. Eles não dependem do tamanho da frase: a frase muda só o tamanho das ativações (T × d).';
-    $('#cana').hidden = !anaOf(st); $('#canat').textContent = anaOf(st);
+    $('#cana').hidden = !anaOf(st); W.poeAna($('#canat'), anaOf(st));
     if (S.lido !== S.cur) { S.lido = S.cur; W.chega($('#ct'), $('#cx'), $('#cf'), $('#cana')); }
     const rc = S.sel && S.sel.userData.st === st ? recipeFor(st, S.sel.userData.key) : null;
     $('#cin').hidden = !rc; $('#cin').onclick = () => { W.mapReturn = { cur: S.cur }; W.inspect(rc); };
