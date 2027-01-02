@@ -99,7 +99,7 @@
     },
     { // 1
       title: 'Passo 1 · cada palavra vira uma lista de números',
-      text: c => `O computador não lê letras. Cada palavra é procurada numa tabela aprendida no treino e vira uma coluna de ${c.d} números (aqui somados a um vetor que marca a posição dela na frase). Laranja é positivo, azul é negativo, e quanto mais forte a cor, maior o número.`,
+      text: c => `O computador não lê letras. Cada palavra é procurada numa tabela aprendida no treino e vira uma coluna de ${c.d} números (aqui somados a um vetor que marca a posição dela na frase).`,
       ana: { diz: 'Uma ficha de cadastro: cada palavra tem as suas características guardadas em números.', falha: 'Um RG é dado por alguém e não muda. Os números da tabela começam sorteados e o treino os ajusta; ninguém escolheu o que cada um quer dizer.' },
       tex: c => `\\text{“${c.words[c.T - 1]}”} \\to (${c.tr.X[c.T - 1].map(x => fmt(x, 2)).join(';\\ ')})`,
       draw(g, c) {
