@@ -139,10 +139,10 @@
     title: 'Encoder e decoder em 3D', color: '#C4B5FD', view: () => ({ th: -0.2, ph: 1.22 }),
     steps() {
       const r = trRun(trNet()), src = td.pt, top = a => { const b = best(a); return [src[b], a[b]]; };
-      return [{ txt: `O encoder lê “${src.join(' ')}” de uma vez. Cada palavra olha para todas as outras, para a frente e para trás: não há máscara.`, ana: 'Quem lê pode ir e voltar no texto antes de começar a traduzir.' },
+      return [{ txt: `O encoder lê “${src.join(' ')}” de uma vez. Cada palavra olha para todas as outras, para a frente e para trás: não há máscara.`, ana: { diz: 'Quem lê pode ir e voltar no texto antes de começar a traduzir.', falha: 'O encoder não vai e volta: lê todas as palavras ao mesmo tempo, e cada uma consulta todas as outras.' } },
         { txt: 'Sai um vetor por palavra, já com o contexto. Cada coluna mostra os 16 números de verdade. Eles ficam guardados: dali saem K e V.', tex: 'K = M\\,W_K,\\qquad V = M\\,W_V' }]
         .concat(r.words.map((w, i) => { const [s, p] = top(r.cross[i]); return { txt: `${i ? `Já escreveu “${r.words.slice(0, i).join(' ')}”.` : 'O decoder recebe só um sinal de início.'} Ele pergunta ao encoder para onde olhar, dá ${pct(p)} da atenção a “${s}” e escreve “${w}”.`, tex: `${wq(w)}:\\quad \\alpha_{${wq(s)}} = ${W.fmt(p, 2)}, \\qquad p = ${W.fmt(r.chance[i], 2)}` }; }))
-        .concat([{ txt: 'Todas as pontes juntas. Quando a ordem muda entre as línguas, as linhas se cruzam. Ninguém ensinou esse alinhamento: ele apareceu no treino.', ana: 'Q vem de quem escreve; K e V vêm de quem leu.' }]);
+        .concat([{ txt: 'Todas as pontes juntas. Quando a ordem muda entre as línguas, as linhas se cruzam. Ninguém ensinou esse alinhamento: ele apareceu no treino.', ana: { diz: 'Q vem de quem escreve; K e V vêm de quem leu.', falha: 'Quem leu não lê de novo a cada palavra: K e V são calculados uma vez, e quem escreve só consulta essa leitura pronta.' } }]);
     },
     build(g, k, fresh, c) {
       const r = trRun(trNet()), H = W.H, ph = innerWidth <= 760 && innerHeight > innerWidth, z = ph ? 1.55 : 1, dn = i => (ph && i % 2 ? 0.75 : 0), src = td.pt, nw = r.words.length, last = k === nw + 2, cur = last ? nw - 1 : k - 2, inp = ['início'].concat(r.words), DX = 2.3, X = (i, n) => (i - (n - 1) / 2) * DX, YE = 6.4, ZE = -2.2, YD = -1.4, ZD = 2.2, c0 = 0.2, col = (v, x, y, z, R, op) => v.forEach((u, d) => g.add(W.box([x, y + d * c0, z], [0.5, c0 * 0.88, 0.5], W.valColor(u, R), { op })));
@@ -271,17 +271,17 @@
 
   const gl = { i: 2 };
   B.portao = {
-    name: 'SwiGLU', col: COL.mlp, q: 'Na MLP moderna, cada neurônio ganha um portão, que decide quanto passa.',
-    foot: 'Duas contas em paralelo: uma acende o neurônio (Swish), a outra é o portão. As duas são multiplicadas. O portão pode ser negativo e inverter o sinal. Llama, Qwen e muitos outros usam assim. Clique numa palavra.',
+    name: 'SwiGLU', col: COL.mlp, q: 'Na MLP moderna, cada neurônio ganha um portão, que decide quanto do conteúdo passa.',
+    foot: 'Duas contas em paralelo: uma passa pela curva Swish e vira o portão; a outra é o conteúdo. As duas são multiplicadas, número por número. Llama, Qwen e muitos outros usam assim; no código deles, o caminho com a curva se chama gate (portão). Clique numa palavra.',
     refs: [REF('artigo do SwiGLU', '2002.05202')], ctl() {},
     draw(g) {
       const j = job('swiglu', () => { const net = N.variant('swiglu'); return { net, steps: [() => net.trainer] }; }); if (!j.done) { wait(g, j, 'Treinando um modelo com portões (SwiGLU)'); return; }
       const ws = K.words(), S = K.SW(), n = narrow(), i = Math.min(gl.i, ws.length - 1), r = j.net.run(W.S.ids).rec[0], a = N.arr(r.act)[i], q = N.arr(r.gate)[i], h = N.arr(r.h)[i], cw = Math.min(120, (S - 16) / ws.length), D = a.length, y0 = 96, rh = 27, bw = n ? 128 : 230, gap = n ? 34 : 70, x0 = n ? 30 : (S - 3 * bw - 2 * gap) / 2;
       ws.forEach((s, t) => { const b = tok(g, s, S / 2 + (t - (ws.length - 1) / 2) * cw, 8, cw - 8, { on: t === i, col: t === i ? COL.mlp : LINE }); click(b, () => { gl.i = t; K.draw(); }, `ver os neurônios de “${s}”`); });
-      [['acende', a, COL.mlp], ['portão', q, COL.pos], ['passa', h, '#EAF0FF']].forEach(([s, v, c], k) => { const x = x0 + k * (bw + gap), R = maxAbs(v), cx = x + bw / 2; tx(g, s, cx, y0 - 22, { size: 14, weight: 700, fill: c }); el('line', { x1: cx, x2: cx, y1: y0 - 6, y2: y0 + D * rh, stroke: '#3A4670' }, g);
+      [['portão: Swish', a, COL.mlp], ['conteúdo', q, COL.pos], ['passa', h, '#EAF0FF']].forEach(([s, v, c], k) => { const x = x0 + k * (bw + gap), R = maxAbs(v), cx = x + bw / 2; tx(g, s, cx, y0 - 22, { size: 14, weight: 700, fill: c }); el('line', { x1: cx, x2: cx, y1: y0 - 6, y2: y0 + D * rh, stroke: '#3A4670' }, g);
         v.forEach((u, d) => { const w = Math.abs(u) / R * (bw / 2 - 4), y = y0 + d * rh; box(g, u >= 0 ? cx : cx - w, y, Math.max(1.5, w), rh - 7, { rx: 4, fill: vcol(u, R) }); tx(g, fmt(u, 1), u >= 0 ? cx - 6 : cx + 6, y + rh / 2 - 3, { anchor: u >= 0 ? 'end' : 'start', size: 11, mono: true, fill: '#C9D3F5' }); if (!k) tx(g, `n${d + 1}`, x - 4, y + rh / 2 - 3, { anchor: 'end', size: 11, mono: true, fill: SOFT }); });
         if (k < 2) tx(g, k ? '=' : '×', x + bw + gap / 2, y0 + D * rh / 2, { size: 24, weight: 800, fill: SOFT }); });
-      const shut = a.map((v, d) => (v > 0.3 && Math.abs(q[d]) < 0.5 ? v : 0)), flip = a.map((v, d) => (v > 0.3 && q[d] < -0.5 ? v : 0)), c = best(shut), e = best(flip); tx(g, flip[e] ? `n${e + 1} acendeu ${fmt(a[e], 1)}, e o portão negativo inverteu: ${fmt(h[e], 1)}` : shut[c] ? `n${c + 1} acendeu ${fmt(a[c], 1)}, mas o portão quase fechou: ${fmt(h[c], 1)}` : 'o que passa é sempre: acende × portão', S / 2, y0 + D * rh + 22, { size: 14, weight: 700, fill: TIP });
+      const shut = a.map((v, d) => (v > 0.3 && Math.abs(q[d]) < 0.5 ? v : 0)), flip = a.map((v, d) => (v > 0.3 && q[d] < -0.5 ? v : 0)), c = best(shut), e = best(flip); tx(g, flip[e] ? `n${e + 1}: portão aberto (${fmt(a[e], 1)}) e conteúdo negativo, então passa ${fmt(h[e], 1)}` : shut[c] ? `n${c + 1}: portão aberto (${fmt(a[c], 1)}), mas quase sem conteúdo, então passa ${fmt(h[c], 1)}` : 'o que passa é sempre: portão × conteúdo', S / 2, y0 + D * rh + 22, { size: 14, weight: 700, fill: TIP });
     },
   };
 

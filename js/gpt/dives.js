@@ -238,7 +238,7 @@
       return h;
     },
     view: () => W.view([0, 4.5, 0], 20, -0.55, 1.2),
-    ana: c => c.k === 0 ? 'Um mapa de significados: cada palavra tem um endereço.' : 'Uma viagem: cada palavra sai de casa (o embedding) e cada camada a empurra um pouco. O amarelo é o empurrão que a camada acabou de dar.',
+    ana: c => c.k === 0 ? { diz: 'Um mapa de significados: cada palavra tem um endereço.', falha: 'Num mapa, cada eixo tem nome e o endereço é fixo. Aqui os eixos não têm nome, e o endereço da palavra ainda muda a cada camada, conforme a frase.' } : { diz: 'Uma viagem: cada palavra sai de casa (o embedding) e cada camada a empurra um pouco. O amarelo é o empurrão que a camada acabou de dar.', falha: 'Na viagem, a pessoa decide para onde vai. Aqui o empurrão vem das outras palavras e dos pesos, e a palavra não tem destino escolhido.' },
     steps: c => {
       const S = stageList(c.tr);
       return [{ nome: 'Vocabulário', txt: `Cada palavra do vocabulário é um ponto${M.nV() > 60 ? ` (são ${M.nV()}; só algumas têm o nome escrito)` : ''}. Vemos 3 das direções de um espaço de 4D, escolhidas por PCA. As cores são grupos achados por K-Means nos vetores 4D originais: palavras usadas de jeito parecido ficam perto.`, tex: 'E[w] \\in \\mathbb{R}^4 \\;\\xrightarrow{\\text{PCA}}\\; \\mathbb{R}^3' }]
@@ -248,7 +248,7 @@
           tex: cc => { const v = s.M[cc.i]; if (!s.prev) return `x_{\\text{${cc.words[cc.i]}}} = ${vec(v)}`; const dv = E.vsub(v, s.prev[cc.i]); return `\\Delta = ${vec(dv)},\\quad \\|\\Delta\\| = ${fmt(E.norm(dv), 2)}`; },
           quiz: k === 2 ? { q: 'antes da atenção, o vetor de “gato” depende das outras palavras da frase?', opts: ['sim', 'não: só da própria palavra e da posição'], ok: 1, why: 'Até aqui, cada token só olhou para si mesmo. O contexto entra no primeiro passo da atenção.' } : undefined,
         })))
-        .concat([{ nome: 'A mesma palavra em 2 frases', reg: 'Experimento', txt: 'Experimento, fora da sequência do Transformer: a mesma palavra “banco” em duas frases. As duas viagens começam no mesmo ponto de E e terminam em lugares diferentes, porque o contexto entrou pela atenção.', tex: () => { const r = banco(); return `\\cos(\\text{banco}_{\\text{praça}},\\ \\text{banco}_{\\text{dinheiro}}):\\quad 1 \\;\\to\\; ${fmt(r.cos1, 2)}`; }, ana: 'Mesma palavra, viagens diferentes: o contexto decide o destino.' }]);
+        .concat([{ nome: 'A mesma palavra em 2 frases', reg: 'Experimento', txt: 'Experimento, fora da sequência do Transformer: a mesma palavra “banco” em duas frases. As duas viagens começam no mesmo ponto de E e terminam em lugares diferentes, porque o contexto entrou pela atenção.', tex: () => { const r = banco(); return `\\cos(\\text{banco}_{\\text{praça}},\\ \\text{banco}_{\\text{dinheiro}}):\\quad 1 \\;\\to\\; ${fmt(r.cos1, 2)}`; }, ana: { diz: 'Mesma palavra, viagens diferentes: o contexto decide o destino.', falha: 'O destino não é um lugar com nome: é um vetor, e estar perto de outra palavra nem sempre quer dizer ter o mesmo sentido.' } }]);
     },
     build(g, k, fresh, c) {
       const tr = c.tr, S = stageList(tr), Em = W.S.model.E; let zoomTxt = '';
@@ -311,7 +311,7 @@
   /* ================= 2. DO TEXTO À TABELA (lookup) ================= */
   dive('lookup', {
     title: 'Do texto ao vetor', color: COL.param, tokens: true,
-    ana: 'Como um RG: o número identifica a palavra; a tabela E é o cadastro com as características (4 números) de cada uma. Clique num cubo da tabela para ver o que ele é.',
+    ana: { diz: 'Como um RG: o número identifica a palavra; a tabela E é o cadastro com as características (4 números) de cada uma. Clique num cubo da tabela para ver o que ele é.', falha: 'Um RG é dado por alguém e não muda. Os números da tabela começam sorteados e o treino os ajusta; ninguém escolheu o que cada um quer dizer.' },
     view: () => { const d = W.S.model.cfg.d, xr = -0.9 + (d - 1) * 0.62 + 2.6 + (W.S.tr.T - 1) + 0.6, cx = (-8.6 + xr) / 2; return W.view([cx, 7.6, 0], Math.max(25, (xr + 8.6) * 1.35), -0.1, 1.45); },
     steps: [
       { txt: 'A frase chega como texto. A rede não sabe ler letras: ela precisa de números.', tex: c => `\\text{“${W.S.text.trim()}”}` },
@@ -345,7 +345,7 @@
   /* ================= 3. POSIÇÃO ================= */
   dive('posicao', {
     title: 'Informação de posição', color: COL.pos, tokens: true,
-    ana: 'Numerar as cadeiras de uma fila: a mesma pessoa sentada em outra cadeira está em outro lugar da sala.',
+    ana: { diz: 'Numerar as cadeiras de uma fila: a mesma pessoa sentada em outra cadeira está em outro lugar da sala.', falha: 'A cadeira não muda a pessoa. Aqui a posição é somada aos números da palavra: a mesma palavra em outra posição vira outro vetor, e dali em diante a rede não separa mais as duas coisas.' },
     view: () => W.view([0, 4.5, 0], 16, -0.55, 1.2),
     steps: [
       { txt: 'Estes são os embeddings X₀ dos tokens. Sozinhos, não dizem nada sobre a ordem: “gato” teria o mesmo vetor na posição 0 ou na 5.', tex: 'X_0[i] = E[\\mathrm{id}_i]' },
@@ -370,7 +370,7 @@
   /* ================= 4. NORMALIZAÇÃO ================= */
   dive('norm', {
     title: c => c.final ? 'Normalização final' : `Bloco ${c.l + 1} · LayerNorm`, color: COL.norm, tokens: true,
-    ana: 'O volume automático: antes de cada etapa, o “volume” de cada palavra é ajustado para um nível padrão, sem mudar a música (a forma do vetor).',
+    ana: { diz: 'O volume automático: antes de cada etapa, o “volume” de cada palavra é ajustado para um nível padrão, sem mudar a música (a forma do vetor).', falha: 'O volume só muda o tamanho. A norma também tira a média dos números e depois aplica dois ajustes aprendidos (γ e β), que mudam um pouco a forma.' },
     view: () => W.view([0, 2.5, 0], 13, -0.35, 1.25),
     steps: [
       { txt: c => `As 4 coordenadas do vetor de “${c.words[c.i]}” antes da normalização. Altura = valor.`, tex: c => `x = ${vec(nx(c).x)}` },
@@ -406,7 +406,7 @@
   /* ================= 5. Q, K, V ================= */
   dive('qkv', { faq: 'qkv',
     title: c => `Bloco ${c.l + 1} · Query, Key e Value`, color: COL.q, tokens: true, heads: true, layers: true,
-    ana: 'Um site de classificados: a Query é o que você digita na busca, a Key é a etiqueta de cada anúncio e o Value é o produto que você leva se escolher aquele anúncio. Clique numa seta para ver a conta.',
+    ana: { diz: 'Um site de classificados: a Query é o que você digita na busca, a Key é a etiqueta de cada anúncio e o Value é o produto que você leva se escolher aquele anúncio. Clique numa seta para ver a conta.', falha: 'Nos classificados, você leva um anúncio só. Aqui a palavra leva um pouco de todos os produtos ao mesmo tempo, na proporção das notas; e buscas e etiquetas são números aprendidos, não palavras.' },
     view: () => W.view([0, 5.5, 0], 21, -0.3, 1.32),
     steps: [
       { txt: c => `O vetor de “${c.words[c.i]}” depois da normalização: 4 números.`, tex: c => `x = ${vec(c.L.attnIn[c.i])}` },
@@ -437,7 +437,7 @@
   /* ================= 6. Q · K → SOFTMAX ================= */
   dive('qk', { faq: 'qkv',
     title: c => `Bloco ${c.l + 1} · Atenção: Q·K e softmax`, color: COL.att, tokens: true, heads: true, layers: true,
-    ana: ['Cada cabeça é um leitor com o seu próprio jeito de comparar palavras. Este plano é o “caderno” dele.', 'Cada Key é a etiqueta de um anúncio.', 'A Query é a busca digitada.', 'Busca e etiqueta apontando para o mesmo lado = boa combinação. Clique numa seta âmbar ou numa barra para ver a conta.', 'Sem essa divisão, em vetores grandes as notas ficariam enormes e o leitor “gritaria” só uma palavra.', 'Prova sem cola: quem está no meio da frase não pode espiar o que vem depois.', 'A exponencial é uma lupa: aumenta muito as notas altas e quase zera as baixas.', 'Pizza de atenção: 100% para dividir; notas altas ganham fatias maiores. Clique numa barra para ver a pizza.', 'Cada fileira é uma pessoa dividindo a sua pizza. Clique num pilar.'],
+    ana: [{ diz: 'Cada cabeça é um leitor com o seu próprio jeito de comparar palavras. Este plano é o “caderno” dele.', falha: 'O leitor não escolhe o seu jeito: o treino é que dá a cada cabeça as suas tabelas de Q e K, e muitas vezes o que ela compara não tem nome.' }, { diz: 'Cada Key é a etiqueta de um anúncio.', falha: 'Nos classificados, você leva um anúncio só. Aqui a palavra leva um pouco de todos os produtos ao mesmo tempo, na proporção das notas; e buscas e etiquetas são números aprendidos, não palavras.' }, { diz: 'A Query é a busca digitada.', falha: 'Nos classificados, você leva um anúncio só. Aqui a palavra leva um pouco de todos os produtos ao mesmo tempo, na proporção das notas; e buscas e etiquetas são números aprendidos, não palavras.' }, { diz: 'Busca e etiqueta apontando para o mesmo lado = boa combinação. Clique numa seta âmbar ou numa barra para ver a conta.', falha: 'Nos classificados, você leva um anúncio só. Aqui a palavra leva um pouco de todos os produtos ao mesmo tempo, na proporção das notas; e buscas e etiquetas são números aprendidos, não palavras.' }, { diz: 'Sem essa divisão, em vetores grandes as notas ficariam enormes e o leitor “gritaria” só uma palavra.', falha: 'Não é o leitor que grita: é o softmax, que com notas muito grandes dá quase 100% a uma palavra só, e o treino quase não consegue corrigir.' }, { diz: 'Prova sem cola: quem está no meio da frase não pode espiar o que vem depois.', falha: 'Na prova, a cola existe e alguém vigia. Aqui a nota do futuro é trocada por −∞ antes do softmax, e a fatia dele vira exatamente zero.' }, { diz: 'A exponencial é uma lupa: aumenta muito as notas altas e quase zera as baixas.', falha: 'A lupa aumenta tudo igual. A exponencial cresce mais rápido quanto maior a nota, e o que importa é a diferença entre as notas, não o valor de cada uma.' }, { diz: 'Pizza de atenção: 100% para dividir; notas altas ganham fatias maiores. Clique numa barra para ver a pizza.', falha: 'Numa pizza, alguém pode ficar sem fatia. Aqui, no softmax, toda palavra anterior ganha uma fatia, mesmo que mínima; só as do futuro ficam com zero, porque são tapadas. E cada cabeça tem a sua pizza.' }, { diz: 'Cada fileira é uma pessoa dividindo a sua pizza. Clique num pilar.', falha: 'Numa pizza, alguém pode ficar sem fatia. Aqui, no softmax, toda palavra anterior ganha uma fatia, mesmo que mínima; só as do futuro ficam com zero, porque são tapadas. E cada cabeça tem a sua pizza.' }],
     view: () => W.view([3, 3.6, 0], 17, -0.2, 1.35),
     steps: [
       { txt: c => `O espaço da cabeça ${c.h + 1}: um plano de 2 dimensões. É aqui que Queries e Keys se encontram.`, tex: '\\cy{q},\\ \\am{k} \\in \\mathbb{R}^{d_k},\\quad d_k = 2' },
@@ -481,7 +481,7 @@
   /* ================= 7. COMBINAÇÃO DOS VALUES ================= */
   dive('values', { faq: 'qkv',
     title: c => `Bloco ${c.l + 1} · Misturando os Values`, color: COL.v, tokens: true, heads: true, layers: true,
-    ana: 'Um smoothie: cada token entra com a sua fruta (o Value), na proporção da sua fatia de atenção. Clique na seta rosa para ver a conta.',
+    ana: { diz: 'Um smoothie: cada token entra com a sua fruta (o Value), na proporção da sua fatia de atenção. Clique na seta rosa para ver a conta.', falha: 'No smoothie entram as frutas inteiras. Aqui entram os Values, que são vetores calculados a partir das palavras, e cada cabeça faz o seu smoothie.' },
     view: () => W.view([0.5, 3.6, 0], 15, -0.2, 1.35),
     steps: [
       { txt: 'Os Values (verde): o que cada token tem para transmitir, no plano da cabeça.', tex: c => `\\gr{V} = ${pm(c.L.heads[c.h].V)}` },
@@ -513,7 +513,7 @@
   /* ================= 8. RESIDUAL ================= */
   dive('residual', { faq: 'residual',
     title: c => `Bloco ${c.l + 1} · Conexões residuais`, color: COL.res, tokens: true, layers: true,
-    ana: 'Caderno de rascunho: cada etapa escreve uma observação na margem, sem apagar o que já estava escrito.',
+    ana: { diz: 'Caderno de rascunho: cada etapa escreve uma observação na margem, sem apagar o que já estava escrito.', falha: 'No caderno, a anotação fica separada do que já estava escrito. Aqui o ajuste é somado número a número, e depois não dá para separar o que veio de cada etapa.' },
     view: () => W.view([0, 4.5, 0], 16, -0.55, 1.2),
     steps: [
       { txt: c => `O vetor de “${c.words[c.i]}” chegando ao bloco ${c.l + 1}.`, tex: c => `x = ${vec(c.L.in[c.i])}` },
@@ -543,7 +543,7 @@
   /* ================= 9. MLP ================= */
   dive('mlp', {
     title: c => `Bloco ${c.l + 1} · MLP`, color: COL.mlp, tokens: true, layers: true,
-    ana: 'Depois da conversa, cada palavra pensa sozinha: 8 detectores olham para ela e cada um acende se encontrar o seu padrão. Clique num neurônio para ver a conta dele por dentro.',
+    ana: { diz: 'Depois da conversa, cada palavra pensa sozinha: 8 detectores olham para ela e cada um acende se encontrar o seu padrão. Clique num neurônio para ver a conta dele por dentro.', falha: 'Uma lâmpada acende ou apaga. Aqui cada detector dá um número contínuo, e o que ele detecta quase nunca tem um nome só: muitos reagem a várias coisas.' },
     view: () => W.view([0, 4, 0], 17, -0.25, 1.3),
     steps: [
       { txt: c => `A entrada: o vetor normalizado de “${c.words[c.i]}”, um neurônio por coordenada.`, tex: c => `x = ${vec(c.L.mlpIn[c.i])}` },
@@ -552,7 +552,7 @@
       { txt: 'Os 8 valores são recombinados por W₂ e voltam a ser 4 números, para poder somar no fluxo residual.', tex: c => `\\mathrm{MLP}(x) = h\\,W_2 + b_2 = ${vec(c.L.mlpOut[c.i])}` },
       { quiz: c => ({ q: `a MLP de “${c.words[c.i]}” usa diretamente números dos outros tokens?`, opts: ['sim, ela mistura todos os tokens', 'não: só o vetor do próprio token (que já recebeu contexto pela atenção)', 'só do token anterior'], ok: 1, why: 'A troca de informação entre posições acontece só na atenção. A MLP aplica a mesma rede a cada token, separadamente.' }),
         txt: 'Cada token passa pela mesma rede, sozinho. Diferente da atenção, a MLP não troca informação entre posições. Uma boa imagem (3Blue1Brown): cada neurônio do meio faz uma pergunta ao vetor, como “isto parece um animal bebendo?”, e acende se a resposta for sim.', tex: '\\mathrm{MLP}(x_i)\\ \\text{depende só de}\\ x_i' },
-      { txt: c => `O que cada neurônio “pergunta”? Rodamos o modelo em ${M.corpus().length} frases de treino e anotamos, para cada neurônio, as palavras que mais o acendem. Ao lado dos neurônios mais acesos agora para “${c.words[c.i]}” estão as palavras favoritas de cada um. Isso é medido, não escrito à mão; num modelo tão pequeno os padrões são simples e às vezes confusos.`, tex: c => { const f = neuronFavs(c.l), hid = c.L.hidden[c.i], j = hid.indexOf(Math.max(...hid)); return `\\text{neurônio } ${j + 1}:\\ h = ${fmt(hid[j], 2)}\\quad \\text{favoritas: } ${f[j].map(([w]) => `\\text{${w}}`).join(',\\ ')}`; }, ana: 'Um painel de lâmpadas: cada lâmpada acende para um tipo de coisa. Olhando quando ela acende, dá para adivinhar o que ela detecta.' },
+      { txt: c => `O que cada neurônio “pergunta”? Rodamos o modelo em ${M.corpus().length} frases de treino e anotamos, para cada neurônio, as palavras que mais o acendem. Ao lado dos neurônios mais acesos agora para “${c.words[c.i]}” estão as palavras favoritas de cada um. Isso é medido, não escrito à mão; num modelo tão pequeno os padrões são simples e às vezes confusos.`, tex: c => { const f = neuronFavs(c.l), hid = c.L.hidden[c.i], j = hid.indexOf(Math.max(...hid)); return `\\text{neurônio } ${j + 1}:\\ h = ${fmt(hid[j], 2)}\\quad \\text{favoritas: } ${f[j].map(([w]) => `\\text{${w}}`).join(',\\ ')}`; }, ana: { diz: 'Um painel de lâmpadas: cada lâmpada acende para um tipo de coisa. Olhando quando ela acende, dá para adivinhar o que ela detecta.', falha: 'Uma lâmpada acende ou apaga. Aqui cada detector dá um número contínuo, e o que ele detecta quase nunca tem um nome só: muitos reagem a várias coisas.' } },
     ],
     build(g, k0, fresh, c) {
       const k = k0 === 5 ? 2 : k0;
@@ -610,7 +610,7 @@
   /* ================= 10. LM HEAD ================= */
   dive('lmhead', {
     title: 'LM Head: do vetor à próxima palavra', color: COL.logit,
-    ana: ['O resumo final da frase inteira, guardado no último token.', 'O dicionário: cada palavra tem uma ficha (um vetor).', 'Nota de compatibilidade entre o resumo e cada ficha. Clique numa palavra para ver a conta.', 'Uma roleta: a fatia de cada palavra depende da nota. Clique numa barra para ver a roleta.', 'O corretor do teclado escolheu a sua sugestão.'],
+    ana: [{ diz: 'O resumo final da frase inteira, guardado no último token.', falha: 'Não é um resumo escrito: é o vetor do último token, que juntou informação das palavras anteriores, mas nem tudo delas.' }, { diz: 'O dicionário: cada palavra tem uma ficha (um vetor).', falha: 'A ficha de cada palavra é a mesma linha da tabela de entrada, e a comparação é um produto escalar: mede direção e tamanho, não sentido.' }, { diz: 'Nota de compatibilidade entre o resumo e cada ficha. Clique numa palavra para ver a conta.', falha: 'A ficha de cada palavra é a mesma linha da tabela de entrada, e a comparação é um produto escalar: mede direção e tamanho, não sentido.' }, { diz: 'Uma roleta: a fatia de cada palavra depende da nota. Clique numa barra para ver a roleta.', falha: 'A roleta só gira quando a escolha é por sorteio. Se o modelo sempre pega a maior nota, a maior fatia ganha toda vez.' }, { diz: 'O corretor do teclado escolheu a sua sugestão.', falha: 'O corretor sugere e você escolhe. Aqui o modelo escolhe sozinho e não volta atrás: cada palavra que sai vira entrada para a próxima.' }],
     view: () => W.view([0, 4.8, 0], 19, -0.55, 1.18),
     steps: [
       { txt: c => `O vetor final h do último token (“${c.words[c.T - 1]}”), depois da última normalização. Ele resume a frase inteira.`, tex: c => `h = ${vec(c.tr.H[c.T - 1])}` },
@@ -619,8 +619,8 @@
         txt: 'Logit de cada palavra = produto escalar entre h e o vetor dela. Barras para cima: alinhadas com h; para baixo: opostas. Logits não são probabilidades.', tex: c => { const z = c.tr.logits[c.T - 1], b = z.indexOf(Math.max(...z)); return `z_{${wq(V[b])}} = h \\cdot e_{${wq(V[b])}} + b = ${fmt(z[b], 3)}`; } },
       { txt: c => `Softmax transforma os ${c.tr.logits[0].length} logits em probabilidades que somam 1. Pequenas diferenças de logit viram grandes diferenças de probabilidade.`, tex: c => { const z = c.tr.logits[c.T - 1], p = c.tr.probs[c.T - 1], b = z.indexOf(Math.max(...z)); return `p_{${wq(V[b])}} = \\frac{e^{z_{${wq(V[b])}}}}{\\sum_j e^{z_j}} = ${fmt(p[b] * 100, 1)}\\%`; } },
       { txt: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)); return `A palavra mais provável é “${V[b]}”. Clique no rótulo para acrescentá-la à frase e rodar o Transformer de novo.`; }, tex: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)); return `\\arg\\max_k\\ p_k = \\text{“${V[b]}”}`; } },
-      { txt: 'Temperatura: antes do softmax, as notas são divididas por τ. Frio (τ < 1) deixa a roleta viciada no favorito; quente (τ > 1) deixa a roleta mais justa e o texto mais variado (e mais errático).', tex: 'p_k = \\frac{e^{z_k/\\tau}}{\\sum_j e^{z_j/\\tau}}', ana: 'Um termostato da ousadia: gelado, o modelo sempre escolhe o óbvio; quente, arrisca palavras improváveis.' },
-      { txt: 'Prever, escolher, repetir: a palavra escolhida entra na frase e o Transformer inteiro roda de novo para escolher a seguinte. É assim que um texto inteiro é gerado, uma palavra por vez.', tex: '\\text{frase} \\to \\text{próxima} \\to \\text{frase} + \\text{próxima} \\to \\cdots', ana: 'Como o corretor do celular, se você aceitasse a sugestão do meio várias vezes seguidas.', act: () => ({ label: 'Usar a frase gerada ▸', fn: () => { const gen = generate(); W.S.text = gen.words.join(' '); $('#sent').value = W.S.text; W.compute(); W.S.tok = W.S.words.length - 1; W.H.D.k = 0; W.H.rerender(); } }) },
+      { txt: 'Temperatura: antes do softmax, as notas são divididas por τ. Frio (τ < 1) deixa a roleta viciada no favorito; quente (τ > 1) deixa a roleta mais justa e o texto mais variado (e mais errático).', tex: 'p_k = \\frac{e^{z_k/\\tau}}{\\sum_j e^{z_j/\\tau}}', ana: { diz: 'Um termostato da ousadia: gelado, o modelo sempre escolhe o óbvio; quente, arrisca palavras improváveis.', falha: 'A temperatura não deixa o modelo mais criativo: só achata ou estica as fatias da roleta que ele já tinha.' } },
+      { txt: 'Prever, escolher, repetir: a palavra escolhida entra na frase e o Transformer inteiro roda de novo para escolher a seguinte. É assim que um texto inteiro é gerado, uma palavra por vez.', tex: '\\text{frase} \\to \\text{próxima} \\to \\text{frase} + \\text{próxima} \\to \\cdots', ana: { diz: 'Como o corretor do celular, se você aceitasse a sugestão do meio várias vezes seguidas.', falha: 'O corretor sugere palavras soltas. O modelo recalcula a frase inteira a cada palavra, e uma escolha estranha no começo segue junto até o fim.' }, act: () => ({ label: 'Usar a frase gerada ▸', fn: () => { const gen = generate(); W.S.text = gen.words.join(' '); $('#sent').value = W.S.text; W.compute(); W.S.tok = W.S.words.length - 1; W.H.D.k = 0; W.H.rerender(); } }) },
     ],
     build(g, k, fresh, c) {
       if (k >= 5) return lmExtra(g, k, fresh, c);
