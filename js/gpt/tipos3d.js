@@ -29,9 +29,9 @@
     title: 'GPT em 3D: só decoder', color: DEC, view: () => ({ th: -0.3, ph: 1.25 }),
     steps() {
       const G = gerar(), w = G.ids.map(i => V[i]), ini = w.slice(0, G.n0).join(' ');
-      return [{ txt: `O GPT lê “${ini}” da esquerda para a direita. Cada palavra é uma torre, e cada bloco é um andar. Repare: as pontes só vêm de trás. Ninguém olha para a frente.`, ana: 'Ler um livro cobrindo com a mão o que ainda falta.' }]
+      return [{ txt: `O GPT lê “${ini}” da esquerda para a direita. Cada palavra é uma torre, e cada bloco é um andar. Repare: as pontes só vêm de trás. Ninguém olha para a frente.`, ana: { diz: 'Ler um livro cobrindo com a mão o que ainda falta.', falha: 'Quem lê pode espiar; o modelo não pode: a máscara zera o futuro na conta, e no treino todas as posições são previstas ao mesmo tempo.' } }]
         .concat(G.out.map((o, i) => ({ txt: `${i ? 'A palavra nova virou mais uma torre, e tudo se repete.' : 'Só a última torre importa agora.'} Ela junta o que veio de trás e, no topo, aposta: “${V[o.j]}”, com ${pct(o.p[o.j])}.`, tex: `p(\\text{${V[o.j]}} \\mid \\text{${w.slice(0, o.n).join(' ')}}) = ${W.fmt(o.p[o.j], 2)}` })))
-        .concat([{ txt: `Resultado: “${w.join(' ')}”. Escrever é isto: apostar numa palavra, colar no fim e rodar tudo de novo. Assim funcionam o ChatGPT e o modelo principal deste site.`, ana: 'Uma escada que constrói o próximo degrau enquanto sobe.' }]);
+        .concat([{ txt: `Resultado: “${w.join(' ')}”. Escrever é isto: apostar numa palavra, colar no fim e rodar tudo de novo. Assim funcionam o ChatGPT e o modelo principal deste site.`, ana: { diz: 'Uma escada que constrói o próximo degrau enquanto sobe.', falha: 'O degrau novo não é planejado: o modelo recalcula a partir de tudo o que já escreveu, sem plano para o resto da frase.' } }]);
     },
     build(g, k, fresh) {
       const G = gerar(), last = k > G.out.length, n = k === 0 ? G.n0 : last ? G.ids.length : G.out[k - 1].n, act = k > 0 && !last ? n - 1 : -1, ph = retrato(), L = G.A.length, z = (ph ? 1.5 : 1) * (1 + (L - 2) * 0.25 + Math.max(0, G.ids.length - 5) * 0.09), DX = ph ? 1.8 : 2.4, d = G.H[0][0].length, c = Math.min(0.24, 1.5 / d), LY = d * c + 1.7, X = i => (i - (G.ids.length - 1) / 2) * DX, Y = l => l * LY, R = G.H.map(H => W.maxAbs(H.slice(0, n)));
@@ -53,10 +53,10 @@
     title: 'BERT em 3D: só encoder', color: ENC, view: c => ({ th: [-0.25, -0.25, -0.2, 0.25, -0.35][c.k], ph: 1.2 }),
     steps() {
       const w = beS[be.s].split(' '), ids = w.map(x => M.ID[x]), r = net('bert').guess(ids, be.i), b = best(r.probs), q = be.i ? E.forward(W.S.model, ids.slice(0, be.i), W.FLAGS).probs[be.i - 1] : null, A = mean(r.A)[be.i], esq = A.slice(0, be.i).reduce((a, x) => a + x, 0), dir = A.slice(be.i + 1).reduce((a, x) => a + x, 0);
-      return [{ txt: 'O BERT aprende com lacunas: alguém tapa uma palavra e ele precisa descobrir qual era. Clique em outra palavra para tapá-la.', ana: 'O exercício de completar a frase da escola.' },
+      return [{ txt: 'O BERT aprende com lacunas: alguém tapa uma palavra e ele precisa descobrir qual era. Clique em outra palavra para tapá-la.', ana: { diz: 'O exercício de completar a frase da escola.', falha: 'Na escola, você sabe onde está a lacuna. No treino do BERT, 15% das palavras são sorteadas, e nem sempre viram [MASK]: às vezes entra outra palavra, ou a mesma.' } },
         { txt: `A lacuna olha para os dois lados ao mesmo tempo: ${pct(esq)} da atenção vai para a esquerda e ${pct(dir)} para a direita (o resto fica nela mesma). Não existe máscara, então o fim da frase também ajuda.`, tex: 'A = \\operatorname{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)\\ \\text{sem máscara}' },
         { txt: `Aposta: “${V[b] || '?'}”, com ${pct(r.probs[b])}. A palavra tapada era “${w[be.i]}”.` },
-        { txt: q ? `E o GPT, no mesmo lugar? Para ele o lado direito não existe: só lê “${w.slice(0, be.i).join(' ')}”. Ele dá ${pct(q[ids[be.i]])} para “${w[be.i]}”; o BERT deu ${pct(r.probs[ids[be.i]])}.` : 'E o GPT, no mesmo lugar? Não há nada antes para ler, então ele nem tem como apostar. Tape outra palavra para comparar.', ana: 'Um lê com o livro aberto; o outro, com a página da direita coberta.' },
+        { txt: q ? `E o GPT, no mesmo lugar? Para ele o lado direito não existe: só lê “${w.slice(0, be.i).join(' ')}”. Ele dá ${pct(q[ids[be.i]])} para “${w[be.i]}”; o BERT deu ${pct(r.probs[ids[be.i]])}.` : 'E o GPT, no mesmo lugar? Não há nada antes para ler, então ele nem tem como apostar. Tape outra palavra para comparar.', ana: { diz: 'Um lê com o livro aberto; o outro, com a página da direita coberta.', falha: 'Não é o mesmo leitor com um detalhe a mais: por lerem diferente, os dois são treinados em tarefas diferentes e servem para coisas diferentes.' } },
         { txt: 'Sem lacuna, todas as palavras olham para todas. Sai um vetor por palavra, já com o contexto dos dois lados. Serve para entender um texto pronto (busca, classificação), não para escrever.' }];
     },
     chips(ch) { chip(ch, 'outra frase', () => { be.s = (be.s + 1) % beS.length; be.i = Math.min(be.i, beS[be.s].split(' ').length - 2); W.H.rerender(); }); },
@@ -82,8 +82,8 @@
     title: 'Imagens em 3D: Vision Transformer', color: '#A78BFA', view: c => ({ th: [-0.35, -0.55, -0.12, -0.12, -0.3, -0.2][c.k], ph: [1.3, 1.25, 1.15, 1.15, 1.2, 1.3][c.k] }),
     steps() {
       const r = net('vit').see(vi.g), b = best(r.probs), l = best(r.look);
-      return [{ txt: 'Uma imagem é uma grade de números: aceso ou apagado. Clique nos quadradinhos para desenhar.', ana: 'Papel quadriculado.' },
-        { txt: 'Primeiro a tesoura: a imagem é cortada em 16 pedaços de 2×2.', ana: 'Cortar uma foto para montar um quebra-cabeça.' },
+      return [{ txt: 'Uma imagem é uma grade de números: aceso ou apagado. Clique nos quadradinhos para desenhar.', ana: { diz: 'Papel quadriculado.', falha: 'Os quadrados não ficam no lugar: viram uma fila, e a posição de cada um é um vetor aprendido.' } },
+        { txt: 'Primeiro a tesoura: a imagem é cortada em 16 pedaços de 2×2.', ana: { diz: 'Cortar uma foto para montar um quebra-cabeça.', falha: 'Colados numa fila, os pedaços perdem quem é vizinho de quem. O modelo recupera isso somando a cada pedaço um vetor de posição, que ele aprende no treino.' } },
         { txt: 'Os pedaços formam uma fila, como palavras numa frase. O número é a posição: sem ele, o modelo não saberia onde cada pedaço ficava.', tex: '\\text{imagem} \\to (p_1, p_2, \\dots, p_{16})' },
         { txt: 'Daqui para a frente é o mesmo Transformer dos textos. Cada pedaço vira um vetor de 16 números e conversa com os outros. Na ponta entra uma peça extra, que vai juntar a resposta.', tex: 'x_i = p_i\\,W_E + \\text{posição}_i' },
         { txt: `A peça da resposta olha para os pedaços da imagem. Quanto mais alto e mais rosa, mais atenção. Aqui o pedaço ${l + 1} recebeu mais, com ${pct(r.look[l])}.` },
@@ -111,9 +111,9 @@
     title: 'Especialistas em 3D: MoE', color: '#FB923C', view: () => ({ th: -0.28, ph: 1.08 }),
     steps(c) {
       const R = N.arr(net('moe').run(c.ids).rec[0].R), i = c.i, ord = top(R[i], 2);
-      return [{ txt: 'Um GPT comum passa toda palavra pela mesma MLP. Aqui há quatro menores, os especialistas, e na porta um roteador. No começo, estão todos parados.', ana: 'Um hospital: a triagem manda cada paciente para a sala certa.' },
+      return [{ txt: 'Um GPT comum passa toda palavra pela mesma MLP. Aqui há quatro menores, os especialistas, e na porta um roteador. No começo, estão todos parados.', ana: { diz: 'Um hospital: a triagem manda cada paciente para a sala certa.', falha: 'Não há sala certa por assunto: ninguém deu especialidade aos especialistas, e no Mixtral real a escolha não segue assuntos claros (seção 5 do artigo).' } },
         { txt: `O roteador lê o vetor de “${c.words[i]}” e chama só dois: o especialista ${ord[0] + 1} faz ${pct(R[i][ord[0]])} do trabalho e o ${ord[1] + 1}, ${pct(R[i][ord[1]])}. Os outros nem são calculados. Clique em outra palavra.`, tex: 'y = \\sum_{e\\,\\in\\,\\text{top 2}} g_e\\;\\text{MLP}_e(x)' },
-        { txt: 'Agora a frase inteira. Cada palavra segue o próprio caminho. A altura da pilha em cada sala é quanto trabalho ela recebeu. Ninguém definiu o assunto de cada sala: a divisão saiu do treino.', ana: 'Pagar só pelos médicos que atenderam. É assim que modelos enormes ficam mais baratos de usar.' }];
+        { txt: 'Agora a frase inteira. Cada palavra segue o próprio caminho. A altura da pilha em cada sala é quanto trabalho ela recebeu. Ninguém definiu o assunto de cada sala: a divisão saiu do treino.', ana: { diz: 'Pagar só pelos médicos que atenderam. É assim que modelos enormes ficam mais baratos de usar.', falha: 'O barato é a conta, não a memória: todos os especialistas precisam estar carregados, mesmo os parados.' } }];
     },
     build(g, k, fresh, c) {
       const R = N.arr(net('moe').run(c.ids).rec[0].R), n = c.words.length, ph = retrato(), z = ph ? 1.6 : 1, DX = ph ? 1.5 : 1.9, X = i => (i - (n - 1) / 2) * DX, EX = e => (e - 1.5) * (ph ? 3.1 : 4.6), ZE = -4.5, RT = [0, 0.9, 1.4], S = ph ? 2.7 : 3.4, load = range(4).map(e => R.reduce((s, r) => s + r[e], 0)), dn = i => (ph && i % 2 ? 0.9 : 0);

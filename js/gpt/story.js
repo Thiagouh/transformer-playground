@@ -84,7 +84,7 @@
     { // 0
       title: 'Um Transformer tem uma única tarefa',
       text: c => `Ler um texto e adivinhar a próxima palavra. Só isso. ChatGPT, Claude e Gemini fazem exatamente isso, uma palavra por vez. Antes de ver a resposta deste modelo, dê o seu palpite: o que vem depois de “${c.words.join(' ')}”?`,
-      ana: 'É o corretor do teclado do celular, só que levando em conta a frase inteira.',
+      ana: { diz: 'É o corretor do teclado do celular, só que levando em conta a frase inteira.', falha: 'O corretor sugere e você escolhe. Aqui o modelo escolhe sozinho e não volta atrás: cada palavra que sai vira entrada para a próxima.' },
       draw(g, c) {
         wordCards(g, c, { delay: 0 });
         const bx = c.X(c.T - 1) + c.gap, b = el('g', { class: 'blank', transform: `translate(${tall() ? bx : Math.min(bx, VW - 70)},170)` }, g);
@@ -100,7 +100,7 @@
     { // 1
       title: 'Passo 1 · cada palavra vira uma lista de números',
       text: c => `O computador não lê letras. Cada palavra é procurada numa tabela aprendida no treino e vira uma coluna de ${c.d} números (aqui somados a um vetor que marca a posição dela na frase). Laranja é positivo, azul é negativo, e quanto mais forte a cor, maior o número.`,
-      ana: 'Uma ficha de cadastro: cada palavra tem as suas características guardadas em números.',
+      ana: { diz: 'Uma ficha de cadastro: cada palavra tem as suas características guardadas em números.', falha: 'Um RG é dado por alguém e não muda. Os números da tabela começam sorteados e o treino os ajusta; ninguém escolheu o que cada um quer dizer.' },
       tex: c => `\\text{“${c.words[c.T - 1]}”} \\to (${c.tr.X[c.T - 1].map(x => fmt(x, 2)).join(';\\ ')})`,
       draw(g, c) {
         wordCards(g, c);
@@ -114,7 +114,7 @@
       title: 'Passo 2 · atenção: quem olha para quem',
       text: c => { const i = focus, a = avgA(c.L0, i), best = a.map((v, j) => [v, j]).filter(x => x[1] !== i).sort((x, y) => y[0] - x[0])[0];
         return `Agora as palavras conversam. “${c.words[i]}” compara a sua pergunta (Query) com a etiqueta (Key) de cada palavra anterior, e a afinidade vira uma porcentagem: a espessura de cada arco.${best ? ` Ela presta mais atenção em “${c.words[best[1]]}” (${pct(best[0])}).` : ''} Palavras à frente ficam apagadas: o modelo não pode espiar o futuro. Clique em outra palavra para ver para onde ela olha.`; },
-      ana: 'Numa reunião, cada pessoa decide quem vale a pena ouvir antes de falar.',
+      ana: { diz: 'Numa reunião, cada pessoa decide quem vale a pena ouvir antes de falar.', falha: 'Numa reunião, ouve-se uma pessoa por vez. Aqui cada palavra ouve todas as anteriores ao mesmo tempo, em porcentagens, e em várias cabeças.' },
       tex: () => '\\text{atenção} = \\mathrm{softmax}\\!\\left(\\tfrac{Q\\,K^{\\top}}{\\sqrt{d_k}}\\right)',
       draw(g, c) {
         const i = focus, a = avgA(c.L0, i);
@@ -138,7 +138,7 @@
       faq: 'qkv',
       title: 'Passo 2 · e o que ela recebe',
       text: c => `Olhar não basta: cada palavra recebe um pouco do conteúdo (Value) das que ela olhou, na proporção da atenção. Os pacotes coloridos viajam pelos arcos e somam-se à coluna de “${c.words[focus]}”, que muda de cor. A partir daqui, “${c.words[focus]}” não significa mais só ela mesma: carrega contexto da frase.`,
-      ana: 'Depois de ouvir a reunião, cada um anota um resumo do que ouviu, misturado com o que já sabia.',
+      ana: { diz: 'Depois de ouvir a reunião, cada um anota um resumo do que ouviu, misturado com o que já sabia.', falha: 'No caderno, a anotação fica separada do que já estava escrito. Aqui o ajuste é somado número a número, e depois não dá para separar o que veio de cada etapa.' },
       tex: () => 'x \\leftarrow x + \\textstyle\\sum_j a_j\\, v_j',
       draw(g, c) {
         const i = focus, a = avgA(c.L0, i), r = rng([c.tr.X[i], c.L0.res1[i]]);
@@ -156,7 +156,7 @@
     { // 4
       title: 'Passo 3 · cada palavra pensa sozinha',
       text: c => `Depois da conversa, cada coluna passa, uma de cada vez e sem falar com as outras, por uma pequena rede de ${c.cfg.dff} neurônios (a MLP). Cada neurônio funciona como um detector: acende (verde) quando reconhece um padrão nos números e fica apagado quando não reconhece. O que acendeu vira um ajuste na coluna.`,
-      ana: 'Depois da reunião, cada um volta para a sua mesa e reorganiza as próprias anotações.',
+      ana: { diz: 'Depois da reunião, cada um volta para a sua mesa e reorganiza as próprias anotações.', falha: 'A reorganização não usa nada das outras palavras: é a mesma rede densa, aplicada a cada palavra sozinha.' },
       tex: () => '\\mathrm{MLP}(x) = W_2\\,\\mathrm{GELU}(W_1 x + b_1) + b_2',
       draw(g, c) {
         wordCards(g, c);
@@ -177,7 +177,7 @@
     { // 5
       title: 'Os passos 2 e 3 formam um bloco, e o bloco se repete',
       text: c => `Conversar e pensar, de novo e de novo. Este modelo repete o par ${c.cfg.L} vezes; o GPT-3 repete 96 vezes, com colunas de 12.288 números em vez de ${c.d}. A cada rodada as colunas ficam mais carregadas de contexto. Veja as cores mudarem a cada etapa.`,
-      ana: 'Ler a frase várias vezes: a cada leitura você entende um pouco mais.',
+      ana: { diz: 'Ler a frase várias vezes: a cada leitura você entende um pouco mais.', falha: 'Cada leitura tem pesos próprios: não é a mesma leitura repetida. O GPT-2 pequeno lê 12 vezes; o maior, 48.' },
       tex: c => `\\underbrace{\\text{conversar} \\to \\text{pensar}}_{\\times ${c.cfg.L}\\ \\text{aqui},\\ \\times 96\\ \\text{no GPT-3}}`,
       draw(g, c) {
         wordCards(g, c);
@@ -193,7 +193,7 @@
       title: 'Passo 4 · a última coluna escolhe a próxima palavra',
       text: c => { const p = c.tr.probs[c.T - 1], b = p.indexOf(Math.max(...p)), gp = guess ? p[M.ID[guess]] : null;
         return `Só a última coluna importa agora: ela já recebeu o contexto de toda a frase. Ela é comparada com a ficha de cada uma das ${M.nV()} palavras do vocabulário, e as notas viram chances que somam 100%. O modelo aposta em “${M.VOCAB[b]}” com ${pct(p[b])}.${guess ? ` Seu palpite, “${guess}”, recebeu ${pct(gp || 0)}.` : ''}`; },
-      ana: 'Comparar o resumo da frase com a ficha de cada palavra e escolher a que combina melhor.',
+      ana: { diz: 'Comparar o resumo da frase com a ficha de cada palavra e escolher a que combina melhor.', falha: 'A ficha de cada palavra é a mesma linha da tabela de entrada, e a comparação é um produto escalar: mede direção e tamanho, não sentido.' },
       tex: () => 'P(\\text{palavra}) = \\mathrm{softmax}(h \\cdot E^{\\top})',
       draw(g, c) {
         const p = c.tr.probs[c.T - 1], order = p.map((v, j) => [v, j]).sort((a, b) => b[0] - a[0]).slice(0, 7), r = rng(c.tr.H);
@@ -218,7 +218,7 @@
     { // 7
       title: 'E depois? Uma palavra por vez',
       text: () => 'A palavra escolhida é colada no fim da frase, e o modelo inteiro roda de novo para escolher a seguinte. Um texto longo do ChatGPT é isso repetido centenas de vezes. Este modelo pequeno aprendeu frases curtas, que terminam com ponto.',
-      ana: 'Como escrever com o corretor do teclado aceitando sempre a primeira sugestão.',
+      ana: { diz: 'Como escrever com o corretor do teclado aceitando sempre a primeira sugestão.', falha: 'O corretor sugere palavras soltas. O modelo recalcula a frase inteira a cada palavra, e uma escolha estranha no começo segue junto até o fim.' },
       tex: () => '\\text{frase} \\to \\text{modelo} \\to \\text{palavra} \\to \\text{frase} + \\text{palavra} \\to \\cdots',
       draw(g) {
         const toks = M.encode(W.S.text).slice(-M.CFG.T), ids = toks.map(t => t.id), words = toks.map(t => t.word), gen = [];
@@ -235,7 +235,7 @@
     { // 8
       title: 'Agora é com você',
       text: () => 'Essa foi a visão geral. Cada modo acima abre uma parte por dentro, com todas as contas de verdade, clicáveis.',
-      ana: '',
+      ana: null,
       draw(g) {
         const t2 = tall(), fo = el('foreignObject', t2 ? { x: 0, y: 0, width: 370, height: 300 } : { x: 100, y: 100, width: 1000, height: 380 }, g);
         const P = [['mapa', 'Mapa', 'O caminho completo, estação por estação. Passe o mouse num número para ver de onde ele vem.', '#22D3EE'],

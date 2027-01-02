@@ -471,21 +471,21 @@
     return null;
   }
   const ANA = {
-    'Texto': 'Como um RG: cada palavra ganha um número de identificação. O número não diz nada sobre ela.',
-    'Tabela': 'O cadastro: para cada palavra, algumas características numéricas aprendidas no treino.',
-    'Embedding': 'Cada palavra ganha um endereço num mapa de significados.',
-    'Posição': 'Numerar as cadeiras de uma fila.',
-    'Entrada X': 'A mesma pessoa em outra cadeira fica em outro lugar da sala.',
-    'Norm': 'O volume automático: ajusta cada palavra para um nível padrão.',
-    'Q, K, V': 'Classificados: Query = a busca, Key = a etiqueta do anúncio, Value = o produto.',
-    'Atenção': 'Pizza de atenção: cada palavra divide 100% entre ela e as anteriores.',
-    'Mistura': 'Um smoothie: cada palavra recebe uma mistura das frutas (Values) das outras.',
-    'W_O': 'Juntar as anotações de todos os leitores (cabeças) num único resumo.',
-    'Residual': 'Caderno de rascunho: escreve-se na margem, sem apagar o que estava lá.',
-    'MLP (expansão)': 'Cada palavra pensa sozinha: um painel de detectores, cada um acende ou não.',
-    'MLP (projeção)': 'O que os detectores acenderam vira um pequeno ajuste no vetor da palavra.',
-    'Logits': 'Nota de compatibilidade entre o resumo da frase e cada palavra do dicionário.',
-    'Próximo token': 'Uma roleta: a fatia de cada palavra depende da sua nota.',
+    'Texto': { diz: 'Como um RG: cada palavra ganha um número de identificação. O número não diz nada sobre ela.', falha: 'Um RG é dado por alguém e não muda. Os números da tabela começam sorteados e o treino os ajusta; ninguém escolheu o que cada um quer dizer.' },
+    'Tabela': { diz: 'O cadastro: para cada palavra, algumas características numéricas aprendidas no treino.', falha: 'Um RG é dado por alguém e não muda. Os números da tabela começam sorteados e o treino os ajusta; ninguém escolheu o que cada um quer dizer.' },
+    'Embedding': { diz: 'Cada palavra ganha um endereço num mapa de significados.', falha: 'Num mapa, cada eixo tem nome e o endereço é fixo. Aqui os eixos não têm nome, e o endereço da palavra ainda muda a cada camada, conforme a frase.' },
+    'Posição': { diz: 'Numerar as cadeiras de uma fila.', falha: 'A cadeira não muda a pessoa. Aqui a posição é somada aos números da palavra: a mesma palavra em outra posição vira outro vetor, e dali em diante a rede não separa mais as duas coisas.' },
+    'Entrada X': { diz: 'A mesma pessoa em outra cadeira fica em outro lugar da sala.', falha: 'A cadeira não muda a pessoa. Aqui a posição é somada aos números da palavra: a mesma palavra em outra posição vira outro vetor, e dali em diante a rede não separa mais as duas coisas.' },
+    'Norm': { diz: 'O volume automático: ajusta cada palavra para um nível padrão.', falha: 'O volume só muda o tamanho. A norma também tira a média dos números e depois aplica dois ajustes aprendidos (γ e β), que mudam um pouco a forma.' },
+    'Q, K, V': { diz: 'Classificados: Query = a busca, Key = a etiqueta do anúncio, Value = o produto.', falha: 'Nos classificados, você leva um anúncio só. Aqui a palavra leva um pouco de todos os produtos ao mesmo tempo, na proporção das notas; e buscas e etiquetas são números aprendidos, não palavras.' },
+    'Atenção': { diz: 'Pizza de atenção: cada palavra divide 100% entre ela e as anteriores.', falha: 'Numa pizza, alguém pode ficar sem fatia. Aqui, no softmax, toda palavra anterior ganha uma fatia, mesmo que mínima; só as do futuro ficam com zero, porque são tapadas. E cada cabeça tem a sua pizza.' },
+    'Mistura': { diz: 'Um smoothie: cada palavra recebe uma mistura das frutas (Values) das outras.', falha: 'No smoothie entram as frutas inteiras. Aqui entram os Values, que são vetores calculados a partir das palavras, e cada cabeça faz o seu smoothie.' },
+    'W_O': { diz: 'Juntar as anotações de todos os leitores (cabeças) num único resumo.', falha: 'Não é um resumo em palavras: W_O é uma tabela de pesos que mistura os números de todas as cabeças e pode dar mais peso a uma que a outra.' },
+    'Residual': { diz: 'Caderno de rascunho: escreve-se na margem, sem apagar o que estava lá.', falha: 'No caderno, a anotação fica separada do que já estava escrito. Aqui o ajuste é somado número a número, e depois não dá para separar o que veio de cada etapa.' },
+    'MLP (expansão)': { diz: 'Cada palavra pensa sozinha: um painel de detectores, cada um acende ou não.', falha: 'Uma lâmpada acende ou apaga. Aqui cada detector dá um número contínuo, e o que ele detecta quase nunca tem um nome só: muitos reagem a várias coisas.' },
+    'MLP (projeção)': { diz: 'O que os detectores acenderam vira um pequeno ajuste no vetor da palavra.', falha: 'Não é uma votação com contagem: cada detector multiplica o seu número por pesos, e tudo é somado, inclusive os que puxam para o lado contrário.' },
+    'Logits': { diz: 'Nota de compatibilidade entre o resumo da frase e cada palavra do dicionário.', falha: 'A ficha de cada palavra é a mesma linha da tabela de entrada, e a comparação é um produto escalar: mede direção e tamanho, não sentido.' },
+    'Próximo token': { diz: 'Uma roleta: a fatia de cada palavra depende da sua nota.', falha: 'A roleta só gira quando a escolha é por sorteio. Se o modelo sempre pega a maior nota, a maior fatia ganha toda vez.' },
   };
   const anaOf = st => { const k = Object.keys(ANA).find(k => st.name.includes(k)); return k ? ANA[k] : ''; };
 
