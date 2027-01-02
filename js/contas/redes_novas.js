@@ -37,7 +37,7 @@
   const NM = 2, TIPOS = ['seu clique', 'isto não', 'canto 1', 'canto 2'];
   function sam(seed = 4, o = {}) {
     const d = o.d || 16, c = { d, H: 2, dh: d / 2, dff: 2 * d, ativ: 'gelu' }, cd = { d, H: 2, dh: d / 2, dff: 2 * d, ativ: 'relu', post: true, cruz: true }, k = criador(seed), rng = E.mulberry32(51), DU = 8;
-    const net = { c, cd, GM, NM, We: k.mat(48, d, 0.12), P: k.mat(64, d, 0.15), enc: range(o.enc || 1).map(() => bloco(k, c)), lnf: ln(k, d), Et: k.mat(4, d, 0.4), Es: k.mat(1 + NM, d, 0.4), dec: range(2).map(() => bloco(k, cd)), volta: range(2).map(() => ({ p: atencaoDe(k, cd), ln: ln(k, d) })), Wu: k.mat(d, 4 * DU, 0.25), bu: k.vec(4 * DU, 0), H1: k.mat(d, d, 0.25), h1: k.vec(d, 0), H2: k.mat(d, DU, 0.25), h2: k.vec(DU, 0), I1: k.mat(d, d, 0.25), i1: k.vec(d, 0), I2: k.mat(d, NM, 0.2), i2: k.vec(NM, 0.5) };
+    const net = { c, cd, GM, NM, We: k.mat(48, d, 0.12), P: k.mat(64, d, 0.15), enc: range(o.enc || 1).map(() => bloco(k, c)), lnf: ln(k, d), Et: k.mat(4, d, 0.4), Es: k.mat(1 + NM, d, 0.4), dec: range(2).map(() => bloco(k, cd)), volta: range(2).map(() => ({ p: atencaoDe(k, cd), ln: ln(k, d) })), fim: { p: atencaoDe(k, cd), ln: ln(k, d) }, Wu: k.mat(d, 4 * DU, 0.25), bu: k.vec(4 * DU, 0), H1: k.mat(d, d, 0.25), h1: k.vec(d, 0), H2: k.mat(d, DU, 0.25), h2: k.vec(DU, 0), I1: k.mat(d, d, 0.25), i1: k.vec(d, 0), I2: k.mat(d, NM, 0.2), i2: k.vec(NM, 0.5) };
     // posição por ondas sorteadas: a mesma conta serve ao lugar dos pedaços e ao lugar do clique
     const G = range(d / 2).map(() => [0, 1].map(() => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng()) * (o.esc || 0.5)));
     net.sorteio = G; net.onda = (x, y) => { const a = G.map(w => 2 * Math.PI * ((2 * x - 1) * w[0] + (2 * y - 1) * w[1])); return a.map(Math.sin).concat(a.map(Math.cos)); };
@@ -51,6 +51,8 @@
       r.pts = AG.add(AG.gather(net.Et, fi), AG.constant(on)); const tudo = pilha([net.Es, r.pts]), ord = []; let u = 0; ps.forEach(p => { range(base).forEach(i => ord.push(i)); p.pts.forEach(() => ord.push(base + u++)); });
       const tk = r.tk = AG.gather(tudo, ord), pi = r.pi = AG.constant(ps.flatMap(() => PI)); let I = r.im0 = AG.gather(m.mem, ps.flatMap(p => range(64).map(i => p.img * 64 + i))), x = tk; const cgr = gr.map((g, b) => ({ q: g.q, k: gi[b] })), vgr = gr.map((g, b) => ({ q: gi[b], k: g.q }));
       r.dec = net.dec.map((b, l) => { const q = roda(x, b, { gr, pq: tk, mem: I, cgr, pm: pi }); x = q.out; const v = net.volta[l], a = atende(I, x, v.p, vgr, { pq: pi, pk: tk }), Y = norma(AG.add(I, a.out), v.ln); q.volta = { b: { c: cd, cruz: v.p }, gr: vgr, cgr: vgr, x: I, mid: I, nc: I, cheads: a.heads, cout: a.out, cmid: Y, mem: x }; I = Y; return q; });
+      // depois dos dois blocos, as fichas olham a imagem mais uma vez (apêndice A do artigo: “the tokens attend once more to the image embedding”)
+      const f = atende(x, I, net.fim.p, cgr, { pq: tk, pk: pi }); r.fim = { cheads: f.heads, cgr, cout: f.out, antes: x }; x = r.fim.out = norma(AG.add(x, f.out), net.fim.ln);
       r.tok = x; r.im = I; r.gr = gr; return Object.assign(r, desenha(x, I, gr, n));
     };
     // das fichas e da imagem para os recortes e as notas
