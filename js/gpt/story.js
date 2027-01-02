@@ -64,7 +64,7 @@
     const gg = el('g', { class: 'col' + (o.dim ? ' dim' : '') }, g), cells = [];
     v.forEach((x, j) => {
       const y = c.colTop + j * c.ch, cell = el('g', {}, gg);
-      const rc = el('rect', { x: c.X(i) - c.cw / 2, y, width: c.cw, height: c.ch - 4, rx: 5, fill: vcol(x, r) }, cell);
+      const rc = el('rect', { x: c.X(i) - c.cw / 2, y, width: c.cw, height: c.ch - 4, rx: 5, fill: vcol(x, r), 'data-num': '' }, cell);
       const t = c.ch >= 18 ? txt(cell, fmt(x, 2), c.X(i), y + (c.ch - 4) / 2, { cls: 'num', size: Math.min(15, c.ch * 0.6, c.cw / 3.9) }) : null;
       if (o.delay != null) appear(cell, o.delay + j * 45);
       cells.push({ rc, t });
@@ -283,7 +283,7 @@
     $('#stitle').textContent = st.title; $('#ssvg').setAttribute('aria-label', st.title);
     $('#stext').textContent = st.text(c);
     W.tex($('#stex'), st.tex ? st.tex(c) : '');
-    $('#sana').hidden = !st.ana; W.poeTexto($('#sanat'), st.ana || '');
+    $('#sana').hidden = !st.ana; W.poeAna($('#sanat'), st.ana); { const q = g.querySelector('[data-num]'); $('#sleg').hidden = !q; $('#slegm').hidden = !(q && q.querySelector('title')); } // legenda de cor sempre que o passo desenha números
     $('#schap').innerHTML = L.nomes.map((s, n) => `<button class="${n === K ? 'on' : n < K ? 'done' : ''}" data-k="${n}" ${n === K ? 'aria-current="step" ' : ''}aria-label="${n + 1}. ${esc(s)}" title="${esc(s)}"><i></i><span>${esc(s)}</span></button>`).join('');
     $('#schap').querySelectorAll('button').forEach(b => { b.onclick = () => { stop(); to(+b.dataset.k); }; });
     $('#sprev2').disabled = K === 0; $('#snext2').textContent = last ? 'Ir para o mapa ▸' : 'Próximo ▸';

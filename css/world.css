@@ -282,9 +282,11 @@ body[data-scene=story] .map-only,body[data-scene=story] .dive-only,body[data-sce
 .sk button{background:none;border:0;color:var(--apoio);font:600 var(--t-legenda) var(--f-texto);cursor:pointer}.sk button:hover{color:var(--acao)}
 .scap h2{margin:var(--e-4) 0 var(--e-6);font:700 var(--t-sub) var(--f-titulo);color:var(--titulo)}
 .scap p{margin:0;font-size:var(--t-corpo);line-height:var(--l-corpo);color:var(--texto)}
+.sleg{margin:var(--e-6) 0 0;font-size:var(--t-legenda);color:var(--texto-2)}.sleg[hidden]{display:none}.sleg i{display:inline-block;width:var(--e-12);height:var(--e-12);border-radius:var(--e-2);vertical-align:-1px;margin:0 var(--e-2)}.sleg .pos{background:var(--positivo)}.sleg .neg{background:var(--negativo)}
 .stex{margin-top:var(--e-8);color:var(--titulo);font-size:var(--t-corpo)}.stex:empty{display:none}
 .sana{margin-top:var(--e-8);font-size:var(--t-ui);color:var(--dica);border-left:3px solid var(--dica);padding:var(--e-4) var(--e-10);background:color-mix(in srgb,var(--dica) 5%,transparent);border-radius:0 var(--c-8) var(--c-8) 0}
 .sana[hidden]{display:none}.sana b{font-size:var(--t-legenda);letter-spacing:var(--rotulo)}
+.anafalha{display:block;margin-top:var(--e-4);color:var(--texto-2)}.anafalha b{margin-right:var(--e-4);opacity:.85}
 .sctl{display:flex;gap:var(--e-8);align-items:center}
 .sbtn{background:var(--botao);border:1px solid var(--borda);color:var(--titulo);border-radius:var(--c-12);padding:var(--e-12) var(--e-16);font:600 var(--t-ui) var(--f-texto);cursor:pointer;white-space:nowrap}
 .sbtn:disabled{opacity:.35;cursor:default}

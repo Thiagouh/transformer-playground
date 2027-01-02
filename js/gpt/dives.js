@@ -145,7 +145,7 @@
     W.poeTexto($('#ntxt'), W.dimText(typeof st.txt === 'function' ? st.txt(c) : st.txt));
     W.tex($('#ntex'), W.dimTex(typeof st.tex === 'function' ? st.tex(c) : st.tex || ''));
     const ana = st.ana !== undefined ? st.ana : (Array.isArray(D.def.ana) ? D.def.ana[D.k] : D.def.ana), at = typeof ana === 'function' ? ana(c) : ana;
-    $('#nana').hidden = !at; W.poeTexto($('#nanat'), W.dimText(at || ''));
+    $('#nana').hidden = !at; W.poeAna($('#nanat'), at, W.dimText);
     const act = st.act ? (typeof st.act === 'function' ? st.act(c) : st.act) : null, ab = $('#nact');
     ab.hidden = !act; if (act) { ab.textContent = W.celular && act.curto ? act.curto : act.label; ab.setAttribute('aria-label', act.label); ab.onclick = act.fn; }
     const pd = $('#npede'); pd.hidden = !st.pede; if (st.pede) { pd.textContent = st.pede.label; pd.style.minWidth = ''; pd.onclick = () => st.pede.fn(pd); } // o que o texto pede para fazer fica logo abaixo dele
