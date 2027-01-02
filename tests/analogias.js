@@ -3,7 +3,7 @@
    node tests/analogias.js */
 'use strict';
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), ler = f => fs.readFileSync(path.join(root, f), 'utf8');
-const REVISADOS = ['sam', 'mixtral', 'dit', 'whisper', 'llava', 'bert', 'original', 'vit']; // cresce a cada modelo revisado
+const REVISADOS = ['sam', 'mixtral', 'dit', 'whisper', 'llava', 'bert', 'original', 'vit', 'swin']; // cresce a cada modelo revisado
 const hist = ler('js/modelos/historias.js'), blocos = {}; hist.split(/(?=\n  W\.HISTORIAS\.)/).forEach(b => { const m = b.match(/^\n  W\.HISTORIAS\.(\w+)/); if (m) blocos[m[1]] = b; });
 const modelos = fs.readdirSync(path.join(root, 'js/modelos')).filter(f => /^mod_\w+\.js$/.test(f)).map(f => f.slice(4, -3));
 const fontes = id => id === 'gpt' ? fs.readdirSync(path.join(root, 'js/gpt')).map(f => ler('js/gpt/' + f)).join('\n') : ler(`js/modelos/mod_${id}.js`) + (blocos[id] || '');
